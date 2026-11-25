@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useRef, useSyncExternalStore } from "react";
 import { FLAT_EQ, normalizeEqCustomPresets, normalizeEqGains, type EqCustomPreset } from "./equalizer";
 import type { Track } from "@/lib/liner/model";
 
@@ -73,12 +73,33 @@ export function subscribePlayer(cb: () => void): () => void {
   return () => listeners.delete(cb);
 }
 
-export function usePlayer<T>(select: (s: PlayerState) => T): T {
-  return useSyncExternalStore(
-    subscribePlayer,
-    () => select(state),
-    () => select(initial),
+// Selectors like `(s) => ({ queue: s.queue, index: s.index })` build a new object on
+// every read. useSyncExternalStore compares snapshots with Object.is, so without a
+// cache React sees a change on every render and loops until error #185.
+function shallowEqual(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (typeof a !== "object" || a === null || typeof b !== "object" || b === null) return false;
+  if (Array.isArray(a) || Array.isArray(b)) {
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+    return a.every((value, i) => Object.is(value, b[i]));
+  }
+  const aKeys = Object.keys(a);
+  const bKeys = Object.keys(b);
+  if (aKeys.length !== bKeys.length) return false;
+  return aKeys.every(
+    (key) => Object.prototype.hasOwnProperty.call(b, key) && Object.is((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key]),
   );
+}
+
+export function usePlayer<T>(select: (s: PlayerState) => T): T {
+  const cache = useRef<{ value: T } | null>(null);
+  const getSnapshot = () => {
+    const next = select(state);
+    if (cache.current && shallowEqual(cache.current.value, next)) return cache.current.value;
+    cache.current = { value: next };
+    return next;
+  };
+  return useSyncExternalStore(subscribePlayer, getSnapshot, getSnapshot);
 }
 
 export function currentTrack(s: PlayerState = state): Track | null {
