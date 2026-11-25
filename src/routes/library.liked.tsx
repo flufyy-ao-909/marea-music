@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { Heart } from "lucide-react";
 import { EntityHero } from "@/components/app/EntityHero";
 import { TrackList } from "@/components/app/TrackList";
 import { useBackdrop } from "@/components/app/Backdrop";
-import { Failed, Loading } from "@/components/app/Status";
+import { EmptyState, Failed, Loading } from "@/components/app/Status";
 import { useLikedTracks } from "@/lib/liner/queries";
 import { formatTotal, largeCover } from "@/lib/liner/model";
 import { pageHead } from "@/lib/head";
@@ -19,7 +20,15 @@ function Liked() {
     <>
       <EntityHero cover={tracks[0]?.coverUrl} kicker="Biblioteca" title="Me gusta" meta={formatTotal(tracks)} tracks={tracks} context="liked" />
       <div className="px-3 pb-6 md:px-6">
-        {tracks.length ? <TrackList tracks={tracks} context="liked" /> : <p className="px-3 text-muted-foreground">Pulsa el corazón en cualquier canción para guardarla aquí.</p>}
+        {tracks.length ? (
+          <TrackList tracks={tracks} context="liked" />
+        ) : (
+          <EmptyState
+            icon={<Heart className="size-5" />}
+            title="Aún no tienes favoritos"
+            text="Pulsa el corazón en cualquier canción y aparecerá aquí."
+          />
+        )}
       </div>
     </>
   );

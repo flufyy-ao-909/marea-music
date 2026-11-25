@@ -20,7 +20,7 @@ interface Props {
 export function TrackList({ tracks, context, numbered, showAlbum = true, onRemove, className }: Props) {
   const playing = usePlayer((s) => ({ id: currentTrack(s)?.id, ctx: s.context, isPlaying: s.isPlaying }));
   return (
-    <ol className={cn("rounded-[20px] bg-fill/40 p-1.5 backdrop-blur-md", className)}>
+    <ol className={cn("rounded-[18px] border border-white/[0.05] bg-white/[0.025] p-1.5 backdrop-blur-md", className)}>
       {tracks.map((track, i) => {
         const active = playing.id === track.id && playing.ctx === context;
         return (
@@ -28,14 +28,16 @@ export function TrackList({ tracks, context, numbered, showAlbum = true, onRemov
             <div
               role="button"
               tabIndex={0}
+              aria-current={active ? "true" : undefined}
               onClick={() => (active ? player().toggle() : player().playTracks(tracks, i, context))}
               onKeyDown={(e) => { if (e.key === "Enter") player().playTracks(tracks, i, context); }}
               className={cn(
-                "group grid h-16 cursor-pointer grid-cols-[auto_1fr_auto] items-center gap-3 rounded-[12px] px-2.5 outline-none transition-colors hover:bg-fill-hover focus-visible:bg-fill-hover",
+                "group relative grid h-[62px] cursor-pointer select-none grid-cols-[auto_1fr_auto] items-center gap-3 rounded-[13px] px-2.5 outline-none transition-colors hover:bg-white/[0.055] focus-visible:bg-white/[0.055] md:h-16",
                 showAlbum && "md:grid-cols-[auto_1.4fr_1fr_auto]",
-                active && "bg-fill",
+                active && "bg-white/[0.065] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]",
               )}
             >
+              {active && <span aria-hidden className="absolute inset-y-3 left-0 w-[2px] rounded-full bg-accent" />}
               <div className="relative">
                 {numbered ? (
                   <div className="flex size-11 items-center justify-center text-sm tabular-nums text-muted-foreground">
@@ -54,7 +56,7 @@ export function TrackList({ tracks, context, numbered, showAlbum = true, onRemov
                 )}
               </div>
               <div className="min-w-0">
-                <p className={cn("truncate text-[14px] font-medium", active && "text-accent")}>
+                                  <p className={cn("truncate text-[13.5px] font-semibold tracking-[-0.01em] md:text-[14px]", active && "text-accent")}>
                   {track.title}
                   {track.explicit && <span className="ml-1.5 rounded-[3px] bg-foreground/20 px-1 text-[9px] font-bold align-middle">E</span>}
                 </p>

@@ -80,7 +80,7 @@
 :root {
   --radius: 0.75rem;
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI Variable", system-ui, sans-serif;
-  --background: oklch(0.13 0.004 286);
+  --background: oklch(0.115 0.005 286);
   --foreground: oklch(0.97 0 0);
   --card: oklch(0.18 0.004 286 / 72%);
   --card-foreground: oklch(0.97 0 0);
@@ -100,9 +100,9 @@
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 7%);
   --ring: oklch(1 0 0 / 35%);
-  --fill: oklch(1 0 0 / 7%);
-  --fill-hover: oklch(1 0 0 / 11%);
-  --glass: oklch(0.2 0.005 286 / 55%);
+  --fill: oklch(1 0 0 / 6.5%);
+  --fill-hover: oklch(1 0 0 / 10.5%);
+  --glass: oklch(0.17 0.006 286 / 72%);
   --glow-a: oklch(0.55 0.22 25 / 55%);
   --glow-b: oklch(0.45 0.16 300 / 40%);
   --glow-c: oklch(0.5 0.12 220 / 35%);
@@ -126,12 +126,66 @@
     border-color: var(--color-border);
   }
 
+  html {
+    color-scheme: dark;
+  }
+
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
+    font-synthesis-weight: none;
+    min-height: 100dvh;
+    overscroll-behavior-y: none;
+    text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
   }
+
+  ::selection {
+    background: oklch(0.66 0.23 25 / 35%);
+  }
+
+  button,
+  a,
+  input,
+  textarea {
+    touch-action: manipulation;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@utility safe-top {
+  padding-top: max(env(safe-area-inset-top), 0px);
+}
+
+@utility safe-bottom {
+  padding-bottom: max(env(safe-area-inset-bottom), 0px);
+}
+
+@utility liner-card {
+  background: linear-gradient(180deg, oklch(1 0 0 / 6%), oklch(1 0 0 / 2.5%));
+  border: 1px solid oklch(1 0 0 / 8%);
+  box-shadow: 0 24px 70px -40px rgba(0, 0, 0, 0.9);
 }
 
 @utility liner-backdrop {

@@ -17,7 +17,8 @@ interface Allowed {
 const rx = (p: string) => new RegExp(`^${p}$`);
 
 export const LINER_ROUTES: Allowed[] = [
-  { methods: ["POST"], path: rx("/v1/auth/(challenge|login|refresh)"), auth: false },
+  { methods: ["POST"], path: rx("/v1/auth/(challenge|login|register|refresh)"), auth: false },
+  { methods: ["GET"], path: rx("/v1/auth/username-available"), auth: false, query: true },
   { methods: ["POST"], path: rx("/v1/auth/logout"), auth: true },
   { methods: ["GET"], path: rx("/v1/me"), auth: true },
   { methods: ["GET"], path: rx("/v1/me/recommendations/daily-mixes"), auth: true },

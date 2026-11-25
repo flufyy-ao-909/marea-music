@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
-import { Heart, Plus } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { Disc3, Heart, Library as LibraryIcon, Loader2, Plus, Users } from "lucide-react";
 import { MediaCard, Section, Shelf } from "@/components/app/Shelf";
 import { useCreatePlaylist, usePlaylists, useSaved } from "@/lib/liner/queries";
 import { mediaUrl } from "@/lib/liner/model";
@@ -10,7 +10,11 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/library/")({ head: pageHead("Biblioteca"), component: Library });
 
 type Tab = "playlists" | "albums" | "artists";
-const TABS: { id: Tab; label: string }[] = [{ id: "playlists", label: "Listas" }, { id: "albums", label: "Álbumes" }, { id: "artists", label: "Artistas" }];
+const TABS: { id: Tab; label: string }[] = [
+  { id: "playlists", label: "Listas" },
+  { id: "albums", label: "Álbumes" },
+  { id: "artists", label: "Artistas" },
+];
 
 function Library() {
   const [tab, setTab] = useState<Tab>("playlists");
@@ -20,36 +24,152 @@ function Library() {
   const albums = useSaved("albums");
   const artists = useSaved("artists");
   const create = useCreatePlaylist();
+
   return (
     <div className="pb-6">
-      <h1 className="px-5 pt-8 text-[30px] font-bold tracking-tight md:px-8 md:text-[38px]">Biblioteca</h1>
-      <div className="flex gap-2 px-5 pt-4 md:px-8">
-        {TABS.map((t) => (
-          <button key={t.id} type="button" onClick={() => setTab(t.id)} aria-pressed={tab === t.id}
-            className={cn("h-9 rounded-full px-4 text-[14px] font-medium", tab === t.id ? "bg-foreground text-background" : "bg-fill hover:bg-fill-hover")}>{t.label}</button>
-        ))}
+      <div className="px-5 pt-6 md:px-8 md:pt-8">
+        <h1 className="text-[28px] font-bold tracking-[-0.03em] md:text-[38px]">Biblioteca</h1>
+        <p className="mt-1 text-[13px] text-muted-foreground md:text-[14px]">Lo que guardas, en un solo sitio.</p>
       </div>
+
+      <div className="no-scrollbar flex gap-1 overflow-x-auto px-5 pt-5 md:px-8">
+        <div className="inline-flex items-center gap-1 rounded-[13px] border border-white/[0.06] bg-white/[0.035] p-1">
+          {TABS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setTab(item.id)}
+              aria-pressed={tab === item.id}
+              className={cn(
+                "h-8 rounded-[9px] px-4 text-[13px] font-semibold transition-colors",
+                tab === item.id ? "bg-white/[0.1] text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
       {tab === "playlists" && (
         <>
-          <form className="flex max-w-md gap-2 px-5 pt-5 md:px-8" onSubmit={(e) => { e.preventDefault(); if (title.trim()) create.mutate(title.trim(), { onSuccess: () => setTitle("") }); }}>
-            <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} placeholder="Nueva lista" className="h-10 min-w-0 flex-1 rounded-[10px] bg-fill px-3 text-[14px] outline-none focus:bg-fill-hover" />
-            <button type="submit" disabled={!title.trim() || create.isPending} className="inline-flex h-10 items-center gap-1.5 rounded-[10px] bg-foreground px-3 text-[13px] font-semibold text-background disabled:opacity-40"><Plus className="size-4" /> Crear</button>
+          <form
+            className="mx-5 mt-5 flex max-w-xl items-center gap-2 rounded-[14px] border border-white/[0.07] bg-white/[0.03] p-1.5 md:mx-8"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (title.trim()) create.mutate(title.trim(), { onSuccess: () => setTitle("") });
+            }}
+          >
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-[9px] bg-white/[0.05] text-muted-foreground">
+              <Plus className="size-4" />
+            </span>
+            <input
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+              maxLength={100}
+              placeholder="Nombre de la nueva lista"
+              className="h-10 min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-muted-foreground/60"
+            />
+            <button
+              type="submit"
+              disabled={!title.trim() || create.isPending}
+              className="inline-flex h-9 items-center gap-1.5 rounded-[9px] bg-foreground px-4 text-[13px] font-semibold text-background transition-transform active:scale-[0.97] disabled:opacity-40"
+            >
+              {create.isPending ? <Loader2 className="size-4 animate-spin" /> : "Crear"}
+            </button>
           </form>
+
           <Section title="Tus listas">
             <Shelf>
-              <MediaCard link={{ to: "/library/liked" }} title="Me gusta" subtitle="Tus canciones favoritas" cover={undefined} />
-              {playlists.data?.map((p) => <MediaCard key={p.id} link={{ to: "/playlist/$id", params: { id: p.id } }} cover={p.coverUrls?.[0] ? mediaUrl(p.coverUrls[0]) : undefined} title={p.title} subtitle={`${p.trackCount ?? 0} canciones`} />)}
+              <MediaCard
+                link={{ to: "/library/liked" }}
+                title="Me gusta"
+                subtitle="Tus canciones favoritas"
+                cover="/images/liked-cover.png"
+              />
+              {playlists.data?.map((playlist) => (
+                <MediaCard
+                  key={playlist.id}
+                  link={{ to: "/playlist/$id", params: { id: playlist.id } }}
+                  cover={playlist.coverUrls?.[0] ? mediaUrl(playlist.coverUrls[0]) : undefined}
+                  title={playlist.title}
+                  subtitle={`${playlist.trackCount ?? 0} canciones`}
+                />
+              ))}
             </Shelf>
           </Section>
-          {!!saved.data?.length && <Section title="Listas guardadas"><Shelf>{saved.data.map((p) => <MediaCard key={p.id} link={{ to: "/collection/$id", params: { id: p.id } }} cover={p.coverUrl} title={p.title} subtitle={p.subtitle} />)}</Shelf></Section>}
+          {!!saved.data?.length && (
+            <Section title="Listas guardadas">
+              <Shelf>
+                {saved.data.map((playlist) => (
+                  <MediaCard
+                    key={playlist.id}
+                    link={{ to: "/collection/$id", params: { id: playlist.id } }}
+                    cover={playlist.coverUrl}
+                    title={playlist.title}
+                    subtitle={playlist.subtitle}
+                  />
+                ))}
+              </Shelf>
+            </Section>
+          )}
         </>
       )}
-      {tab === "albums" && (albums.data?.length ? <Section title="Álbumes guardados"><Shelf>{albums.data.map((a) => <MediaCard key={a.id} link={{ to: "/album/$id", params: { id: a.id } }} cover={a.coverUrl} title={a.title} subtitle={a.subtitle} />)}</Shelf></Section> : <Empty text="Aún no has guardado álbumes. Pulsa el corazón en la página de un álbum." />)}
-      {tab === "artists" && (artists.data?.length ? <Section title="Artistas favoritos"><Shelf>{artists.data.map((a) => <MediaCard key={a.id} round link={{ to: "/artist/$id", params: { id: a.id } }} cover={a.coverUrl} title={a.title} subtitle="Artista" />)}</Shelf></Section> : <Empty text="Aún no tienes artistas favoritos. Pulsa el corazón en la página de un artista." />)}
+
+      {tab === "albums" &&
+        (albums.data?.length ? (
+          <Section title="Álbumes guardados">
+            <Shelf>
+              {albums.data.map((album) => (
+                <MediaCard
+                  key={album.id}
+                  link={{ to: "/album/$id", params: { id: album.id } }}
+                  cover={album.coverUrl}
+                  title={album.title}
+                  subtitle={album.subtitle}
+                />
+              ))}
+            </Shelf>
+          </Section>
+        ) : (
+          <Empty icon={<Disc3 className="size-5" />} title="No hay álbumes guardados" text="Pulsa el corazón en la página de un álbum para tenerlo aquí." />
+        ))}
+
+      {tab === "artists" &&
+        (artists.data?.length ? (
+          <Section title="Artistas favoritos">
+            <Shelf>
+              {artists.data.map((artist) => (
+                <MediaCard
+                  key={artist.id}
+                  round
+                  link={{ to: "/artist/$id", params: { id: artist.id } }}
+                  cover={artist.coverUrl}
+                  title={artist.title}
+                  subtitle="Artista"
+                />
+              ))}
+            </Shelf>
+          </Section>
+        ) : (
+          <Empty icon={<Users className="size-5" />} title="Aún no sigues a nadie" text="Pulsa el corazón en la página de un artista para verlo aquí." />
+        ))}
+
+      {tab === "playlists" && playlists.isLoading && (
+        <p className="mt-6 flex items-center gap-2 px-5 text-[13px] text-muted-foreground md:px-8">
+          <LibraryIcon className="size-4 animate-pulse" /> Cargando tus listas…
+        </p>
+      )}
     </div>
   );
 }
 
-function Empty({ text }: { text: string }) {
-  return <p className="flex items-center gap-2 px-5 pt-8 text-muted-foreground md:px-8"><Heart className="size-4" /> {text}</p>;
+function Empty({ icon, title, text }: { icon: ReactNode; title: string; text: string }) {
+  return (
+    <div className="mx-5 mt-7 flex flex-col items-center rounded-[20px] border border-dashed border-white/[0.08] bg-white/[0.015] px-6 py-10 text-center md:mx-8">
+      <span className="flex size-11 items-center justify-center rounded-full bg-fill text-muted-foreground">{icon}</span>
+      <p className="mt-3 text-[15px] font-semibold">{title}</p>
+      <p className="mt-1 max-w-sm text-[13px] leading-relaxed text-muted-foreground">{text}</p>
+    </div>
+  );
 }

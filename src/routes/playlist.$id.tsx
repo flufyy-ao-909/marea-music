@@ -1,11 +1,11 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Trash2 } from "lucide-react";
+import { ListMusic, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { EntityHero, HeroIconButton } from "@/components/app/EntityHero";
 import { TrackList } from "@/components/app/TrackList";
 import { useBackdrop } from "@/components/app/Backdrop";
-import { Failed, Loading } from "@/components/app/Status";
+import { EmptyState, Failed, Loading } from "@/components/app/Status";
 import { qk, usePlaylist, useRemoveFromPlaylist } from "@/lib/liner/queries";
 import { liner } from "@/lib/liner/endpoints";
 import { formatTotal, largeCover, mediaUrl } from "@/lib/liner/model";
@@ -39,7 +39,21 @@ function Playlist() {
       <EntityHero cover={cover} kicker="Lista" title={playlist.title} {...(playlist.description ? { subtitle: playlist.description } : {})} meta={formatTotal(tracks)} tracks={tracks} context={`playlist:${id}`}
         actions={<HeroIconButton label="Eliminar lista" onClick={() => void del()}><Trash2 className="size-4" /></HeroIconButton>} />
       <div className="px-3 pb-6 md:px-6">
-        {tracks.length ? <TrackList tracks={tracks} context={`playlist:${id}`} onRemove={(t) => { if (t.playlistItemId) remove.mutate(t.playlistItemId); }} /> : <p className="px-3 text-muted-foreground">La lista está vacía. Añade canciones desde el menú ⋯ de cualquier canción.</p>}
+        {tracks.length ? (
+          <TrackList
+            tracks={tracks}
+            context={`playlist:${id}`}
+            onRemove={(track) => {
+              if (track.playlistItemId) remove.mutate(track.playlistItemId);
+            }}
+          />
+        ) : (
+          <EmptyState
+            icon={<ListMusic className="size-5" />}
+            title="Esta lista está vacía"
+            text="Añade canciones desde el menú ⋯ de cualquier canción."
+          />
+        )}
       </div>
     </>
   );

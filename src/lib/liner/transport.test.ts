@@ -16,6 +16,10 @@ describe("Liner desktop bridge boundary", () => {
   it("accepts the official login challenge", () => {
     expect(ok({})).toBe(true);
   });
+  it("accepts registration and the username availability check", () => {
+    expect(ok({ path: "/v1/auth/register", body: '{"email":"a@b.co"}' })).toBe(true);
+    expect(ok({ method: "GET", path: "/v1/auth/username-available?username=someone", body: null })).toBe(true);
+  });
   it("rejects other servers and unlisted Liner operations", () => {
     for (const path of ["https://example.com", "//example.com", "/v1/admin", "/v1/me/../admin", "/v1/users/me"]) {
       expect(ok({ path, token: "t" })).toBe(false);

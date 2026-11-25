@@ -16,7 +16,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [session, setSession] = useState<LinerSession | null>(null);
   const qc = useQueryClient();
-  const hasTrack = usePlayer((s) => s.index >= 0);
 
   useEffect(() => {
     loadPlayerPrefs();
@@ -62,9 +61,11 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   if (!session) {
     return (
-      <main className="relative flex min-h-dvh items-center justify-center overflow-hidden px-5 py-10">
-        <div aria-hidden className="liner-backdrop animate-drift absolute -inset-[10%]" />
-        <div className="relative w-full max-w-sm">
+      <main className="relative flex min-h-dvh items-start justify-center overflow-x-hidden overflow-y-auto px-4 pb-[max(env(safe-area-inset-bottom),24px)] pt-[max(env(safe-area-inset-top),24px)] sm:items-center sm:px-6 sm:py-12">
+        <div aria-hidden className="liner-backdrop absolute inset-0" />
+        <div aria-hidden className="pointer-events-none absolute -left-40 top-1/4 size-[420px] rounded-full bg-accent/15 blur-[120px]" />
+        <div aria-hidden className="pointer-events-none absolute -right-40 bottom-1/4 size-[420px] rounded-full bg-[oklch(0.5_0.16_300)]/15 blur-[120px]" />
+        <div className="relative w-full max-w-[980px]">
           <LoginCard />
         </div>
       </main>
@@ -75,7 +76,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="relative flex h-dvh overflow-hidden">
       <PageBackdrop />
       <Sidebar session={session} />
-      <div className="relative flex min-w-0 flex-1 flex-col">
+      <div className="relative flex min-w-0 flex-1 flex-col pt-[env(safe-area-inset-top)] md:pt-0">
         <main id="main" className="no-scrollbar min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-6 md:pb-24">
           {children}
         </main>

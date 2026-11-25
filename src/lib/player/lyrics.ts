@@ -1,6 +1,44 @@
+export interface LyricWord {
+  timeMs: number;
+  endMs: number;
+  text: string;
+  background?: boolean;
+}
+
 export interface LyricLine {
   timeMs: number | null;
+  endMs?: number;
   text: string;
+  words?: LyricWord[];
+  background?: boolean;
+}
+
+const NAMED_ENTITIES: Record<string, string> = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+  nbsp: " ",
+};
+
+function decodeXml(text: string): string {
+  return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (match, entity: string) => {
+    const lower = entity.toLowerCase();
+    if (lower.startsWith("#x")) return String.fromCodePoint(parseInt(lower.slice(2), 16));
+    if (lower.startsWith("#")) return String.fromCodePoint(parseInt(lower.slice(1), 10));
+    return NAMED_ENTITIES[lower] ?? match;
+  });
+}
+
+function stripTags(html: string): string {
+  return decodeXml(
+    html
+      .replace(/<br\s*\/?>/gi, " ")
+      .replace(/<[^>]*>/g, ""),
+  )
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 function toMs(stamp: string): number | null {
@@ -11,44 +49,227 @@ function toMs(stamp: string): number | null {
   return Math.round(((h * 60 + Number(m[2])) * 60 + Number(m[3])) * 1000);
 }
 
+function isBackground(text: string): boolean {
+  return /^\([^)]*\)$/.test(text.trim());
+}
+
 export function parseLrc(content: string): LyricLine[] {
   const out: LyricLine[] = [];
   for (const raw of content.split(/\r?\n/)) {
     const stamps = [...raw.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)];
-    const text = raw.replace(/\[[^\]]*\]/g, "").replace(/<[^>]*>/g, "").trim();
+    const withoutLineStamps = raw.replace(/\[[^\]]*\]/g, "");
+    const text = withoutLineStamps.replace(/<[^>]*>/g, "").trim();
     if (!stamps.length) {
       if (text && !/^\[?[a-z]+:/i.test(raw.trim())) out.push({ timeMs: null, text });
       continue;
     }
-    for (const s of stamps) out.push({ timeMs: Math.round((Number(s[1]) * 60 + Number(s[2])) * 1000), text });
+
+    // Enhanced LRC adds word timings inline: [00:12.00]<00:12.00>Hello <00:12.40>world
+    const wordTags = [...withoutLineStamps.matchAll(/<(\d+):(\d+(?:\.\d+)?)>/g)];
+    const words: LyricWord[] = [];
+    if (wordTags.length && stamps.length === 1) {
+      for (let index = 0; index < wordTags.length; index++) {
+        const tag = wordTags[index];
+        if (!tag) continue;
+        const startMs = Math.round((Number(tag[1]) * 60 + Number(tag[2])) * 1000);
+        const from = (tag.index ?? 0) + tag[0].length;
+        const to = wordTags[index + 1]?.index ?? withoutLineStamps.length;
+        const word = withoutLineStamps.slice(from, to).replace(/<[^>]*>/g, "").replace(/\s+/g, " ");
+        if (word.trim()) {
+          words.push({
+            timeMs: startMs,
+            endMs: startMs + 600,
+            text: word,
+          });
+        }
+      }
+    }
+
+    for (const s of stamps) {
+      out.push({
+        timeMs: Math.round((Number(s[1]) * 60 + Number(s[2])) * 1000),
+        text: text || "♪",
+        ...(words.length ? { words } : {}),
+        ...(isBackground(text) ? { background: true } : {}),
+      });
+    }
   }
   return out.sort((a, b) => (a.timeMs ?? 0) - (b.timeMs ?? 0));
 }
 
+// TTML from the Liner providers can carry word timings in spans. Keeping them lets
+// the active line fill word by word instead of jumping between whole lines.
 export function parseTtml(content: string): LyricLine[] {
   const out: LyricLine[] = [];
-  for (const m of content.matchAll(/<p\b([^>]*)>([\s\S]*?)<\/p>/g)) {
-    const begin = (m[1] ?? "").match(/begin="([^"]+)"/)?.[1];
-    const text = (m[2] ?? "").replace(/<br\s*\/?>/g, " ").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
-    if (text) out.push({ timeMs: begin ? toMs(begin) : null, text });
+  for (const match of content.matchAll(/<p\b([^>]*)>([\s\S]*?)<\/p>/gi)) {
+    const attrs = match[1] ?? "";
+    const inner = match[2] ?? "";
+    const begin = attrs.match(/begin="([^"]+)"/)?.[1];
+    const end = attrs.match(/end="([^"]+)"/)?.[1];
+    const lineTime = begin ? toMs(begin) : null;
+    const lineEnd = end ? toMs(end) : null;
+    const words: LyricWord[] = [];
+    let cursor = 0;
+
+    for (const span of inner.matchAll(/<span\b([^>]*)>([\s\S]*?)<\/span>/gi)) {
+      const index = span.index ?? 0;
+      const between = stripTags(inner.slice(cursor, index));
+      if (between) {
+        words.push({
+          timeMs: lineTime ?? 0,
+          endMs: lineEnd ?? lineTime ?? 0,
+          text: `${between} `,
+        });
+      }
+      const spanAttrs = span[1] ?? "";
+      const spanBegin = spanAttrs.match(/begin="([^"]+)"/)?.[1];
+      const spanEnd = spanAttrs.match(/end="([^"]+)"/)?.[1];
+      const text = stripTags(span[2] ?? "");
+      if (text) {
+        const start = spanBegin ? toMs(spanBegin) : lineTime;
+        const finish = spanEnd ? toMs(spanEnd) : null;
+        words.push({
+          timeMs: start ?? lineTime ?? 0,
+          endMs: finish ?? lineEnd ?? start ?? lineTime ?? 0,
+          text: `${text} `,
+          ...(/(?:ttm:role|role)="x-bg"/i.test(spanAttrs) ? { background: true } : {}),
+        });
+      }
+      cursor = index + span[0].length;
+    }
+
+    const tail = stripTags(inner.slice(cursor));
+    if (tail) {
+      words.push({
+        timeMs: lineTime ?? 0,
+        endMs: lineEnd ?? lineTime ?? 0,
+        text: tail,
+      });
+    }
+
+    const text = stripTags(inner);
+    if (!text && lineTime === null) continue;
+    const normalized = words
+      .map((w) => ({ ...w, text: w.text.replace(/\s+/g, " ") }))
+      .filter((w) => w.text.trim());
+    out.push({
+      timeMs: lineTime,
+      ...(lineEnd !== null ? { endMs: lineEnd } : {}),
+      text: text || "♪",
+      ...(normalized.length ? { words: normalized } : {}),
+      ...(isBackground(text) ? { background: true } : {}),
+    });
   }
   return out;
 }
 
+function parseRichsync(content: string): LyricLine[] | null {
+  const trimmed = content.trim();
+  if (!trimmed.startsWith("[")) return null;
+  try {
+    const rows = JSON.parse(trimmed) as Array<{ ts?: number; te?: number; l?: Array<{ c: string; o?: number }> }>;
+    if (!Array.isArray(rows) || !rows.length || typeof rows[0]?.ts !== "number") return null;
+    return rows.flatMap((row) => {
+      if (typeof row.ts !== "number") return [];
+      const start = Math.round(row.ts * 1000);
+      const end = typeof row.te === "number" ? Math.round(row.te * 1000) : start;
+      const raw = Array.isArray(row.l) ? row.l : [];
+      const merged: Array<{ c: string; o?: number }> = [];
+      for (const part of raw) {
+        if (!part || typeof part.c !== "string") continue;
+        if (!part.c.trim()) {
+          const previous = merged[merged.length - 1];
+          if (previous) previous.c += part.c;
+        } else {
+          merged.push({ ...part });
+        }
+      }
+      const words: LyricWord[] = merged.map((part, index) => {
+        const rawOffset = Math.round((part.o ?? 0) * 1000);
+        const wordStart = rawOffset >= start ? rawOffset : start + rawOffset;
+        const nextOffset = merged[index + 1]?.o;
+        const nextStart =
+          nextOffset === undefined ? end : Math.round(nextOffset * 1000) >= start ? Math.round(nextOffset * 1000) : start + Math.round(nextOffset * 1000);
+        return {
+          timeMs: wordStart,
+          endMs: Math.max(wordStart, nextStart),
+          text: part.c,
+        };
+      });
+      const text = merged.map((part) => part.c).join("").trim();
+      return [{
+        timeMs: start,
+        endMs: end,
+        text: text || "♪",
+        ...(words.length ? { words } : {}),
+        ...(isBackground(text) ? { background: true } : {}),
+      }];
+    });
+  } catch {
+    return null;
+  }
+}
+
+function parseQrc(content: string): LyricLine[] {
+  const out: LyricLine[] = [];
+  for (const raw of content.split(/\r?\n/)) {
+    const match = raw.match(/^\[(\d+),(\d+)\](.*)$/);
+    if (!match) continue;
+    const start = Number(match[1]);
+    const duration = Number(match[2]);
+    const body = match[3] ?? "";
+    const words: LyricWord[] = [];
+    for (const word of body.matchAll(/\((\d+),(\d+)\)([^()]*)/g)) {
+      const text = word[3] ?? "";
+      if (!text.trim()) continue;
+      words.push({
+        timeMs: start + Number(word[1]),
+        endMs: start + Number(word[1]) + Number(word[2]),
+        text,
+      });
+    }
+    const text = body.replace(/\(\d+,\d+\)/g, "").trim();
+    if (!text) continue;
+    out.push({
+      timeMs: start,
+      endMs: start + duration,
+      text,
+      ...(words.length ? { words } : {}),
+      ...(isBackground(text) ? { background: true } : {}),
+    });
+  }
+  return out;
+}
+
+function parsePlain(content: string): LyricLine[] {
+  return content.split(/\r?\n/).map((text) => ({
+    timeMs: null,
+    text: text.trim(),
+    ...(isBackground(text) ? { background: true } : {}),
+  }));
+}
+
 export function parseLyrics(format: string, content: string): LyricLine[] {
-  if (format === "lrc") return parseLrc(content);
-  if (format === "ttml") return parseTtml(content);
-  if (format === "plain") return content.split(/\r?\n/).map((text) => ({ timeMs: null, text: text.trim() }));
-  return [];
+  const value = format.toLowerCase();
+  if (value === "lrc") return parseLrc(content);
+  if (value === "ttml" || value === "xml") return parseTtml(content);
+  if (value === "richsync" || value === "json") return parseRichsync(content) ?? parseLrc(content);
+  if (value === "qrc") return parseQrc(content);
+  if (value === "plain") return parsePlain(content);
+  return parseRichsync(content) ?? (/<tt\b/i.test(content) ? parseTtml(content) : null) ?? parseLrc(content);
 }
 
 export function activeLine(lines: LyricLine[], positionMs: number): number {
   let idx = -1;
   for (let i = 0; i < lines.length; i++) {
-    const t = lines[i]?.timeMs;
-    if (t === null || t === undefined) continue;
-    if (t <= positionMs + 250) idx = i;
+    const time = lines[i]?.timeMs;
+    if (time === null || time === undefined) continue;
+    if (time <= positionMs + 120) idx = i;
     else break;
   }
   return idx;
+}
+
+export function isSynced(lines: LyricLine[]): boolean {
+  return lines.some((line) => line.timeMs !== null);
 }

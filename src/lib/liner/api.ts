@@ -6,7 +6,8 @@ import { linerTransport } from "./transport.functions";
 export const LINER_API = "https://api.tryliner.fun";
 
 export type HumanCheckMode = "optional" | "required";
-export type HumanCheckPrompt = (mode: HumanCheckMode) => Promise<string | null>;
+export type HumanCheckAction = "login" | "register";
+export type HumanCheckPrompt = (mode: HumanCheckMode, action: HumanCheckAction) => Promise<string | null>;
 
 export class LinerApiError extends Error {
   constructor(
@@ -130,12 +131,16 @@ interface AuthProof {
   edge?: boolean;
 }
 
-async function proofFor(email: string, humanCheck: HumanCheckPrompt): Promise<AuthProof> {
+async function proofFor(
+  email: string,
+  humanCheck: HumanCheckPrompt,
+  action: HumanCheckAction,
+): Promise<AuthProof> {
   let ch: PowChallenge;
   try {
     ch = await request<PowChallenge>("/v1/auth/challenge", {
       method: "POST",
-      body: JSON.stringify({ purpose: "login", email }),
+      body: JSON.stringify({ purpose: action, email }),
       auth: false,
     });
   } catch (e) {
@@ -149,7 +154,7 @@ async function proofFor(email: string, humanCheck: HumanCheckPrompt): Promise<Au
   let turnstile: string | undefined;
   if (tsMode !== "off" || ch.turnstile?.edge) {
     const mode: HumanCheckMode = tsMode === "required" ? "required" : "optional";
-    turnstile = (await humanCheck(mode)) ?? undefined;
+    turnstile = (await humanCheck(mode, action)) ?? undefined;
     if (!turnstile && mode === "required") {
       throw new LinerApiError(0, "Hace falta completar la verificación humana.", "HUMAN_CHECK");
     }
@@ -162,7 +167,7 @@ export async function login(
   password: string,
   humanCheck: HumanCheckPrompt,
 ): Promise<LinerSession> {
-  const proof = await proofFor(email, humanCheck);
+  const proof = await proofFor(email, humanCheck, "login");
   const result = await request<LinerSession>("/v1/auth/login", {
     method: "POST",
     auth: false,
@@ -170,6 +175,50 @@ export async function login(
   });
   writeSession(result);
   return result;
+}
+
+export interface RegisterInput {
+  email: string;
+  password: string;
+  username: string;
+  displayName: string;
+}
+
+// Same registration flow as the official client: signed request, human check for
+// "register", then the returned Liner session is stored like a login.
+export async function register(
+  input: RegisterInput,
+  humanCheck: HumanCheckPrompt,
+): Promise<LinerSession> {
+  const email = input.email.trim().toLowerCase();
+  const proof = await proofFor(email, humanCheck, "register");
+  const result = await request<LinerSession>("/v1/auth/register", {
+    method: "POST",
+    auth: false,
+    body: JSON.stringify({
+      email,
+      password: input.password,
+      username: input.username.trim().toLowerCase(),
+      displayName: input.displayName.trim(),
+      pow: proof.pow,
+      turnstile: proof.turnstile,
+    }),
+  });
+  writeSession(result);
+  return result;
+}
+
+export interface UsernameAvailability {
+  username?: string;
+  available: boolean;
+  valid?: boolean;
+}
+
+export function usernameAvailable(username: string): Promise<UsernameAvailability> {
+  return request<UsernameAvailability>(
+    `/v1/auth/username-available?username=${encodeURIComponent(username.trim().toLowerCase())}`,
+    { auth: false },
+  );
 }
 
 export function getMe(): Promise<LinerUser> {
@@ -191,6 +240,6 @@ export async function logout(): Promise<void> {
   writeSession(null);
 }
 
-export function humanCheckUrl(): string {
-  return `${LINER_API}/v1/auth/verify?action=login`;
+export function humanCheckUrl(action: HumanCheckAction = "login"): string {
+  return `${LINER_API}/v1/auth/verify?action=${action}`;
 }

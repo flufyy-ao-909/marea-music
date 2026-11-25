@@ -18,10 +18,10 @@ export function Scrubber({
       onValueChange={(v) => setDrag(v[0] ?? 0)}
       onValueCommit={(v) => { onCommit(v[0] ?? 0); setDrag(null); }}
     >
-      <SliderPrimitive.Track className={cn("relative w-full grow overflow-hidden rounded-full bg-foreground/15 transition-[height]", thick ? "h-1.5" : "h-1 group-hover:h-1.5")}>
+      <SliderPrimitive.Track className={cn("relative w-full grow overflow-hidden rounded-full bg-foreground/15 transition-[height]", thick ? "h-1.5" : "h-[3px] group-hover:h-1.5")}>
         <SliderPrimitive.Range className="absolute h-full rounded-full bg-foreground" />
       </SliderPrimitive.Track>
-      <SliderPrimitive.Thumb className="block size-3 rounded-full bg-foreground opacity-0 shadow outline-none transition-opacity group-hover:opacity-100 focus-visible:opacity-100" />
+      <SliderPrimitive.Thumb className="block size-3.5 rounded-full bg-foreground opacity-100 shadow outline-none transition-opacity focus-visible:opacity-100 md:opacity-0 md:group-hover:opacity-100" />
     </SliderPrimitive.Root>
   );
 }
