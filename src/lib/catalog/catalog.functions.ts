@@ -3,6 +3,7 @@ import { setResponseHeader } from "@tanstack/react-start/server";
 import { catalogSchema } from "./catalog-schema";
 import { innertubeCatalog } from "./innertube/innertubeCatalog";
 import { InnertubeError } from "./innertube/innertubeClient";
+import { resolveDirectAudioStream, YouTubeAudioError } from "./innertube/innertubeAudio";
 
 // Public music catalog (search, tracks, albums, artists, playlists, radio), read from
 // YouTube Music the same way the Liner desktop client does. Holds no user data.
@@ -19,6 +20,13 @@ export const catalogCall = createServerFn({ method: "POST" })
         case "track":
           result = await innertubeCatalog.getTrack(data.id);
           break;
+        case "stream":
+          result = await resolveDirectAudioStream(
+            data.id,
+            AbortSignal.timeout(20_000),
+            data.codec,
+          );
+          break;
         case "radio":
           result = await innertubeCatalog.getRadio(data.id, { k: data.k });
           break;
@@ -34,6 +42,14 @@ export const catalogCall = createServerFn({ method: "POST" })
       }
       return { ok: true, json: JSON.stringify(result) };
     } catch (error) {
-      return { ok: false, status: error instanceof InnertubeError ? error.status : 500 };
+      return {
+        ok: false,
+        status:
+          error instanceof InnertubeError
+            ? error.status
+            : error instanceof YouTubeAudioError
+              ? 502
+              : 500,
+      };
     }
   });

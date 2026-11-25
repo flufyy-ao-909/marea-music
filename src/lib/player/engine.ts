@@ -1,5 +1,6 @@
-// Browser player: Liner's own stored audio through Web Audio (10-band equalizer, same
-// bands and presets as the desktop app), with the YouTube embed as a fallback.
+// Browser player: Liner's stored audio, then direct YouTube audio, through Web Audio
+// (10-band equalizer, same bands and presets as the desktop app). The YouTube embed
+// stays as the last-resort fallback when neither source can be resolved.
 import { liner } from "@/lib/liner/endpoints";
 import { catalog } from "@/lib/catalog/catalog";
 import { audioProxyUrl } from "@/lib/liner/audio-proxy";
@@ -20,6 +21,7 @@ class PlayerEngine {
   private ytTimer: ReturnType<typeof setInterval> | null = null;
   private tracker = new PlayTracker();
   private radioLoading = false;
+  private fallbackVideoId: string | null = null;
 
   constructor() {
     this.audio = new Audio();
@@ -28,21 +30,29 @@ class PlayerEngine {
     this.audio.setAttribute("playsinline", "");
     const a = this.audio;
     a.addEventListener("playing", () => this.onPlaying());
-    a.addEventListener("pause", () => { if (this.src() === "liner") this.onPaused(); });
+    a.addEventListener("pause", () => { if (this.isNative()) this.onPaused(); });
     a.addEventListener("waiting", () => setPlayerState({ buffering: true }));
     a.addEventListener("timeupdate", () => {
-      if (this.src() !== "liner") return;
+      if (!this.isNative()) return;
       setPlayerState({ positionMs: a.currentTime * 1000 });
       this.tracker.tick(true);
     });
     a.addEventListener("durationchange", () => {
-      if (this.src() === "liner" && Number.isFinite(a.duration)) setPlayerState({ durationMs: a.duration * 1000 });
+      if (this.isNative() && Number.isFinite(a.duration)) setPlayerState({ durationMs: a.duration * 1000 });
     });
-    a.addEventListener("ended", () => { if (this.src() === "liner") this.onEnded(); });
+    a.addEventListener("ended", () => { if (this.isNative()) this.onEnded(); });
     a.addEventListener("error", () => {
-      if (this.src() !== "liner" || !a.getAttribute("src")) return;
+      if (!this.isNative() || !a.getAttribute("src")) return;
       const track = currentTrack();
-      if (track) void this.playYoutube(track, this.token);
+      if (!track) return;
+      // Liner's signed URL can expire or be missing for a track: try direct
+      // audio before falling back to the YouTube iframe. If direct audio was
+      // already the source, the iframe is the last stop.
+      if (this.src() === "stream" && this.fallbackVideoId) {
+        void this.playIframe(this.fallbackVideoId, this.token);
+      } else {
+        void this.playFallback(track, this.token);
+      }
     });
     this.yt = new YoutubeBackend({
       onPlaying: () => this.onPlaying(),
@@ -59,6 +69,11 @@ class PlayerEngine {
   }
 
   private src() { return getPlayerState().source; }
+
+  private isNative() {
+    const source = this.src();
+    return source === "liner" || source === "stream";
+  }
 
   // ---- audio graph -------------------------------------------------------
   private ensureGraph() {
@@ -136,6 +151,7 @@ class PlayerEngine {
     if (!track) return;
     this.tracker.start(track, getPlayerState().context);
     setPlayerState({ positionMs: 0, durationMs: track.durationMs, buffering: true, error: null, source: null, isPlaying: false });
+    this.fallbackVideoId = null;
     this.updateMetadata(track);
     let stream: { url: string } | null = null;
     try {
@@ -145,31 +161,68 @@ class PlayerEngine {
     }
     if (token !== this.token) return;
     if (stream?.url) {
-      setPlayerState({ source: "liner" });
-      this.audio.src = audioProxyUrl(stream.url);
-      this.applyEq();
-      try {
-        await this.audio.play();
-      } catch {
-        if (token === this.token) setPlayerState({ isPlaying: false, buffering: false });
-      }
+      await this.startNative(stream.url, "liner", token);
       return;
     }
-    await this.playYoutube(track, token);
+    await this.playFallback(track, token);
   }
 
-  private async playYoutube(track: Track, token: number) {
-    let videoId = isYoutubeId(track.id) ? track.id : null;
-    if (!videoId) {
-      const found = await catalog.search(`${track.title} ${track.artists}`, "track").catch(() => null);
-      const hit = found?.items.find((i) => i.type === "track");
-      videoId = hit?.id ?? null;
+  // Liner R2 first, then direct YouTube audio through the same-origin relay,
+  // and only then the YouTube iframe.
+  private async startNative(url: string, source: "liner" | "stream", token: number) {
+    setPlayerState({ source });
+    this.audio.src = audioProxyUrl(url);
+    this.applyEq();
+    try {
+      await this.audio.play();
+    } catch {
+      if (token === this.token) setPlayerState({ isPlaying: false, buffering: false });
     }
+  }
+
+  private async resolveVideoId(track: Track): Promise<string | null> {
+    if (isYoutubeId(track.id)) return track.id;
+    const found = await catalog.search(`${track.title} ${track.artists}`, "track").catch(() => null);
+    return found?.items.find((i) => i.type === "track")?.id ?? null;
+  }
+
+  // Safari cannot decode Opus/WebM in an <audio> element. Ask YouTube for AAC
+  // there so the native path keeps working instead of immediately hitting the
+  // iframe fallback.
+  private preferredCodec(): "opus" | "aac" {
+    try {
+      const probe = document.createElement("audio");
+      return probe.canPlayType('audio/webm; codecs="opus"') ? "opus" : "aac";
+    } catch {
+      return "aac";
+    }
+  }
+
+  private async playFallback(track: Track, token: number) {
+    const videoId = await this.resolveVideoId(track);
     if (token !== this.token) return;
     if (!videoId) {
       setPlayerState({ buffering: false, error: "Esta canción no se puede reproducir." });
       return;
     }
+    this.fallbackVideoId = videoId;
+    this.audio.pause();
+    this.audio.removeAttribute("src");
+    try {
+      const stream = await catalog.stream(videoId, this.preferredCodec());
+      if (token !== this.token) return;
+      if (stream?.url) {
+        await this.startNative(stream.url, "stream", token);
+        return;
+      }
+    } catch {
+      // YouTube may refuse direct audio; the iframe is still available.
+    }
+    if (token !== this.token) return;
+    await this.playIframe(videoId, token);
+  }
+
+  private async playIframe(videoId: string, token: number) {
     this.audio.pause();
     this.audio.removeAttribute("src");
     setPlayerState({ source: "youtube" });
@@ -237,7 +290,7 @@ class PlayerEngine {
     this.unlock();
     const s = getPlayerState();
     if (s.source === "youtube") this.yt.play();
-    else if (s.source === "liner") void this.audio.play().catch(() => undefined);
+    else if (s.source === "liner" || s.source === "stream") void this.audio.play().catch(() => undefined);
     else if (currentTrack(s)) void this.load();
   }
 
@@ -274,7 +327,7 @@ class PlayerEngine {
     const s = getPlayerState();
     if (ms < s.positionMs) this.tracker.seekBack();
     if (s.source === "youtube") this.yt.seek(ms);
-    else this.audio.currentTime = ms / 1000;
+    else if (this.isNative()) this.audio.currentTime = ms / 1000;
     setPlayerState({ positionMs: ms });
   }
 

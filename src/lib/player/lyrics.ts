@@ -242,11 +242,28 @@ function parseQrc(content: string): LyricLine[] {
 }
 
 function parsePlain(content: string): LyricLine[] {
-  return content.split(/\r?\n/).map((text) => ({
-    timeMs: null,
-    text: text.trim(),
-    ...(isBackground(text) ? { background: true } : {}),
-  }));
+  return content
+    .split(/\r?\n/)
+    .map((text) => text.trim())
+    .filter(Boolean)
+    .map((text) => ({
+      timeMs: null,
+      text,
+      ...(isBackground(text) ? { background: true } : {}),
+    }));
+}
+
+// Some providers label a payload with the wrong format. Inspecting the content is
+// cheap and keeps otherwise usable lyrics from failing on a metadata mistake.
+function parseByContent(content: string): LyricLine[] | null {
+  const trimmed = content.trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith("[") && /^\[\d+,\d+\]/m.test(trimmed)) return parseQrc(trimmed);
+  if (/<tt\b/i.test(trimmed) || /<p\b[^>]*\bbegin=/i.test(trimmed)) return parseTtml(trimmed);
+  const richsync = parseRichsync(trimmed);
+  if (richsync?.length) return richsync;
+  if (/^\[\d+:\d+(?:\.\d+)?\]/m.test(trimmed)) return parseLrc(trimmed);
+  return null;
 }
 
 export function parseLyrics(format: string, content: string): LyricLine[] {
@@ -256,7 +273,7 @@ export function parseLyrics(format: string, content: string): LyricLine[] {
   if (value === "richsync" || value === "json") return parseRichsync(content) ?? parseLrc(content);
   if (value === "qrc") return parseQrc(content);
   if (value === "plain") return parsePlain(content);
-  return parseRichsync(content) ?? (/<tt\b/i.test(content) ? parseTtml(content) : null) ?? parseLrc(content);
+  return parseByContent(content) ?? parseRichsync(content) ?? parseLrc(content);
 }
 
 export function activeLine(lines: LyricLine[], positionMs: number): number {

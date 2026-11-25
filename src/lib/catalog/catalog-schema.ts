@@ -9,6 +9,11 @@ export const catalogSchema = z.discriminatedUnion("op", [
     type: z.enum(["all", "track", "artist", "album", "playlist"]).default("all"),
   }),
   z.object({ op: z.literal("track"), id }),
+  z.object({
+    op: z.literal("stream"),
+    id,
+    codec: z.enum(["opus", "aac"]).optional(),
+  }),
   z.object({ op: z.literal("radio"), id, k: z.number().int().min(1).max(50).default(25) }),
   z.object({ op: z.literal("album"), id }),
   z.object({ op: z.literal("artist"), id }),

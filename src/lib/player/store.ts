@@ -3,7 +3,7 @@ import { FLAT_EQ, normalizeEqCustomPresets, normalizeEqGains, type EqCustomPrese
 import type { Track } from "@/lib/liner/model";
 
 export type RepeatMode = "off" | "all" | "one";
-export type PlaybackSource = "liner" | "youtube" | null;
+export type PlaybackSource = "liner" | "stream" | "youtube" | null;
 
 export interface PlayerState {
   queue: Track[];

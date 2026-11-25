@@ -211,3 +211,160 @@
 @utility animate-drift {
   animation: liner-drift 18s ease-in-out infinite;
 }
+
+@keyframes liner-float-a {
+  0%, 100% { transform: translate3d(-4%, 2%, 0) scale(1); opacity: 0.55; }
+  50% { transform: translate3d(7%, -6%, 0) scale(1.18); opacity: 0.8; }
+}
+
+@keyframes liner-float-b {
+  0%, 100% { transform: translate3d(5%, -3%, 0) scale(1.08); opacity: 0.4; }
+  50% { transform: translate3d(-7%, 6%, 0) scale(0.94); opacity: 0.7; }
+}
+
+@keyframes liner-sheen {
+  0% { transform: translateX(-20%) rotate(12deg); opacity: 0.1; }
+  50% { opacity: 0.28; }
+  100% { transform: translateX(20%) rotate(12deg); opacity: 0.1; }
+}
+
+@utility animate-float-a {
+  animation: liner-float-a 24s ease-in-out infinite;
+}
+
+@utility animate-float-b {
+  animation: liner-float-b 31s ease-in-out infinite;
+}
+
+@utility animate-sheen {
+  animation: liner-sheen 18s ease-in-out infinite;
+}
+
+@utility lyrics-mask {
+  mask-image: linear-gradient(to bottom, transparent 0%, black 13%, black 76%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 13%, black 76%, transparent 100%);
+}
+
+.lyrics-stage {
+  --lyric-scale: 1;
+}
+
+.lyrics-line {
+  font-size: calc(clamp(26px, 3.4vw, 48px) * var(--lyric-scale));
+  line-height: 1.14;
+  letter-spacing: -0.03em;
+  font-weight: 700;
+  transition: color 300ms ease, opacity 300ms ease, filter 300ms ease, transform 300ms ease;
+}
+
+.lyrics-line[data-background="true"] {
+  font-size: calc(clamp(17px, 2.1vw, 28px) * var(--lyric-scale));
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.lyrics-line.is-active {
+  transform: translateX(0);
+}
+
+.lyrics-word-sung {
+  color: var(--foreground);
+}
+
+.lyrics-word-unsung {
+  color: color-mix(in oklab, var(--foreground) 28%, transparent);
+}
+
+.lyrics-mode-effects .lyrics-line.is-active {
+  text-shadow:
+    0 0 22px color-mix(in oklab, var(--accent) 55%, transparent),
+    0 0 70px color-mix(in oklab, var(--accent) 22%, transparent);
+}
+
+.lyrics-mode-effects .lyrics-word-sung {
+  color: color-mix(in oklab, var(--accent) 72%, white);
+  text-shadow: 0 0 26px color-mix(in oklab, var(--accent) 55%, transparent);
+}
+
+.lyrics-mode-default .lyrics-line.is-active {
+  text-shadow: 0 2px 30px rgba(255, 255, 255, 0.12);
+}
+
+.lyrics-mode-minimal .lyrics-line {
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.lyrics-mode-minimal .lyrics-line.is-active {
+  text-shadow: none;
+}
+
+.lyrics-mode-minimal .lyrics-word-sung {
+  color: var(--foreground);
+}
+
+.lyrics-aurora {
+  background:
+    radial-gradient(42% 46% at 22% 36%, color-mix(in oklab, var(--accent) 34%, transparent), transparent 72%),
+    radial-gradient(38% 42% at 76% 64%, color-mix(in oklab, oklch(0.5 0.16 300) 36%, transparent), transparent 74%);
+  filter: blur(8px);
+}
+
+.ambient-orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(90px);
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+
+.ambient-orb-a {
+  width: 48vw;
+  height: 48vw;
+  left: -12vw;
+  top: 8%;
+  background: color-mix(in oklab, var(--accent) 26%, transparent);
+}
+
+.ambient-orb-b {
+  width: 42vw;
+  height: 42vw;
+  right: -10vw;
+  bottom: 2%;
+  background: color-mix(in oklab, oklch(0.5 0.16 300) 24%, transparent);
+}
+
+@media (max-width: 640px) {
+  .ambient-orb-a,
+  .ambient-orb-b {
+    width: 76vw;
+    height: 76vw;
+  }
+}
+
+/* Compact, high-contrast range sliders used by the lyrics style panel. */
+input[type="range"].liner-range {
+  appearance: none;
+  height: 4px;
+  border-radius: 9999px;
+  background: linear-gradient(to right, var(--foreground) var(--range-progress, 50%), oklch(1 0 0 / 14%) var(--range-progress, 50%));
+  outline: none;
+}
+
+input[type="range"].liner-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: var(--foreground);
+  border: 0;
+  box-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
+}
+
+input[type="range"].liner-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: var(--foreground);
+  border: 0;
+}

@@ -20,11 +20,11 @@ export interface LinerAudioStream {
 export interface LyricsSearchResult {
   provider?: string;
   cached: boolean;
-  candidate: {
+  candidate?: {
     provider: string;
     contentKind: "plain" | "line_synced" | "word_synced" | "syllable_synced";
     lyrics: { format: "plain" | "lrc" | "ttml" | "qrc" | "richsync"; content: string };
-  };
+  } | null;
 }
 
 export const liner = {

@@ -10,6 +10,7 @@ import { PageBackdrop } from "./Backdrop";
 import { getMe } from "@/lib/liner/api";
 import { onSessionChange, readSession, writeSession, type LinerSession } from "@/lib/liner/session";
 import { loadPlayerPrefs, usePlayer } from "@/lib/player/store";
+import { loadLyricsStyle } from "@/lib/player/lyrics-style";
 import { player } from "@/lib/player/engine";
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -19,6 +20,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     loadPlayerPrefs();
+    loadLyricsStyle();
     const sync = () => {
       const next = readSession();
       setSession((prev) => {

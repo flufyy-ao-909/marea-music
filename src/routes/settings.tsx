@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
-import { ExternalLink, LogOut, SlidersHorizontal, Smartphone, Sparkles } from "lucide-react";
+import { ExternalLink, LogOut, MicVocal, SlidersHorizontal, Smartphone, Sparkles } from "lucide-react";
 import { Cover } from "@/components/app/Cover";
+import { LyricsStyleButton } from "@/components/app/LyricsStyleMenu";
 import { Switch } from "@/components/ui/switch";
 import { logout } from "@/lib/liner/api";
 import { onSessionChange, readSession, type LinerUser } from "@/lib/liner/session";
@@ -86,6 +87,21 @@ function Settings() {
           </span>
           <ExternalLink className="size-4 shrink-0 text-muted-foreground" />
         </button>
+      </Group>
+
+      <Group title="Letras">
+        <div className={row}>
+          <span className="flex min-w-0 items-center gap-3">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-white/[0.06]">
+              <MicVocal className="size-4 text-muted-foreground" />
+            </span>
+            <span>
+              <span className="block text-[14px] font-medium">Estilo de la letra</span>
+              <span className="block text-[12px] text-muted-foreground">Efectos, default o minimal. Ajusta desenfoque, fondo, tamaño y desfase.</span>
+            </span>
+          </span>
+          <LyricsStyleButton compact />
+        </div>
       </Group>
 
       <Group title="Aplicación">

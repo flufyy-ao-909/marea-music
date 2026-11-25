@@ -1,32 +1,84 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { isAllowedAudioUrl } from "@/lib/liner/audio-proxy";
+import { isAllowedAudioUrl, upstreamRange } from "@/lib/liner/audio-proxy";
 
 const PASS_HEADERS = ["content-type", "content-length", "content-range", "accept-ranges", "etag", "last-modified"];
+const YOUTUBE_CLIENTS: Record<string, { userAgent: string; origin: string }> = {
+  VISIONOS: {
+    userAgent:
+      "com.google.visionos.youtube/1.04(RealityDevice17,1; U; CPU visionOS 26_6_0 like Mac OS X; en_US)",
+    origin: "https://music.youtube.com",
+  },
+  ANDROID_VR: {
+    userAgent:
+      "com.google.android.apps.youtube.vr.oculus/1.65.10 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip",
+    origin: "https://www.youtube.com",
+  },
+  ANDROID: {
+    userAgent: "com.google.android.youtube/20.10.38 (Linux; U; Android 14) gzip",
+    origin: "https://www.youtube.com",
+  },
+};
+
+function isGoogleVideo(url: string): boolean {
+  try {
+    const host = new URL(url).hostname;
+    return host === "googlevideo.com" || host.endsWith(".googlevideo.com");
+  } catch {
+    return false;
+  }
+}
+
+function youtubeHeaders(url: string): Record<string, string> {
+  let client = "ANDROID";
+  try {
+    client = new URL(url).searchParams.get("c") ?? client;
+  } catch {
+    // Keep the Android headers; the URL was already validated above.
+  }
+  const profile = YOUTUBE_CLIENTS[client] ?? YOUTUBE_CLIENTS["ANDROID"]!;
+  return {
+    "user-agent": profile.userAgent,
+    referer: `${profile.origin}/`,
+    origin: profile.origin,
+    accept: "*/*",
+  };
+}
 
 export const Route = createFileRoute("/api/audio")({
   server: {
     handlers: {
       GET: async ({ request }) => {
         const target = new URL(request.url).searchParams.get("u") ?? "";
-        if (target.length > 4096 || !isAllowedAudioUrl(target)) {
+        if (target.length > 8192 || !isAllowedAudioUrl(target)) {
           return new Response("Not allowed", { status: 400 });
         }
         const range = request.headers.get("range");
+        const youtube = isGoogleVideo(target);
+        const upstreamRangeHeader = upstreamRange(range, youtube);
+        const headers: Record<string, string> = {
+          ...(upstreamRangeHeader ? { range: upstreamRangeHeader } : {}),
+          ...(youtube ? youtubeHeaders(target) : {}),
+        };
         let upstream: Response;
         try {
           upstream = await fetch(target, {
-            headers: range && /^bytes=\d*-\d*$/.test(range) ? { range } : {},
+            headers,
             redirect: "error",
           });
         } catch {
           return new Response("Upstream unreachable", { status: 502 });
         }
-        const headers = new Headers({ "Cache-Control": "private, max-age=3600" });
+        const responseHeaders = new Headers({
+          "Cache-Control": youtube ? "private, max-age=0, no-store" : "private, max-age=3600",
+        });
         for (const name of PASS_HEADERS) {
           const value = upstream.headers.get(name);
-          if (value) headers.set(name, value);
+          if (value) responseHeaders.set(name, value);
         }
-        return new Response(upstream.body, { status: upstream.status, headers });
+        return new Response(upstream.body, {
+          status: upstream.status,
+          headers: responseHeaders,
+        });
       },
     },
   },
