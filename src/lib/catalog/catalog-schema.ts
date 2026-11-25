@@ -1,0 +1,18 @@
+import { z } from "zod";
+
+const id = z.string().regex(/^[A-Za-z0-9_-]{1,128}$/);
+
+export const catalogSchema = z.discriminatedUnion("op", [
+  z.object({
+    op: z.literal("search"),
+    q: z.string().trim().min(1).max(200),
+    type: z.enum(["all", "track", "artist", "album", "playlist"]).default("all"),
+  }),
+  z.object({ op: z.literal("track"), id }),
+  z.object({ op: z.literal("radio"), id, k: z.number().int().min(1).max(50).default(25) }),
+  z.object({ op: z.literal("album"), id }),
+  z.object({ op: z.literal("artist"), id }),
+  z.object({ op: z.literal("playlist"), id }),
+]);
+
+export type CatalogRequest = z.input<typeof catalogSchema>;

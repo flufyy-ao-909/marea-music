@@ -1,0 +1,403 @@
+// Browser player: Liner's own stored audio through Web Audio (10-band equalizer, same
+// bands and presets as the desktop app), with the YouTube embed as a fallback.
+import { liner } from "@/lib/liner/endpoints";
+import { catalog } from "@/lib/catalog/catalog";
+import { audioProxyUrl } from "@/lib/liner/audio-proxy";
+import { toClientTrack, largeCover, type Track } from "@/lib/liner/model";
+import { EQ_BANDS, EQ_BAND_Q, eqPreampDb, isEqActive } from "./equalizer";
+import { currentTrack, getPlayerState, setPlayerState, type PlayerState } from "./store";
+import { isYoutubeId, nextIndex, previousIndex, shuffleAround } from "./queue";
+import { YoutubeBackend } from "./youtube";
+import { PlayTracker } from "./telemetry";
+
+class PlayerEngine {
+  private audio: HTMLAudioElement;
+  private ctx: AudioContext | null = null;
+  private filters: BiquadFilterNode[] = [];
+  private preamp: GainNode | null = null;
+  private yt: YoutubeBackend;
+  private token = 0;
+  private ytTimer: ReturnType<typeof setInterval> | null = null;
+  private tracker = new PlayTracker();
+  private radioLoading = false;
+
+  constructor() {
+    this.audio = new Audio();
+    this.audio.preload = "auto";
+    this.audio.crossOrigin = "anonymous";
+    this.audio.setAttribute("playsinline", "");
+    const a = this.audio;
+    a.addEventListener("playing", () => this.onPlaying());
+    a.addEventListener("pause", () => { if (this.src() === "liner") this.onPaused(); });
+    a.addEventListener("waiting", () => setPlayerState({ buffering: true }));
+    a.addEventListener("timeupdate", () => {
+      if (this.src() !== "liner") return;
+      setPlayerState({ positionMs: a.currentTime * 1000 });
+      this.tracker.tick(true);
+    });
+    a.addEventListener("durationchange", () => {
+      if (this.src() === "liner" && Number.isFinite(a.duration)) setPlayerState({ durationMs: a.duration * 1000 });
+    });
+    a.addEventListener("ended", () => { if (this.src() === "liner") this.onEnded(); });
+    a.addEventListener("error", () => {
+      if (this.src() !== "liner" || !a.getAttribute("src")) return;
+      const track = currentTrack();
+      if (track) void this.playYoutube(track, this.token);
+    });
+    this.yt = new YoutubeBackend({
+      onPlaying: () => this.onPlaying(),
+      onPaused: () => this.onPaused(),
+      onEnded: () => this.onEnded(),
+      onBuffering: () => setPlayerState({ buffering: true }),
+      onError: () => {
+        setPlayerState({ buffering: false, isPlaying: false, error: "Esta canción no se puede reproducir." });
+        setTimeout(() => { if (getPlayerState().error) this.next(true); }, 1500);
+      },
+    });
+    this.applyVolume();
+    this.setupMediaSession();
+  }
+
+  private src() { return getPlayerState().source; }
+
+  // ---- audio graph -------------------------------------------------------
+  private ensureGraph() {
+    if (this.ctx) return;
+    try {
+      const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const ctx = new Ctx();
+      const source = ctx.createMediaElementSource(this.audio);
+      const preamp = ctx.createGain();
+      let node: AudioNode = preamp;
+      source.connect(preamp);
+      this.filters = EQ_BANDS.map((freq, i) => {
+        const f = ctx.createBiquadFilter();
+        f.type = i === 0 ? "lowshelf" : i === EQ_BANDS.length - 1 ? "highshelf" : "peaking";
+        f.frequency.value = freq;
+        f.Q.value = EQ_BAND_Q;
+        node.connect(f);
+        node = f;
+        return f;
+      });
+      node.connect(ctx.destination);
+      this.ctx = ctx;
+      this.preamp = preamp;
+      this.applyEq();
+    } catch {
+      this.ctx = null;
+    }
+  }
+
+  applyEq() {
+    const { eqEnabled, eqGains } = getPlayerState();
+    const active = isEqActive(eqEnabled, eqGains);
+    const t = this.ctx?.currentTime ?? 0;
+    this.filters.forEach((f, i) => f.gain.setTargetAtTime(active ? (eqGains[i] ?? 0) : 0, t, 0.02));
+    this.preamp?.gain.setTargetAtTime(active ? Math.pow(10, eqPreampDb(eqGains) / 20) : 1, t, 0.02);
+  }
+
+  private applyVolume() {
+    const { volume, muted } = getPlayerState();
+    this.audio.volume = volume;
+    this.audio.muted = muted;
+    this.yt.setVolume(volume, muted);
+  }
+
+  // Must run inside the user's tap/click so mobile browsers allow sound.
+  private unlock() {
+    this.ensureGraph();
+    if (this.ctx?.state === "suspended") void this.ctx.resume();
+  }
+
+  // ---- loading -----------------------------------------------------------
+  playTracks(tracks: Track[], startIndex = 0, context: string | null = null) {
+    const list = tracks.filter((t) => t.id);
+    if (!list.length) return;
+    this.unlock();
+    const { shuffle } = getPlayerState();
+    const start = Math.min(Math.max(0, startIndex), list.length - 1);
+    const queue = shuffle ? shuffleAround(list, start) : list;
+    setPlayerState({ queue, original: list, index: shuffle ? 0 : start, context });
+    void this.load();
+  }
+
+  jumpTo(index: number) {
+    const { queue } = getPlayerState();
+    if (!queue[index]) return;
+    this.unlock();
+    setPlayerState({ index });
+    void this.load();
+  }
+
+  private async load() {
+    const token = ++this.token;
+    const track = currentTrack();
+    this.stopBackends();
+    if (!track) return;
+    this.tracker.start(track, getPlayerState().context);
+    setPlayerState({ positionMs: 0, durationMs: track.durationMs, buffering: true, error: null, source: null, isPlaying: false });
+    this.updateMetadata(track);
+    let stream: { url: string } | null = null;
+    try {
+      stream = await liner.playback(track.id);
+    } catch {
+      stream = null;
+    }
+    if (token !== this.token) return;
+    if (stream?.url) {
+      setPlayerState({ source: "liner" });
+      this.audio.src = audioProxyUrl(stream.url);
+      this.applyEq();
+      try {
+        await this.audio.play();
+      } catch {
+        if (token === this.token) setPlayerState({ isPlaying: false, buffering: false });
+      }
+      return;
+    }
+    await this.playYoutube(track, token);
+  }
+
+  private async playYoutube(track: Track, token: number) {
+    let videoId = isYoutubeId(track.id) ? track.id : null;
+    if (!videoId) {
+      const found = await catalog.search(`${track.title} ${track.artists}`, "track").catch(() => null);
+      const hit = found?.items.find((i) => i.type === "track");
+      videoId = hit?.id ?? null;
+    }
+    if (token !== this.token) return;
+    if (!videoId) {
+      setPlayerState({ buffering: false, error: "Esta canción no se puede reproducir." });
+      return;
+    }
+    this.audio.pause();
+    this.audio.removeAttribute("src");
+    setPlayerState({ source: "youtube" });
+    const { volume, muted } = getPlayerState();
+    try {
+      await this.yt.load(videoId, volume, muted);
+    } catch {
+      if (token === this.token) setPlayerState({ buffering: false, error: "No se pudo cargar la canción." });
+      return;
+    }
+    if (this.ytTimer) clearInterval(this.ytTimer);
+    this.ytTimer = setInterval(() => {
+      if (this.src() !== "youtube") return;
+      const d = this.yt.durationMs();
+      setPlayerState({ positionMs: this.yt.positionMs(), ...(d > 0 ? { durationMs: d } : {}) });
+      this.tracker.tick(getPlayerState().isPlaying);
+    }, 500);
+  }
+
+  private stopBackends() {
+    this.audio.pause();
+    this.yt.pause();
+    if (this.ytTimer) clearInterval(this.ytTimer);
+    this.ytTimer = null;
+  }
+
+  // ---- events ------------------------------------------------------------
+  private onPlaying() {
+    setPlayerState({ isPlaying: true, buffering: false, error: null });
+    this.tracker.playing();
+    if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "playing";
+  }
+
+  private onPaused() {
+    setPlayerState({ isPlaying: false });
+    this.tracker.paused();
+    if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "paused";
+  }
+
+  private onEnded() {
+    const { repeat } = getPlayerState();
+    this.tracker.completed(repeat === "one");
+    if (repeat === "one") {
+      this.seek(0);
+      this.resume();
+      return;
+    }
+    this.next(true);
+  }
+
+  // ---- controls ----------------------------------------------------------
+  toggle() {
+    const s = getPlayerState();
+    if (!currentTrack(s)) return;
+    if (s.isPlaying) this.pause();
+    else this.resume();
+  }
+
+  pause() {
+    if (this.src() === "youtube") this.yt.pause();
+    else this.audio.pause();
+  }
+
+  resume() {
+    this.unlock();
+    const s = getPlayerState();
+    if (s.source === "youtube") this.yt.play();
+    else if (s.source === "liner") void this.audio.play().catch(() => undefined);
+    else if (currentTrack(s)) void this.load();
+  }
+
+  next(auto = false) {
+    const s = getPlayerState();
+    if (!auto) this.unlock();
+    const n = nextIndex(s.queue.length, s.index, s.repeat === "one" && !auto ? "all" : s.repeat === "one" ? "off" : s.repeat);
+    if (n !== null) {
+      setPlayerState({ index: n });
+      void this.load();
+      return;
+    }
+    if (s.autoplay && currentTrack(s)) {
+      void this.appendRadio(true);
+      return;
+    }
+    this.tracker.flush();
+    this.stopBackends();
+    setPlayerState({ isPlaying: false, positionMs: 0 });
+  }
+
+  previous() {
+    this.unlock();
+    const s = getPlayerState();
+    if (s.positionMs > 3000) {
+      this.seek(0);
+      return;
+    }
+    setPlayerState({ index: previousIndex(s.queue.length, s.index, s.repeat) });
+    void this.load();
+  }
+
+  seek(ms: number) {
+    const s = getPlayerState();
+    if (ms < s.positionMs) this.tracker.seekBack();
+    if (s.source === "youtube") this.yt.seek(ms);
+    else this.audio.currentTime = ms / 1000;
+    setPlayerState({ positionMs: ms });
+  }
+
+  setVolume(volume: number) {
+    setPlayerState({ volume: Math.min(1, Math.max(0, volume)), muted: false });
+    this.applyVolume();
+  }
+
+  toggleMute() {
+    setPlayerState({ muted: !getPlayerState().muted });
+    this.applyVolume();
+  }
+
+  toggleShuffle() {
+    const s = getPlayerState();
+    const track = currentTrack(s);
+    if (!s.shuffle) {
+      setPlayerState({ shuffle: true, queue: shuffleAround(s.queue, s.index), index: track ? 0 : -1 });
+    } else {
+      const idx = track ? s.original.findIndex((t) => t.id === track.id) : -1;
+      const base = idx >= 0 ? s.original : s.queue;
+      setPlayerState({ shuffle: false, queue: base, index: idx >= 0 ? idx : s.index });
+    }
+  }
+
+  cycleRepeat() {
+    const r = getPlayerState().repeat;
+    setPlayerState({ repeat: r === "off" ? "all" : r === "all" ? "one" : "off" });
+  }
+
+  addToQueue(track: Track) {
+    const s = getPlayerState();
+    if (!currentTrack(s)) return this.playTracks([track]);
+    setPlayerState({ queue: [...s.queue, track], original: [...s.original, track] });
+  }
+
+  playNext(track: Track) {
+    const s = getPlayerState();
+    if (!currentTrack(s)) return this.playTracks([track]);
+    const queue = s.queue.slice();
+    queue.splice(s.index + 1, 0, track);
+    setPlayerState({ queue, original: [...s.original, track] });
+  }
+
+  removeFromQueue(index: number) {
+    const s = getPlayerState();
+    if (index === s.index) return;
+    const removed = s.queue[index];
+    const queue = s.queue.filter((_, i) => i !== index);
+    setPlayerState({
+      queue,
+      original: s.original.filter((t) => t !== removed),
+      index: index < s.index ? s.index - 1 : s.index,
+    });
+  }
+
+  async startRadio(track: Track) {
+    this.playTracks([track], 0, `radio:${track.id}`);
+    await this.appendRadio(false);
+  }
+
+  private async appendRadio(playAfter: boolean) {
+    const s = getPlayerState();
+    const seed = currentTrack(s);
+    if (!seed || this.radioLoading) return;
+    this.radioLoading = true;
+    try {
+      const res = await catalog.radio(seed.id, 25);
+      const seen = new Set(getPlayerState().queue.map((t) => t.id));
+      const extra = res.items.map(toClientTrack).filter((t) => t.id && !seen.has(t.id));
+      if (!extra.length) {
+        if (playAfter) setPlayerState({ isPlaying: false });
+        return;
+      }
+      const now = getPlayerState();
+      setPlayerState({ queue: [...now.queue, ...extra], original: [...now.original, ...extra] });
+      if (playAfter) {
+        setPlayerState({ index: now.queue.length });
+        void this.load();
+      }
+    } catch {
+      if (playAfter) setPlayerState({ isPlaying: false });
+    } finally {
+      this.radioLoading = false;
+    }
+  }
+
+  stopAll() {
+    this.tracker.flush();
+    this.stopBackends();
+    this.audio.removeAttribute("src");
+    setPlayerState({ queue: [], original: [], index: -1, isPlaying: false, source: null, positionMs: 0, fullscreen: false });
+  }
+
+  // ---- system media controls (lock screen, headphones, keyboard) ---------
+  private setupMediaSession() {
+    if (!("mediaSession" in navigator)) return;
+    const ms = navigator.mediaSession;
+    const set = (a: MediaSessionAction, h: MediaSessionActionHandler) => { try { ms.setActionHandler(a, h); } catch {} };
+    set("play", () => this.resume());
+    set("pause", () => this.pause());
+    set("previoustrack", () => this.previous());
+    set("nexttrack", () => this.next());
+    set("seekto", (d) => { if (d.seekTime !== undefined) this.seek(d.seekTime * 1000); });
+  }
+
+  private updateMetadata(track: Track) {
+    if (!("mediaSession" in navigator) || typeof MediaMetadata === "undefined") return;
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: track.title,
+      artist: track.artists,
+      album: track.album?.title ?? "",
+      artwork: track.coverUrl ? [{ src: largeCover(track.coverUrl, 512), sizes: "512x512" }] : [],
+    });
+  }
+}
+
+let engine: PlayerEngine | null = null;
+
+// Browser-only: call from event handlers or effects.
+export function player(): PlayerEngine {
+  if (!engine) engine = new PlayerEngine();
+  return engine;
+}
+
+export type { PlayerState };

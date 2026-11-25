@@ -1,0 +1,47 @@
+import { Link } from "@tanstack/react-router";
+import { Disc3, ListEnd, ListPlus, ListStart, MoreHorizontal, Radio, Trash2, User } from "lucide-react";
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { player } from "@/lib/player/engine";
+import { setUi } from "@/lib/ui-state";
+import type { Track } from "@/lib/liner/model";
+import { cn } from "@/lib/utils";
+
+export function TrackMenu({ track, onRemove, className }: { track: Track; onRemove?: (() => void) | undefined; className?: string }) {
+  const artist = track.artistList?.find((a) => a.id && a.id !== "unknown");
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        aria-label={`Más opciones para ${track.title}`}
+        onClick={(e) => e.stopPropagation()}
+        className={cn("flex size-8 items-center justify-center rounded-full text-muted-foreground hover:bg-fill-hover hover:text-foreground", className)}
+      >
+        <MoreHorizontal className="size-5" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-56 rounded-[11px] border-border bg-popover/95 backdrop-blur-xl" onClick={(e) => e.stopPropagation()}>
+        <DropdownMenuItem onSelect={() => player().playNext(track)}><ListStart /> Reproducir a continuación</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => player().addToQueue(track)}><ListEnd /> Añadir a la cola</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => void player().startRadio(track)}><Radio /> Iniciar radio</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => setUi({ addToPlaylist: track })}><ListPlus /> Añadir a una lista</DropdownMenuItem>
+        {(artist || track.album?.id) && <DropdownMenuSeparator />}
+        {artist?.id && (
+          <DropdownMenuItem asChild>
+            <Link to="/artist/$id" params={{ id: artist.id }}><User /> Ir al artista</Link>
+          </DropdownMenuItem>
+        )}
+        {track.album?.id && (
+          <DropdownMenuItem asChild>
+            <Link to="/album/$id" params={{ id: track.album.id }}><Disc3 /> Ir al álbum</Link>
+          </DropdownMenuItem>
+        )}
+        {onRemove && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={onRemove} className="text-destructive focus:text-destructive"><Trash2 /> Quitar de esta lista</DropdownMenuItem>
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
