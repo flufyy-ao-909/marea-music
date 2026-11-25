@@ -18,8 +18,8 @@ const itemClass =
 
 export function Sidebar({ session }: { session: LinerSession }) {
   const { data: playlists } = usePlaylists();
-  const u = session.user;
-  const name = u.displayName || u.username || "Tu cuenta";
+  const u = session?.user ?? {};
+  const name = u.displayName || u.username || u.email || "Tu cuenta";
   return (
     <aside className="hidden w-[232px] shrink-0 flex-col gap-1 px-3 pb-3 pt-4 md:flex">
       <Link to="/" className="mb-4 flex items-center gap-2.5 px-2">

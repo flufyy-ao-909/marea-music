@@ -29,7 +29,7 @@ function Home() {
           <Shelf>
             {mixes.map((m) => (
               <MediaCard key={m.id} size="lg" link={{ to: "/mix/$id", params: { id: m.id } }} cover={m.coverUrl} title={m.title}
-                subtitle={m.artists.join(", ") || m.description} onPlay={() => player().playTracks(m.tracks, 0, `mix:${m.id}`)} />
+                subtitle={m.artists?.join(", ") || m.description || ""} onPlay={() => player().playTracks(m.tracks, 0, `mix:${m.id}`)} />
             ))}
           </Shelf>
         </Section>

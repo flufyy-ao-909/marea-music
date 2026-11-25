@@ -25,7 +25,7 @@ function Album() {
   const isSaved = !!saved.data?.some((s) => s.id === a.id);
   return (
     <>
-      <EntityHero cover={cover} kicker="Álbum" title={a.title} subtitle={a.artists.map((x) => x.name).join(", ")} meta={[a.year, formatTotal(tracks)].filter(Boolean).join(" · ")} tracks={tracks} context={`album:${a.id}`}
+      <EntityHero cover={cover} kicker="Álbum" title={a.title} subtitle={a.artists?.map((x) => x.name).join(", ") ?? ""} meta={[a.year, formatTotal(tracks)].filter(Boolean).join(" · ")} tracks={tracks} context={`album:${a.id}`}
         actions={
           <HeroIconButton label={isSaved ? "Quitar de la biblioteca" : "Guardar en la biblioteca"} active={isSaved}
             onClick={() => toggle.mutate({ id: a.id, saved: isSaved, snapshot: { id: a.id, title: a.title, artists: a.artists, year: a.year, cover: a.cover, trackCount: tracks.length } })}>

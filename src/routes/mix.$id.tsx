@@ -18,7 +18,7 @@ function Mix() {
   if (!mix) return <p className="px-5 py-10 text-muted-foreground md:px-8">Este mix todavía no está disponible. Escucha algo de música y vuelve más tarde.</p>;
   return (
     <>
-      <EntityHero cover={mix.coverUrl} kicker="Mix" title={mix.title} subtitle={mix.artists.join(", ") || mix.description} meta={formatTotal(mix.tracks)} tracks={mix.tracks} context={`mix:${mix.id}`} />
+      <EntityHero cover={mix.coverUrl} kicker="Mix" title={mix.title} subtitle={mix.artists?.join(", ") || mix.description || ""} meta={formatTotal(mix.tracks)} tracks={mix.tracks} context={`mix:${mix.id}`} />
       <div className="px-3 pb-6 md:px-6"><TrackList tracks={mix.tracks} context={`mix:${mix.id}`} /></div>
     </>
   );

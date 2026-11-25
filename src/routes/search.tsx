@@ -37,7 +37,7 @@ function Search() {
       {debounced && !res.isLoading && !res.isError && !items.length && <p className="px-5 pt-6 text-muted-foreground md:px-8">Sin resultados para “{debounced}”.</p>}
       {tracks.length > 0 && <Section title="Canciones"><div className="px-3 md:px-6"><TrackList tracks={tracks.slice(0, 10)} context={`search:${debounced}`} /></div></Section>}
       {artists.length > 0 && <Section title="Artistas"><Shelf>{artists.map((a) => <MediaCard key={a.id} round link={{ to: "/artist/$id", params: { id: a.id } }} cover={coverOf(a.cover)} title={a.name} subtitle="Artista" />)}</Shelf></Section>}
-      {albums.length > 0 && <Section title="Álbumes"><Shelf>{albums.map((a) => <MediaCard key={a.id} link={{ to: "/album/$id", params: { id: a.id } }} cover={coverOf(a.cover)} title={a.title} subtitle={a.artists.map((x) => x.name).join(", ")} />)}</Shelf></Section>}
+      {albums.length > 0 && <Section title="Álbumes"><Shelf>{albums.map((a) => <MediaCard key={a.id} link={{ to: "/album/$id", params: { id: a.id } }} cover={coverOf(a.cover)} title={a.title} subtitle={a.artists?.map((x) => x.name).join(", ") ?? ""} />)}</Shelf></Section>}
       {lists.length > 0 && <Section title="Listas"><Shelf>{lists.map((p) => <MediaCard key={p.id} link={{ to: "/collection/$id", params: { id: p.id } }} cover={coverOf(p.cover)} title={p.title} subtitle={p.author ?? "Lista"} />)}</Shelf></Section>}
     </div>
   );

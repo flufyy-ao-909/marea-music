@@ -43,15 +43,24 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
   }, [error]);
 
+  const errorMessage = error instanceof Error ? error.message : String(error);
+  const errorStack = error instanceof Error ? error.stack : undefined;
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
+          No se pudo cargar la página
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back home.
+          Ha ocurrido un error inesperado. Puedes intentar recargar o volver al inicio.
         </p>
+        {errorMessage && (
+          <div className="mt-4 max-h-40 overflow-auto rounded-lg bg-destructive/10 p-3 text-left font-mono text-xs text-destructive">
+            <p className="font-semibold">{errorMessage}</p>
+            {errorStack && <pre className="mt-1 text-[11px] opacity-80 whitespace-pre-wrap">{errorStack}</pre>}
+          </div>
+        )}
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
             onClick={() => {
@@ -60,14 +69,25 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
             }}
             className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            Try again
+            Reintentar
           </button>
           <a
             href="/"
             className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
           >
-            Go home
+            Inicio
           </a>
+          <button
+            onClick={() => {
+              try {
+                localStorage.removeItem("liner_auth_session");
+              } catch {}
+              window.location.href = "/";
+            }}
+            className="inline-flex items-center justify-center rounded-md border border-destructive/30 bg-destructive/10 px-4 py-2 text-sm font-medium text-destructive transition-colors hover:bg-destructive/20"
+          >
+            Cerrar sesión
+          </button>
         </div>
       </div>
     </div>

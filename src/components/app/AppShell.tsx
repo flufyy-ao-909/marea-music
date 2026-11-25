@@ -35,16 +35,16 @@ export function AppShell({ children }: { children: ReactNode }) {
     return onSessionChange(sync);
   }, [qc]);
 
-  const userId = session?.user.id;
+  const token = session?.accessToken;
   useEffect(() => {
-    if (!userId) return;
+    if (!token) return;
     getMe()
       .then((user) => {
         const current = readSession();
-        if (current) writeSession({ ...current, user: { ...current.user, ...user } });
+        if (current) writeSession({ ...current, user: { ...(current.user ?? {}), ...user } });
       })
       .catch(() => undefined);
-  }, [userId]);
+  }, [token]);
 
   // Space toggles play/pause like the desktop app (outside text fields).
   useEffect(() => {
@@ -76,13 +76,11 @@ export function AppShell({ children }: { children: ReactNode }) {
       <PageBackdrop />
       <Sidebar session={session} />
       <div className="relative flex min-w-0 flex-1 flex-col">
-        <main id="main" className="no-scrollbar min-h-0 flex-1 overflow-y-auto overflow-x-hidden" style={{ paddingBottom: hasTrack ? 96 : 24 }}>
+        <main id="main" className="no-scrollbar min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-6 md:pb-24">
           {children}
         </main>
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 md:static md:contents">
-          <div className="md:pointer-events-none md:absolute md:inset-x-0 md:bottom-0">
-            <MiniPlayer />
-          </div>
+        <div className="pointer-events-none z-20 md:absolute md:inset-x-0 md:bottom-0">
+          <MiniPlayer />
         </div>
         <BottomNav />
       </div>
