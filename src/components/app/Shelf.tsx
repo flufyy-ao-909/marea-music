@@ -82,6 +82,7 @@ export function MediaCard({
         <Link {...link} aria-hidden="true" tabIndex={-1} className="block rounded-[16px] outline-none">
           <Cover
             src={cover}
+            alt={title}
             round={round}
             className={cn(
               "aspect-square w-full border border-white/[0.07] shadow-[0_18px_45px_-25px_rgba(0,0,0,0.95)] transition duration-300 group-hover:scale-[1.025] group-hover:border-white/[0.12] group-hover:shadow-[0_24px_55px_-24px_rgba(0,0,0,1)]",

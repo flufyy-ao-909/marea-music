@@ -8,6 +8,8 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/montserrat";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -79,7 +81,8 @@
 
 :root {
   --radius: 0.75rem;
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI Variable", system-ui, sans-serif;
+  --font-sans: "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI Variable", system-ui, sans-serif;
+  --font-lyrics: "Montserrat Variable", "Montserrat", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --background: oklch(0.115 0.005 286);
   --foreground: oklch(0.97 0 0);
   --card: oklch(0.18 0.004 286 / 72%);
@@ -134,12 +137,20 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
+    font-optical-sizing: auto;
+    font-kerning: normal;
     font-synthesis-weight: none;
     min-height: 100dvh;
     overscroll-behavior-y: none;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
   }
 
   ::selection {
@@ -241,30 +252,71 @@
 }
 
 @utility lyrics-mask {
-  mask-image: linear-gradient(to bottom, transparent 0%, black 13%, black 76%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 13%, black 76%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, black 14%, black 82%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 14%, black 82%, transparent 100%);
 }
 
 .lyrics-stage {
   --lyric-scale: 1;
+  --lyric-enter-blur: 0px;
+  --lyric-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .lyrics-line {
-  font-size: calc(clamp(26px, 3.4vw, 48px) * var(--lyric-scale));
-  line-height: 1.14;
-  letter-spacing: -0.03em;
-  font-weight: 700;
-  transition: color 300ms ease, opacity 300ms ease, filter 300ms ease, transform 300ms ease;
+  font-family: var(--font-lyrics);
+  font-size: calc(clamp(27px, 3.6vw, 52px) * var(--lyric-scale));
+  line-height: 1.16;
+  letter-spacing: -0.028em;
+  font-weight: 600;
+  text-wrap: balance;
+  opacity: 0.38;
+  transform: translateY(0);
+  transition:
+    color 760ms var(--lyric-ease),
+    opacity 760ms var(--lyric-ease),
+    filter 900ms var(--lyric-ease),
+    transform 900ms var(--lyric-ease);
+}
+
+.lyrics-stage[data-blur="true"] .lyrics-line:not(.is-active) {
+  filter: blur(1.2px);
 }
 
 .lyrics-line[data-background="true"] {
-  font-size: calc(clamp(17px, 2.1vw, 28px) * var(--lyric-scale));
+  font-size: calc(clamp(17px, 2.1vw, 29px) * var(--lyric-scale));
   font-weight: 500;
   letter-spacing: -0.01em;
+  opacity: 0.26;
 }
 
 .lyrics-line.is-active {
-  transform: translateX(0);
+  opacity: 1;
+  transform: translateY(0);
+  animation: lyric-line-in 950ms var(--lyric-ease) both;
+}
+
+@keyframes lyric-line-in {
+  0% {
+    opacity: 0.28;
+    filter: blur(var(--lyric-enter-blur));
+    transform: translateY(0.14em) scale(0.995);
+  }
+  68% {
+    opacity: 1;
+    filter: blur(0.5px);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0) scale(1);
+  }
+}
+
+.lyrics-word {
+  transition:
+    color 900ms var(--lyric-ease),
+    opacity 900ms var(--lyric-ease),
+    filter 900ms var(--lyric-ease);
 }
 
 .lyrics-word-sung {
@@ -272,31 +324,49 @@
 }
 
 .lyrics-word-unsung {
-  color: color-mix(in oklab, var(--foreground) 28%, transparent);
+  color: color-mix(in oklab, var(--foreground) 30%, transparent);
 }
 
 .lyrics-mode-effects .lyrics-line.is-active {
-  text-shadow:
-    0 0 22px color-mix(in oklab, var(--accent) 55%, transparent),
-    0 0 70px color-mix(in oklab, var(--accent) 22%, transparent);
+  letter-spacing: -0.022em;
 }
 
-.lyrics-mode-effects .lyrics-word-sung {
-  color: color-mix(in oklab, var(--accent) 72%, white);
-  text-shadow: 0 0 26px color-mix(in oklab, var(--accent) 55%, transparent);
+.lyrics-mode-effects .lyrics-word-sung,
+.lyrics-mode-effects .lyrics-line.is-active > span:not(.lyrics-word) {
+  background: linear-gradient(
+    100deg,
+    #ffffff 4%,
+    color-mix(in oklab, var(--ambient-a, var(--accent)) 66%, white) 54%,
+    #ffffff 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@keyframes lyric-dust-drift {
+  0% { background-position: 0 0, 0 0; }
+  100% { background-position: 140px 220px, -80px 160px; }
+}
+
+.lyrics-dust {
+  background-image:
+    radial-gradient(circle, oklch(1 0 0 / 38%) 0 1px, transparent 1.6px),
+    radial-gradient(circle, oklch(1 0 0 / 20%) 0 1px, transparent 1.4px);
+  background-size: 140px 220px, 190px 170px;
+  mask-image: radial-gradient(70% 60% at 50% 50%, black, transparent 78%);
+  -webkit-mask-image: radial-gradient(70% 60% at 50% 50%, black, transparent 78%);
+  opacity: 0.22;
+  animation: lyric-dust-drift 34s linear infinite;
 }
 
 .lyrics-mode-default .lyrics-line.is-active {
-  text-shadow: 0 2px 30px rgba(255, 255, 255, 0.12);
+  font-weight: 650;
 }
 
 .lyrics-mode-minimal .lyrics-line {
-  font-weight: 600;
-  letter-spacing: -0.015em;
-}
-
-.lyrics-mode-minimal .lyrics-line.is-active {
-  text-shadow: none;
+  font-weight: 550;
+  letter-spacing: -0.018em;
 }
 
 .lyrics-mode-minimal .lyrics-word-sung {
@@ -305,15 +375,138 @@
 
 .lyrics-aurora {
   background:
-    radial-gradient(42% 46% at 22% 36%, color-mix(in oklab, var(--accent) 34%, transparent), transparent 72%),
-    radial-gradient(38% 42% at 76% 64%, color-mix(in oklab, oklch(0.5 0.16 300) 36%, transparent), transparent 74%);
-  filter: blur(8px);
+    radial-gradient(42% 46% at 22% 36%, color-mix(in oklab, var(--ambient-a, var(--accent)) 42%, transparent), transparent 72%),
+    radial-gradient(38% 42% at 76% 64%, color-mix(in oklab, var(--ambient-b, var(--accent)) 38%, transparent), transparent 74%);
+  filter: blur(10px);
+}
+
+/* Cover-derived ambient stage: the artwork supplies the colours, while the wash
+   and orbs give it motion without turning the lyrics into a boxed panel. */
+.ambient-cover {
+  position: absolute;
+  inset: -14%;
+  width: 128%;
+  height: 128%;
+  max-width: none;
+  max-height: none;
+  object-fit: cover;
+  object-position: center;
+  pointer-events: none;
+  will-change: transform;
+  filter: blur(88px) saturate(1.55) contrast(1.04);
+}
+
+.ambient-cover-stage {
+  opacity: 0.42;
+}
+
+.ambient-cover-page {
+  opacity: 0.22;
+  filter: blur(72px) saturate(1.5) contrast(1.02);
+  mask-image: radial-gradient(74% 64% at 50% 44%, transparent 22%, black 82%);
+  -webkit-mask-image: radial-gradient(74% 64% at 50% 44%, transparent 22%, black 82%);
+}
+
+.ambient-scrim-page {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(90% 80% at 48% 28%, oklch(0.08 0.004 286 / 8%), oklch(0.08 0.004 286 / 32%) 72%, oklch(0.06 0.004 286 / 56%) 100%),
+    linear-gradient(to bottom, oklch(0.06 0.004 286 / 18%), transparent 30%, oklch(0.06 0.004 286 / 34%) 100%);
+}
+
+.ambient-cover-echo {
+  mix-blend-mode: screen;
+  filter: blur(120px) saturate(1.8);
+  transform-origin: center;
+  mask-image: radial-gradient(74% 64% at 50% 44%, transparent 24%, black 84%);
+  -webkit-mask-image: radial-gradient(74% 64% at 50% 44%, transparent 24%, black 84%);
+}
+
+@media (max-width: 700px) {
+  .ambient-cover {
+    filter: blur(58px) saturate(1.45);
+  }
+
+  .ambient-cover-echo,
+  .ambient-beam {
+    display: none;
+  }
+
+  .ambient-wash {
+    filter: blur(10px);
+    opacity: 0.42;
+  }
+
+  .ambient-cover-stage {
+    opacity: 0.38;
+  }
+}
+
+.ambient-scrim-stage {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(72% 66% at 50% 44%, oklch(0.08 0.004 286 / 18%), oklch(0.08 0.004 286 / 38%) 76%, oklch(0.06 0.004 286 / 64%) 100%),
+    linear-gradient(to bottom, oklch(0.06 0.004 286 / 24%), transparent 22%, transparent 78%, oklch(0.06 0.004 286 / 42%));
+}
+
+.ambient-wash {
+  position: absolute;
+  inset: -24%;
+  pointer-events: none;
+  opacity: 0.5;
+  mix-blend-mode: screen;
+  background:
+    radial-gradient(54% 62% at 18% 22%, color-mix(in oklab, var(--ambient-a) 58%, transparent), transparent 72%),
+    radial-gradient(48% 56% at 84% 30%, color-mix(in oklab, var(--ambient-b) 50%, transparent), transparent 74%),
+    radial-gradient(62% 54% at 54% 100%, color-mix(in oklab, var(--ambient-c) 42%, transparent), transparent 76%);
+  filter: blur(18px);
+  will-change: transform;
+}
+
+.ambient-beam {
+  position: absolute;
+  inset: -30%;
+  pointer-events: none;
+  opacity: 0.14;
+  mix-blend-mode: screen;
+  background: conic-gradient(
+    from 40deg at 50% 50%,
+    transparent 0deg,
+    color-mix(in oklab, var(--ambient-b) 70%, transparent) 58deg,
+    transparent 128deg,
+    color-mix(in oklab, var(--ambient-c) 50%, transparent) 224deg,
+    transparent 290deg
+  );
+  filter: blur(48px);
+  will-change: transform;
+}
+
+.ambient-grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.08;
+  mix-blend-mode: soft-light;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
+}
+
+.ambient-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(120% 100% at 50% 42%, transparent 12%, rgba(0, 0, 0, 0.25) 64%, rgba(0, 0, 0, 0.58) 100%);
+}
+
+.ambient-vignette-stage {
+  background: radial-gradient(110% 92% at 50% 42%, transparent 8%, rgba(0, 0, 0, 0.3) 58%, rgba(0, 0, 0, 0.78) 100%);
 }
 
 .ambient-orb {
   position: absolute;
   border-radius: 9999px;
-  filter: blur(90px);
+  filter: blur(96px);
   will-change: transform, opacity;
   pointer-events: none;
 }
@@ -323,7 +516,7 @@
   height: 48vw;
   left: -12vw;
   top: 8%;
-  background: color-mix(in oklab, var(--accent) 26%, transparent);
+  background: color-mix(in oklab, var(--ambient-a) 38%, transparent);
 }
 
 .ambient-orb-b {
@@ -331,7 +524,45 @@
   height: 42vw;
   right: -10vw;
   bottom: 2%;
-  background: color-mix(in oklab, oklch(0.5 0.16 300) 24%, transparent);
+  background: color-mix(in oklab, var(--ambient-b) 34%, transparent);
+}
+
+@keyframes ambient-cover-drift {
+  0% { transform: scale(1.04) translate3d(-1.4%, 1%, 0) rotate(-0.6deg); }
+  50% { transform: scale(1.14) translate3d(1.8%, -1.6%, 0) rotate(0.8deg); }
+  100% { transform: scale(1.07) translate3d(-0.6%, 1.5%, 0) rotate(-0.3deg); }
+}
+
+@keyframes ambient-cover-drift-reverse {
+  0% { transform: scaleX(-1) scale(1.12) translate3d(1%, -1%, 0); }
+  50% { transform: scaleX(-1) scale(1.04) translate3d(-2%, 2%, 0); }
+  100% { transform: scaleX(-1) scale(1.1) translate3d(1.4%, 0.5%, 0); }
+}
+
+@keyframes ambient-pan {
+  0% { transform: scale(1.04) translate3d(-2%, 1%, 0); }
+  50% { transform: scale(1.13) translate3d(2%, -2%, 0); }
+  100% { transform: scale(1.06) translate3d(-1%, 2%, 0); }
+}
+
+@keyframes ambient-beam-spin {
+  to { transform: rotate(360deg); }
+}
+
+.animate-cover-drift {
+  animation: ambient-cover-drift 28s ease-in-out infinite alternate;
+}
+
+.animate-cover-drift-reverse {
+  animation: ambient-cover-drift-reverse 36s ease-in-out infinite alternate;
+}
+
+.animate-ambient-pan {
+  animation: ambient-pan 24s ease-in-out infinite alternate;
+}
+
+.animate-beam {
+  animation: ambient-beam-spin 70s linear infinite;
 }
 
 @media (max-width: 640px) {
@@ -367,4 +598,13 @@ input[type="range"].liner-range::-moz-range-thumb {
   border-radius: 9999px;
   background: var(--foreground);
   border: 0;
+}
+
+/* The base wash rule is declared after the first mobile pass, so the compact
+   mobile treatment has to come last to win the cascade. */
+@media (max-width: 700px) {
+  .ambient-wash {
+    filter: blur(10px);
+    opacity: 0.42;
+  }
 }

@@ -10,6 +10,7 @@ import { currentTrack, getPlayerState, setPlayerState, type PlayerState } from "
 import { isYoutubeId, nextIndex, previousIndex, shuffleAround } from "./queue";
 import { YoutubeBackend } from "./youtube";
 import { PlayTracker } from "./telemetry";
+import { isMobilePlaybackDevice } from "./platform";
 
 class PlayerEngine {
   private audio: HTMLAudioElement;
@@ -22,23 +23,60 @@ class PlayerEngine {
   private tracker = new PlayTracker();
   private radioLoading = false;
   private fallbackVideoId: string | null = null;
+  private readonly mobilePlayback = isMobilePlaybackDevice();
+  private lastNativeTime = 0;
 
   constructor() {
     this.audio = new Audio();
     this.audio.preload = "auto";
     this.audio.crossOrigin = "anonymous";
-    this.audio.setAttribute("playsinline", "");
+    this.audio.setAttribute("playsinline", "true");
+    this.audio.setAttribute("webkit-playsinline", "");
+    // On phones and tablets the element must own the audio output. A Web Audio
+    // graph is great for the EQ on desktop, but mobile browsers can suspend it
+    // when the screen locks, cutting the music off in the background.
+    this.audio.loop = this.mobilePlayback;
     const a = this.audio;
     a.addEventListener("playing", () => this.onPlaying());
     a.addEventListener("pause", () => { if (this.isNative()) this.onPaused(); });
     a.addEventListener("waiting", () => setPlayerState({ buffering: true }));
     a.addEventListener("timeupdate", () => {
       if (!this.isNative()) return;
-      setPlayerState({ positionMs: a.currentTime * 1000 });
+      const time = a.currentTime;
+      // Mobile playback loops the element so iOS keeps its audio session open.
+      // A jump from the end to the start is therefore the real "track ended".
+      if (
+        this.mobilePlayback &&
+        a.loop &&
+        Number.isFinite(a.duration) &&
+        a.duration > 2 &&
+        !a.seeking &&
+        this.lastNativeTime > a.duration - 1.25 &&
+        time < 0.75
+      ) {
+        this.lastNativeTime = 0;
+        this.onEnded();
+        return;
+      }
+      this.lastNativeTime = time;
+      setPlayerState({ positionMs: time * 1000 });
       this.tracker.tick(true);
+      this.syncMediaSessionPosition();
     });
     a.addEventListener("durationchange", () => {
-      if (this.isNative() && Number.isFinite(a.duration)) setPlayerState({ durationMs: a.duration * 1000 });
+      if (this.isNative() && Number.isFinite(a.duration)) {
+        setPlayerState({ durationMs: a.duration * 1000 });
+        this.syncMediaSessionPosition();
+      }
+    });
+    a.addEventListener("loadedmetadata", () => this.syncMediaSessionPosition());
+    a.addEventListener("seeking", () => {
+      this.lastNativeTime = a.currentTime;
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) return;
+      if (this.ctx?.state === "suspended") void this.ctx.resume();
+      this.syncMediaSessionPosition();
     });
     a.addEventListener("ended", () => { if (this.isNative()) this.onEnded(); });
     a.addEventListener("error", () => {
@@ -76,8 +114,12 @@ class PlayerEngine {
   }
 
   // ---- audio graph -------------------------------------------------------
+  canEqualize() {
+    return !this.mobilePlayback;
+  }
+
   private ensureGraph() {
-    if (this.ctx) return;
+    if (this.ctx || !this.canEqualize()) return;
     try {
       const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       const ctx = new Ctx();
@@ -104,6 +146,7 @@ class PlayerEngine {
   }
 
   applyEq() {
+    if (!this.canEqualize()) return;
     const { eqEnabled, eqGains } = getPlayerState();
     const active = isEqActive(eqEnabled, eqGains);
     const t = this.ctx?.currentTime ?? 0;
@@ -171,6 +214,8 @@ class PlayerEngine {
   // and only then the YouTube iframe.
   private async startNative(url: string, source: "liner" | "stream", token: number) {
     setPlayerState({ source });
+    this.lastNativeTime = 0;
+    this.audio.loop = this.mobilePlayback;
     this.audio.src = audioProxyUrl(url);
     this.applyEq();
     try {
@@ -253,13 +298,14 @@ class PlayerEngine {
   private onPlaying() {
     setPlayerState({ isPlaying: true, buffering: false, error: null });
     this.tracker.playing();
-    if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "playing";
+    this.syncMediaSessionState("playing");
+    this.syncMediaSessionPosition();
   }
 
   private onPaused() {
     setPlayerState({ isPlaying: false });
     this.tracker.paused();
-    if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "paused";
+    this.syncMediaSessionState("paused");
   }
 
   private onEnded() {
@@ -419,6 +465,14 @@ class PlayerEngine {
     this.tracker.flush();
     this.stopBackends();
     this.audio.removeAttribute("src");
+    if ("mediaSession" in navigator) {
+      try {
+        navigator.mediaSession.metadata = null;
+        navigator.mediaSession.playbackState = "none";
+      } catch {
+        // Media Session is optional in embedded browsers.
+      }
+    }
     setPlayerState({ queue: [], original: [], index: -1, isPlaying: false, source: null, positionMs: 0, fullscreen: false });
   }
 
@@ -426,22 +480,74 @@ class PlayerEngine {
   private setupMediaSession() {
     if (!("mediaSession" in navigator)) return;
     const ms = navigator.mediaSession;
-    const set = (a: MediaSessionAction, h: MediaSessionActionHandler) => { try { ms.setActionHandler(a, h); } catch {} };
+    const set = (a: MediaSessionAction, h: MediaSessionActionHandler) => {
+      try {
+        ms.setActionHandler(a, h);
+      } catch {
+        // Some platforms expose only a subset of the hardware actions.
+      }
+    };
+    const seekBy = (seconds: number) => {
+      const { positionMs, durationMs } = getPlayerState();
+      const max = durationMs > 0 ? durationMs : Number.POSITIVE_INFINITY;
+      this.seek(Math.max(0, Math.min(max, positionMs + seconds * 1000)));
+    };
     set("play", () => this.resume());
     set("pause", () => this.pause());
+    set("stop", () => this.pause());
     set("previoustrack", () => this.previous());
     set("nexttrack", () => this.next());
+    set("seekbackward", (d) => seekBy(-(d.seekOffset ?? 10)));
+    set("seekforward", (d) => seekBy(d.seekOffset ?? 10));
     set("seekto", (d) => { if (d.seekTime !== undefined) this.seek(d.seekTime * 1000); });
+  }
+
+  private syncMediaSessionState(state: "playing" | "paused" | "none") {
+    if (!("mediaSession" in navigator)) return;
+    try {
+      navigator.mediaSession.playbackState = state;
+    } catch {
+      // Some embedded browsers expose Media Session without allowing state writes.
+    }
+  }
+
+  private syncMediaSessionPosition() {
+    if (!this.isNative() || !("mediaSession" in navigator)) return;
+    const ms = navigator.mediaSession as MediaSession & {
+      setPositionState?: (state?: MediaPositionState) => void;
+    };
+    if (typeof ms.setPositionState !== "function") return;
+    const duration = this.audio.duration;
+    if (!Number.isFinite(duration) || duration <= 0) return;
+    try {
+      ms.setPositionState({
+        duration,
+        playbackRate: this.audio.playbackRate > 0 ? this.audio.playbackRate : 1,
+        position: Math.min(duration, Math.max(0, this.audio.currentTime || 0)),
+      });
+    } catch {
+      // Ignore transient invalid states while a new stream is loading.
+    }
   }
 
   private updateMetadata(track: Track) {
     if (!("mediaSession" in navigator) || typeof MediaMetadata === "undefined") return;
-    navigator.mediaSession.metadata = new MediaMetadata({
-      title: track.title,
-      artist: track.artists,
-      album: track.album?.title ?? "",
-      artwork: track.coverUrl ? [{ src: largeCover(track.coverUrl, 512), sizes: "512x512" }] : [],
-    });
+    const artwork = track.coverUrl
+      ? [96, 256, 512].map((size) => ({
+          src: largeCover(track.coverUrl, size),
+          sizes: `${size}x${size}`,
+        }))
+      : [];
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: track.title,
+        artist: track.artists,
+        album: track.album?.title ?? "Liner Web",
+        artwork,
+      });
+    } catch {
+      // Metadata is a progressive enhancement; playback must not depend on it.
+    }
   }
 }
 

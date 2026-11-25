@@ -1,11 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Search as SearchIcon, SearchX, X } from "lucide-react";
+import { useBackdrop } from "@/components/app/Backdrop";
 import { MediaCard, Section, Shelf } from "@/components/app/Shelf";
 import { TrackList } from "@/components/app/TrackList";
 import { Loading } from "@/components/app/Status";
 import { useSearch } from "@/lib/liner/queries";
-import { coverOf, toClientTrack } from "@/lib/liner/model";
+import { coverOf, largeCover, toClientTrack } from "@/lib/liner/model";
 import { pageHead } from "@/lib/head";
 import { cn } from "@/lib/utils";
 
@@ -43,6 +44,12 @@ function Search() {
   const empty = debounced && !res.isLoading && !res.isError && !items.length;
   const visibleCount =
     filter === "all" ? items.length : filter === "track" ? tracks.length : filter === "artist" ? artists.length : filter === "album" ? albums.length : lists.length;
+  const backdrop =
+    tracks[0]?.coverUrl ||
+    coverOf(albums[0]?.cover) ||
+    coverOf(lists[0]?.cover) ||
+    coverOf(artists[0]?.cover);
+  useBackdrop(backdrop ? largeCover(backdrop) : "/images/liked-cover.png");
 
   return (
     <div className="pb-6">

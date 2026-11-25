@@ -105,7 +105,7 @@ export function LyricsStylePanel() {
         <div className="flex items-center justify-between gap-4">
           <div>
             <p className="text-[13px] font-medium">Desenfoque de letra</p>
-            <p className="text-[11px] text-muted-foreground">Difumina las líneas que no están sonando.</p>
+            <p className="text-[11px] text-muted-foreground">Suaviza el cambio entre líneas y palabras.</p>
           </div>
           <Switch
             checked={style.blur}
@@ -116,7 +116,7 @@ export function LyricsStylePanel() {
         <div className="flex items-center justify-between gap-4">
           <div>
             <p className="text-[13px] font-medium">Fondo animado</p>
-            <p className="text-[11px] text-muted-foreground">Luz y portada en movimiento lento.</p>
+            <p className="text-[11px] text-muted-foreground">La portada y su paleta se mueven contigo.</p>
           </div>
           <Switch
             checked={style.animatedBackground}
@@ -149,7 +149,7 @@ export function LyricsStylePanel() {
 
       <button
         type="button"
-        onClick={() => setLyricsStyle({ mode: "default", blur: true, animatedBackground: true, fontScale: 1, offsetMs: 0 })}
+        onClick={() => setLyricsStyle({ mode: "effects", blur: true, animatedBackground: true, fontScale: 1, offsetMs: 0 })}
         className="inline-flex items-center gap-2 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground"
       >
         <RotateCcw className="size-3" /> Restablecer estilo

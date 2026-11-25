@@ -6,6 +6,7 @@ import type { Track } from "@/lib/liner/model";
 import { player } from "@/lib/player/engine";
 import { activeLine, isSynced, parseLyrics, type LyricLine } from "@/lib/player/lyrics";
 import { useLyricsStyle, type LyricsMode } from "@/lib/player/lyrics-style";
+import { useCoverPalette } from "@/lib/cover-palette";
 import { usePlayer } from "@/lib/player/store";
 import { cn } from "@/lib/utils";
 import { LyricsStyleButton } from "./LyricsStyleMenu";
@@ -35,7 +36,7 @@ function WordLine({
             key={index}
             data-word-sung={sung ? "true" : "false"}
             className={cn(
-              "lyrics-word transition-colors duration-150",
+              "lyrics-word",
               word.background && "text-[0.72em] text-muted-foreground/70",
               active && !word.background
                 ? sung
@@ -62,7 +63,7 @@ function lyricsAttempts(track: Track): Array<{ title: string; artist: string; du
       .filter(Boolean);
   const primary = artists[0] ?? "";
   const cleanTitle = track.title
-    .replace(/\s*[\(\[][^)\]]*[\)\]]/g, "")
+    .replace(/\s*[([][^)\]]*[)\]]/g, "")
     .replace(/\s*-\s*(remaster(ed)?|live|radio edit|version).*$/i, "")
     .trim();
   const attempts = [
@@ -105,6 +106,7 @@ async function fetchLyrics(track: Track): Promise<LyricLine[]> {
 export function LyricsView({ track, immersive = false }: { track: Track; immersive?: boolean }) {
   const positionMs = usePlayer((s) => s.positionMs);
   const style = useLyricsStyle();
+  const palette = useCoverPalette(track.coverUrl);
   const [following, setFollowing] = useState(true);
   const scrollRef = useRef<HTMLDivElement>(null);
   const lineRefs = useRef<Array<HTMLDivElement | null>>([]);
@@ -164,7 +166,19 @@ export function LyricsView({ track, immersive = false }: { track: Track; immersi
     resumeFollow();
   };
 
-  const rootStyle = { "--lyric-scale": style.fontScale } as CSSProperties;
+  const rootStyle = {
+    "--lyric-scale": style.fontScale,
+    "--ambient-a": palette.primary,
+    "--ambient-b": palette.secondary,
+    "--ambient-c": palette.accent,
+    "--lyric-enter-blur": style.blur
+      ? style.mode === "effects"
+        ? "18px"
+        : style.mode === "default"
+          ? "10px"
+          : "0px"
+      : "0px",
+  } as CSSProperties;
 
   return (
     <div
@@ -174,12 +188,14 @@ export function LyricsView({ track, immersive = false }: { track: Track; immersi
       )}
       style={rootStyle}
       data-mode={style.mode}
+      data-blur={style.blur ? "true" : "false"}
     >
       {style.mode === "effects" && style.animatedBackground && (
         <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
           <div className="lyrics-aurora absolute left-1/2 top-1/2 size-[min(90vw,620px)] -translate-x-1/2 -translate-y-1/2 animate-float-b opacity-70" />
           <div className="ambient-orb ambient-orb-a opacity-30 animate-float-a" />
           <div className="ambient-orb ambient-orb-b opacity-25 animate-float-b" />
+          <div className="lyrics-dust absolute inset-0" />
         </div>
       )}
 
@@ -202,15 +218,7 @@ export function LyricsView({ track, immersive = false }: { track: Track; immersi
         </div>
       )}
 
-      {immersive && (
-        <div className="pointer-events-none relative flex shrink-0 items-center justify-center pb-1 pt-1">
-          <span className="rounded-full border border-white/[0.06] bg-black/10 px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.16em] text-white/40 backdrop-blur-sm">
-            {synced ? "Letra sincronizada" : lines.length ? "Letra sin sincronizar" : "Letra"}
-          </span>
-        </div>
-      )}
-
-      <div className="relative min-h-0 flex-1">
+      <div className={cn("relative min-h-0 flex-1", immersive && "pt-2")}>
         {isLoading ? (
           <div
             className={cn(
@@ -223,7 +231,7 @@ export function LyricsView({ track, immersive = false }: { track: Track; immersi
               <div
                 key={index}
                 className="h-[1.05em] animate-pulse rounded-full bg-foreground/[0.07]"
-                style={{ width, fontSize: "calc(clamp(26px, 3.4vw, 48px) * var(--lyric-scale))" }}
+                style={{ width, fontFamily: "var(--font-lyrics)", fontSize: "calc(clamp(27px, 3.6vw, 52px) * var(--lyric-scale))" }}
               />
             ))}
           </div>
@@ -254,12 +262,11 @@ export function LyricsView({ track, immersive = false }: { track: Track; immersi
               onTouchMove={pauseFollow}
               aria-label="Letra de la canción"
               className={cn(
-                "no-scrollbar h-full overflow-y-auto overscroll-contain px-1",
-                style.blur && "lyrics-mask",
-                immersive
-                  ? "pb-[42%] pt-[24%] md:pb-[36%] md:pt-[22%]"
-                  : "pb-[38%] pt-[24%]",
-              )}
+                  "no-scrollbar lyrics-mask h-full overflow-y-auto overscroll-contain px-1",
+                  immersive
+                    ? "pb-[42%] pt-[26%] md:pb-[36%] md:pt-[24%]"
+                    : "pb-[38%] pt-[24%]",
+                )}
             >
               <div
                 className={cn(
@@ -271,11 +278,6 @@ export function LyricsView({ track, immersive = false }: { track: Track; immersi
                   const active = index === current;
                   const past = current >= 0 && index < current;
                   const background = line.background || line.words?.every((word) => word.background);
-                  const distance = current >= 0 ? Math.abs(index - current) : 99;
-                  const blur =
-                    style.blur && current >= 0 && !active
-                      ? Math.min(1.1, Math.max(0, distance - 1) * 0.34)
-                      : 0;
                   return (
                     <div
                       key={index}
@@ -291,9 +293,8 @@ export function LyricsView({ track, immersive = false }: { track: Track; immersi
                           seekToLine(line);
                         }
                       }}
-                      style={{ filter: blur > 0 ? `blur(${blur}px)` : undefined }}
                       className={cn(
-                        "lyrics-line max-w-[42ch] whitespace-pre-wrap transition-[color,opacity,filter] duration-300",
+                        "lyrics-line max-w-[40ch] whitespace-pre-wrap",
                         immersive && "max-w-[min(92vw,980px)]",
                         line.timeMs !== null &&
                           "cursor-pointer rounded-[6px] outline-none focus-visible:ring-2 focus-visible:ring-white/20",
@@ -328,20 +329,6 @@ export function LyricsView({ track, immersive = false }: { track: Track; immersi
                 })}
               </div>
             </div>
-            <div
-              aria-hidden
-              className={cn(
-                "pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b to-transparent",
-                style.mode === "minimal" ? "from-background/45" : "from-background/55",
-              )}
-            />
-            <div
-              aria-hidden
-              className={cn(
-                "pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t to-transparent",
-                style.mode === "minimal" ? "from-background/65" : "from-background/80",
-              )}
-            />
             {!following && (
               <button
                 type="button"

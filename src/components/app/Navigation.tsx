@@ -24,7 +24,9 @@ export function Sidebar({ session }: { session: LinerSession }) {
     <aside className="hidden w-[248px] shrink-0 flex-col border-r border-white/[0.06] px-3 pb-4 pt-5 md:flex">
       <Link to="/" className="mb-6 flex items-center gap-2.5 rounded-[12px] px-2 py-1 outline-none">
         <img src="/liner-icon.png" alt="" className="size-8 rounded-[9px] shadow-[0_8px_20px_-8px_rgba(0,0,0,0.9)]" />
-        <span className="text-[18px] font-semibold tracking-[-0.02em]">Liner</span>
+        <span className="text-[18px] font-semibold tracking-[-0.02em]">
+          Liner <span className="text-white/45">Web</span>
+        </span>
         <span className="ml-auto rounded-full border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">
           beta
         </span>

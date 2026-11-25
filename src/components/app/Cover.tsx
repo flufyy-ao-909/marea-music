@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Music } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -8,7 +8,7 @@ function coverGradient(seed: string): string {
     hash = (hash * 31 + seed.charCodeAt(index)) | 0;
   }
   const hue = Math.abs(hash) % 360;
-  return `linear-gradient(135deg, oklch(0.32 0.08 ${hue}), oklch(0.2 0.045 ${(hue + 48) % 360}))`;
+  return `linear-gradient(145deg, oklch(0.42 0.12 ${hue}), oklch(0.24 0.07 ${(hue + 54) % 360}) 58%, oklch(0.17 0.035 ${(hue + 116) % 360}))`;
 }
 
 export function Cover({
@@ -29,6 +29,11 @@ export function Cover({
   const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const available = Boolean(src) && !failed;
+
+  useEffect(() => {
+    setFailed(false);
+    setLoaded(false);
+  }, [src]);
   return (
     <div
       className={cn(
@@ -60,8 +65,10 @@ export function Cover({
           />
         </>
       ) : (
-        <div className="flex size-full items-center justify-center text-white/45">
-          <Music className="size-1/3 drop-shadow-sm" />
+        <div className="flex size-full items-center justify-center text-white/65">
+          <span className="flex size-[42%] items-center justify-center rounded-full border border-white/15 bg-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]">
+            <Music className="size-[45%] drop-shadow-sm" />
+          </span>
         </div>
       )}
       <div

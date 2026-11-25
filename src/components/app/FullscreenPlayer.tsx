@@ -246,10 +246,10 @@ export function FullscreenPlayer() {
         </button>
         <div className="pointer-events-none min-w-0 flex-1 text-center">
           <p className="truncate text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-            {lyricsStage ? "Letra" : sourceLabel(source)}
+            {lyricsStage ? "Liner Web" : sourceLabel(source)}
           </p>
           <p className="mt-1 truncate text-[11px] text-muted-foreground/55">
-            {lyricsStage ? track.title : "Liner"}
+            {lyricsStage ? track.title : "Liner Web"}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">

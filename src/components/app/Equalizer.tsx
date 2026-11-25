@@ -64,6 +64,7 @@ function Band({ hz, value, dimmed, onChange }: { hz: number; value: number; dimm
 
 export function EqualizerPanel() {
   const { eqEnabled, eqGains, eqCustom, source } = usePlayer((s) => ({ eqEnabled: s.eqEnabled, eqGains: s.eqGains, eqCustom: s.eqCustom, source: s.source }));
+  const eqAvailable = player().canEqualize();
   const preset = findEqPreset(eqGains);
   const custom = findEqCustomPreset(eqCustom, eqGains);
   const [tab, setTab] = useState<Tab>(preset?.category ?? (custom ? "custom" : "enhance"));
@@ -86,8 +87,13 @@ export function EqualizerPanel() {
           <p className="text-[15px] font-semibold">Ecualizador</p>
           <p className="text-[13px] text-muted-foreground">Modela el sonido banda por banda</p>
         </div>
-        <Switch aria-label="Activar ecualizador" checked={eqEnabled} onCheckedChange={(v) => { setPlayerState({ eqEnabled: v }); player().applyEq(); }} />
+        <Switch aria-label="Activar ecualizador" checked={eqEnabled && eqAvailable} disabled={!eqAvailable} onCheckedChange={(v) => { setPlayerState({ eqEnabled: v }); player().applyEq(); }} />
       </div>
+      {!eqAvailable && (
+        <p className="rounded-[10px] bg-fill px-3 py-2 text-[12px] leading-relaxed text-muted-foreground">
+          En móviles y tablets el audio se reproduce directamente para seguir sonando con la pantalla bloqueada. El ecualizador no se aplica en este dispositivo.
+        </p>
+      )}
       {source === "youtube" && (
         <p className="rounded-[10px] bg-fill px-3 py-2 text-[12px] text-muted-foreground">
           Esta canción se reproduce desde YouTube y el ecualizador no puede procesarla. Se aplicará en las canciones de Liner.

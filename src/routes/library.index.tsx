@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { Disc3, Heart, Library as LibraryIcon, Loader2, Plus, Users } from "lucide-react";
 import { MediaCard, Section, Shelf } from "@/components/app/Shelf";
+import { useBackdrop } from "@/components/app/Backdrop";
 import { useCreatePlaylist, usePlaylists, useSaved } from "@/lib/liner/queries";
 import { mediaUrl } from "@/lib/liner/model";
 import { pageHead } from "@/lib/head";
@@ -24,6 +25,8 @@ function Library() {
   const albums = useSaved("albums");
   const artists = useSaved("artists");
   const create = useCreatePlaylist();
+  const firstCover = playlists.data?.[0]?.coverUrls?.[0];
+  useBackdrop(firstCover ? mediaUrl(firstCover) : "/images/liked-cover.png");
 
   return (
     <div className="pb-6">
@@ -86,6 +89,7 @@ function Library() {
                 title="Me gusta"
                 subtitle="Tus canciones favoritas"
                 cover="/images/liked-cover.png"
+                size="lg"
               />
               {playlists.data?.map((playlist) => (
                 <MediaCard
@@ -94,6 +98,7 @@ function Library() {
                   cover={playlist.coverUrls?.[0] ? mediaUrl(playlist.coverUrls[0]) : undefined}
                   title={playlist.title}
                   subtitle={`${playlist.trackCount ?? 0} canciones`}
+                  size="lg"
                 />
               ))}
             </Shelf>

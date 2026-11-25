@@ -232,7 +232,9 @@ export function LoginCard() {
         <div className="relative">
           <div className="flex items-center gap-3">
             <img src="/liner-icon.png" alt="" className="size-10 rounded-[12px] shadow-lg" />
-            <span className="text-[19px] font-semibold tracking-tight">Liner</span>
+            <span className="text-[19px] font-semibold tracking-tight">
+              Liner <span className="text-white/45">Web</span>
+            </span>
           </div>
           <p className="mt-12 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/45">
             Tu música, sin ruido
@@ -243,13 +245,13 @@ export function LoginCard() {
             En cualquier lugar.
           </h2>
           <p className="mt-4 max-w-[290px] text-[14px] leading-relaxed text-white/55">
-            Liner en el navegador: tu biblioteca, tus mixes y letras que siguen cada palabra.
+            Liner Web: tu biblioteca, tus mixes y letras que siguen cada palabra.
           </p>
         </div>
         <ul className="relative mt-10 space-y-5">
           <Feature icon={<Sparkles />} title="Letras sincronizadas" text="La letra avanza contigo, línea a línea y palabra a palabra." />
           <Feature icon={<AudioLines />} title="Sonido a tu manera" text="Ecualizador de 10 bandas con presets y ajustes propios." />
-          <Feature icon={<Library />} title="Tu Liner de siempre" text="Me gusta, listas y artistas favoritos ya están aquí." />
+          <Feature icon={<Library />} title="Tu biblioteca de siempre" text="Me gusta, listas y artistas favoritos ya están aquí." />
         </ul>
         <p className="relative mt-10 text-[11px] text-white/35">Diseñado para escuchar mejor.</p>
       </aside>
@@ -257,7 +259,9 @@ export function LoginCard() {
       <section className="relative p-6 sm:p-9 md:p-10">
         <div className="mb-7 flex items-center gap-2.5 md:hidden">
           <img src="/liner-icon.png" alt="" className="size-9 rounded-[11px]" />
-          <span className="text-[17px] font-semibold tracking-tight">Liner</span>
+          <span className="text-[17px] font-semibold tracking-tight">
+            Liner <span className="text-white/45">Web</span>
+          </span>
         </div>
 
         <div className="grid grid-cols-2 gap-1 rounded-[14px] bg-white/[0.05] p-1" role="tablist" aria-label="Acceso">
