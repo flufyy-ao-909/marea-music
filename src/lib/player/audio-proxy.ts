@@ -1,7 +1,5 @@
-// Presigned Liner audio lives on Cloudflare R2 without CORS headers. The desktop app
-// injects CORS for that host; the browser needs a same-origin relay so the equalizer
-// (Web Audio) can process the stream. Direct YouTube audio uses the same relay so it
-// gets a stable same-origin URL and Range requests.
+// YouTube audio uses a same-origin relay so the equalizer (Web Audio) can
+// process the stream and Range requests stay stable.
 function isGooglevideo(url: URL): boolean {
   const host = url.hostname;
   return (
@@ -14,25 +12,16 @@ function isGooglevideo(url: URL): boolean {
 }
 
 export function isAllowedAudioUrl(raw: string): boolean {
-  // Signed URLs are validated below; this guard keeps the parser behavior explicit.
   let url: URL;
   try {
     url = new URL(raw);
   } catch {
     return false;
   }
-  if (
-    url.protocol !== "https:" ||
-    url.port !== "" ||
-    url.username !== "" ||
-    url.password !== ""
-  ) {
+  if (url.protocol !== "https:" || url.port !== "" || url.username !== "" || url.password !== "") {
     return false;
   }
-  const presignedR2 =
-    url.hostname.endsWith(".r2.cloudflarestorage.com") &&
-    url.searchParams.has("X-Amz-Signature");
-  return presignedR2 || isGooglevideo(url);
+  return isGooglevideo(url);
 }
 
 export function audioProxyUrl(raw: string): string {
@@ -43,13 +32,7 @@ export function audioProxyUrl(raw: string): string {
 // still buffers several seconds of audio for a normal music bitrate.
 const GOOGLEVIDEO_RANGE_CHUNK = 256 * 1024;
 
-// googlevideo rejects open-ended ranges on signed adaptive URLs. Browsers open
-// media requests with `bytes=0-`, so turn that into a bounded first chunk. R2
-// presigned URLs accept the open range and keep it as-is.
-export function upstreamRange(
-  range: string | null,
-  bounded: boolean,
-): string | undefined {
+export function upstreamRange(range: string | null, bounded: boolean): string | undefined {
   if (!range) return undefined;
   const match = /^bytes=(\d+)-(\d*)$/.exec(range);
   if (!match) return undefined;

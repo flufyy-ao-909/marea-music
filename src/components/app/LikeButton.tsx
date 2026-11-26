@@ -1,6 +1,6 @@
 import { Heart } from "lucide-react";
 import { useIsLiked, useToggleLike } from "@/lib/library/queries";
-import type { Track } from "@/lib/liner/model";
+import type { Track } from "@/lib/music/model";
 import { cn } from "@/lib/utils";
 
 export function LikeButton({

@@ -1,8 +1,8 @@
 // Browser player: direct catalog audio through Web Audio (10-band equalizer),
 // with the YouTube embed as the last-resort fallback.
 import { catalog } from "@/lib/catalog/catalog";
-import { audioProxyUrl } from "@/lib/liner/audio-proxy";
-import { toClientTrack, largeCover, type Track } from "@/lib/liner/model";
+import { audioProxyUrl } from "@/lib/player/audio-proxy";
+import { toClientTrack, largeCover, type Track } from "@/lib/music/model";
 import { EQ_BANDS, EQ_BAND_Q, eqPreampDb, isEqActive } from "./equalizer";
 import { currentTrack, getPlayerState, setPlayerState, type PlayerState } from "./store";
 import { isYoutubeId, nextIndex, previousIndex, shuffleAround } from "./queue";
@@ -172,7 +172,7 @@ class PlayerEngine {
 
   private isNative() {
     const source = this.src();
-    return source === "liner" || source === "stream";
+    return source === "stream";
   }
 
   // ---- audio graph -------------------------------------------------------
@@ -211,7 +211,7 @@ class PlayerEngine {
     this.applyEq();
     if (!this.nativeUrl || !this.isNative() || this.nativeProxied) return;
     const source = this.src();
-    if (source !== "liner" && source !== "stream") return;
+    if (source !== "stream") return;
     void this.startNative(
       this.nativeUrl,
       source,
@@ -400,7 +400,7 @@ class PlayerEngine {
   // Direct catalog audio through the same-origin relay, then the YouTube iframe.
   private async startNative(
     url: string,
-    source: "liner" | "stream",
+    source: "stream",
     token: number,
     forceProxy = false,
     startAt = 0,
@@ -572,8 +572,7 @@ class PlayerEngine {
     this.unlock();
     const s = getPlayerState();
     if (s.source === "youtube") this.yt.play();
-    else if (s.source === "liner" || s.source === "stream")
-      void this.audio.play().catch(() => undefined);
+    else if (s.source === "stream") void this.audio.play().catch(() => undefined);
     else if (currentTrack(s)) void this.load();
   }
 

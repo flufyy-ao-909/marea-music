@@ -1,4 +1,4 @@
-import type { SearchResult } from "@/lib/liner/contracts";
+import type { SearchResult } from "@/lib/music/contracts";
 import { asArray, asRecord, type JsonRecord } from "../json";
 import {
   getPageType,

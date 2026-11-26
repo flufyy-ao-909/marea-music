@@ -1,4 +1,4 @@
-import type { TrackAudioVariant } from "@/lib/liner/contracts";
+import type { TrackAudioVariant } from "@/lib/music/contracts";
 import { asRecord } from "../json";
 
 const GREYED_OUT = "MUSIC_ITEM_RENDERER_DISPLAY_POLICY_GREY_OUT";

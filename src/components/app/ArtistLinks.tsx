@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 import { Link } from "@tanstack/react-router";
-import type { Track } from "@/lib/liner/model";
+import type { Track } from "@/lib/music/model";
 
 export function ArtistLinks({ track, className }: { track: Track; className?: string }) {
   const list = track.artistList?.length ? track.artistList : [{ name: track.artists }];

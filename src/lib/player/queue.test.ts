@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { nextIndex, previousIndex, shuffleAround } from "./queue";
-import type { Track } from "@/lib/liner/model";
+import type { Track } from "@/lib/music/model";
 
 const t = (id: string): Track => ({ id, title: id, artists: "a", coverUrl: "", durationMs: 1000 });
 

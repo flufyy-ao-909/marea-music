@@ -13,12 +13,10 @@ export function isIOSDevice(): boolean {
 export function isMobilePlaybackDevice(): boolean {
   if (typeof navigator === "undefined") return false;
   const userAgent = navigator.userAgent || "";
-  const data = (navigator as Navigator & {
-    userAgentData?: { mobile?: boolean };
-  }).userAgentData;
-  return (
-    Boolean(data?.mobile) ||
-    isIOSDevice() ||
-    /Android|Mobile|Tablet/i.test(userAgent)
-  );
+  const data = (
+    navigator as Navigator & {
+      userAgentData?: { mobile?: boolean };
+    }
+  ).userAgentData;
+  return Boolean(data?.mobile) || isIOSDevice() || /Android|Mobile|Tablet/i.test(userAgent);
 }

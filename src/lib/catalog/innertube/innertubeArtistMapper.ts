@@ -2,7 +2,7 @@ import type {
   ArtistAlbum,
   ArtistDetails,
   ArtistRelease,
-} from "@/lib/liner/contracts";
+} from "@/lib/music/contracts";
 import { asArray, asRecord, findFirst, walkRecords } from "../json";
 import { getPageType, getRuns, getText, yearFromRuns } from "./innertubeJson";
 import { coverFromThumbnail } from "./innertubeThumbnail";

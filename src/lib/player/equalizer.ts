@@ -1,4 +1,4 @@
-// Copied from tryliner/desktop src/features/player/engine/equalizer.ts
+// Ten-band equalizer presets and gain helpers.
 // 10-band graphic equalizer: band layout, presets and helpers shared by the
 // audio graph (pitchShifter) and the picker UI
 
@@ -15,11 +15,7 @@ export const FLAT_EQ: number[] = EQ_BANDS.map(() => 0);
 // genre: tuned for a style of music
 // accent: deliberately pushes one part of the spectrum
 export type EqPresetCategory = "enhance" | "genre" | "accent";
-export const EQ_PRESET_CATEGORIES: EqPresetCategory[] = [
-  "enhance",
-  "genre",
-  "accent",
-];
+export const EQ_PRESET_CATEGORIES: EqPresetCategory[] = ["enhance", "genre", "accent"];
 
 export interface EqPreset {
   id: string;

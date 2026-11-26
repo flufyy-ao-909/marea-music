@@ -3,7 +3,7 @@ import { catalogCall } from "./catalog.functions";
 import type { CatalogRequest } from "./catalog-schema";
 import type {
   AlbumDetails, ArtistDetails, CatalogPlaylistDetails, RadioResponse, SearchResponse, SearchType, TrackDetails,
-} from "@/lib/liner/contracts";
+} from "@/lib/music/contracts";
 
 export interface CatalogAudioStream {
   url: string;

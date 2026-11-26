@@ -2,8 +2,8 @@ import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { catalog } from "@/lib/catalog/catalog";
-import { liner } from "@/lib/liner/endpoints";
-import { toClientTrack, type Track } from "@/lib/liner/model";
+import { toClientTrack, type Track } from "@/lib/music/model";
+import type { SearchResult } from "@/lib/music/contracts";
 import { useAuth } from "@/lib/auth/use-auth";
 import {
   readLibrary,
@@ -24,9 +24,8 @@ import {
 const MIN = 60_000;
 
 export const qk = {
-  popular: ["liner", "popular"] as const,
-  popularAlbums: ["liner", "popular-albums"] as const,
-  mostSaved: ["liner", "most-saved"] as const,
+  discovery: ["catalog", "discovery"] as const,
+  discoveryAlbums: ["catalog", "discovery-albums"] as const,
   library: ["library"] as const,
   liked: ["library", "liked"] as const,
   history: ["library", "history"] as const,
@@ -60,37 +59,65 @@ function useUserId(): string | null {
   return useAuth().user?.id ?? null;
 }
 
-// ---- public catalog ---------------------------------------------------------
+// ---- discovery ---------------------------------------------------------------
 
-export function usePopularTracks() {
+// Marea has no recommendation backend yet. The home page rotates a small set of
+// editorial searches against YouTube Music; the result is cached for a while and
+// no third-party account is involved.
+const DISCOVERY_SEEDS = [
+  "éxitos pop",
+  "nuevos lanzamientos",
+  "indie alternativo",
+  "electrónica",
+  "latin hits",
+  "hip hop",
+];
+
+function discoverySeed(): string {
+  const index = new Date().getUTCDate() % DISCOVERY_SEEDS.length;
+  return DISCOVERY_SEEDS[index] ?? DISCOVERY_SEEDS[0]!;
+}
+
+function tracksFromResults(items: SearchResult[]): Track[] {
+  return items.flatMap((item) => (item.type === "track" ? [toClientTrack(item)] : []));
+}
+
+async function searchTracks(query: string): Promise<Track[]> {
+  const first = await catalog.search(query, "track");
+  const tracks = tracksFromResults(first.items);
+  if (tracks.length) return tracks;
+  return tracksFromResults((await catalog.search("top hits", "track")).items);
+}
+
+export function useDiscoveryTracks() {
+  const seed = discoverySeed();
   return useQuery({
-    queryKey: qk.popular,
-    staleTime: 10 * MIN,
-    queryFn: async () =>
-      (await liner.popularTracks("7d", 30)).items.map((item) => toClientTrack(item.track)),
+    queryKey: [...qk.discovery, seed],
+    staleTime: 30 * MIN,
+    queryFn: () => searchTracks(seed),
   });
 }
 
-export function usePopularAlbums() {
+export function useDiscoveryAlbums() {
+  const seed = discoverySeed();
   return useQuery({
-    queryKey: qk.popularAlbums,
-    staleTime: 10 * MIN,
-    queryFn: async () => (await liner.popularAlbums("7d", 20)).items,
+    queryKey: [...qk.discoveryAlbums, seed],
+    staleTime: 30 * MIN,
+    queryFn: async () => {
+      const first = await catalog.search(seed, "album");
+      const albums = first.items.filter((item) => item.type === "album");
+      if (albums.length) return albums;
+      return (await catalog.search("nuevos álbumes", "album")).items.filter(
+        (item) => item.type === "album",
+      );
+    },
   });
 }
 
-export function useMostSaved() {
-  return useQuery({
-    queryKey: qk.mostSaved,
-    staleTime: 10 * MIN,
-    queryFn: async () => (await liner.mostSaved(20)).items,
-  });
-}
-
-// A local first set of mixes: discovery from the public chart plus the user's
+// A local first set of mixes: discovery from today's search plus the user's
 // saved songs. The account-backed recommendation service can replace this later.
 export function useDailyMixes() {
-  const popular = usePopularTracks();
+  const popular = useDiscoveryTracks();
   const liked = useLikedTracks();
   const data = useMemo<DailyMix[]>(() => {
     const base = popular.data ?? [];

@@ -3,7 +3,10 @@ import { describe, expect, it } from "vitest";
 import { setPlayerState, usePlayer } from "./store";
 
 function Probe() {
-  const { isPlaying, buffering } = usePlayer((s) => ({ isPlaying: s.isPlaying, buffering: s.buffering }));
+  const { isPlaying, buffering } = usePlayer((s) => ({
+    isPlaying: s.isPlaying,
+    buffering: s.buffering,
+  }));
   return <p>{`${isPlaying ? "playing" : "paused"}-${buffering ? "buffering" : "idle"}`}</p>;
 }
 

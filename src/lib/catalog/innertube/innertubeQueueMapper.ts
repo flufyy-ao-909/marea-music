@@ -1,4 +1,4 @@
-import type { Track, TrackArtist, TrackDetails } from "@/lib/liner/contracts";
+import type { Track, TrackArtist, TrackDetails } from "@/lib/music/contracts";
 import { asArray, asRecord, type JsonRecord } from "../json";
 import { getRuns, getText, runsToAlbum, runsToArtists } from "./innertubeJson";
 import { coverFromThumbnail } from "./innertubeThumbnail";

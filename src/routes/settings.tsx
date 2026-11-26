@@ -15,10 +15,10 @@ import { Cover } from "@/components/app/Cover";
 import { LyricsStyleButton } from "@/components/app/LyricsStyleMenu";
 import { Switch } from "@/components/ui/switch";
 import { authConfig } from "@/lib/auth/config";
-import { signOut } from "@/lib/auth/actions";
-import { supabase } from "@/integrations/supabase/client";
+import { linkDiscord, signOut } from "@/lib/auth/actions";
+import { getSupabase } from "@/lib/auth/client";
 import { useAuth } from "@/lib/auth/use-auth";
-import { userFromSupabase, userInitials } from "@/lib/auth/user";
+import { discordIdentity, userFromSupabase, userInitials } from "@/lib/auth/user";
 import { setPlayerState, usePlayer } from "@/lib/player/store";
 import { setUi } from "@/lib/ui-state";
 import { pageHead } from "@/lib/head";
@@ -50,6 +50,8 @@ function Settings() {
   const [signingOut, setSigningOut] = useState(false);
   const [newPassword, setNewPassword] = useState("");
   const [savingPassword, setSavingPassword] = useState(false);
+  const [linkingDiscord, setLinkingDiscord] = useState(false);
+  const discord = discordIdentity(user);
 
   const name = account?.displayName || account?.username || account?.email || "Tu cuenta";
   const initials = userInitials(account);
@@ -61,7 +63,7 @@ function Settings() {
     }
     setSavingPassword(true);
     try {
-      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      const { error } = await getSupabase().auth.updateUser({ password: newPassword });
       if (error) throw error;
       setNewPassword("");
       toast.success("Contraseña actualizada");
@@ -69,6 +71,17 @@ function Settings() {
       toast.error(error instanceof Error ? error.message : "No se pudo cambiar la contraseña.");
     } finally {
       setSavingPassword(false);
+    }
+  };
+
+  const connectDiscord = async () => {
+    if (linkingDiscord) return;
+    setLinkingDiscord(true);
+    try {
+      await linkDiscord();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "No se pudo conectar Discord.");
+      setLinkingDiscord(false);
     }
   };
 
@@ -160,7 +173,8 @@ function Settings() {
             <span>
               <span className="block text-[14px] font-medium">Estilo de la letra</span>
               <span className="block text-[12px] text-muted-foreground">
-                Efectos, default o minimal. Ajusta desenfoque, fondo, tamaño y desfase.
+                Marea, neón, aurora, retro, limpio o minimal. Ajusta desenfoque, fondo, tamaño y
+                desfase.
               </span>
             </span>
           </span>
@@ -184,24 +198,68 @@ function Settings() {
         </div>
       </Group>
 
-      {authConfig.discordInviteUrl && (
-        <Group title="Comunidad">
-          <a href={authConfig.discordInviteUrl} target="_blank" rel="noreferrer" className={row}>
+      <Group title="Comunidad">
+        {discord ? (
+          <div className={row}>
+            <span className="flex min-w-0 items-center gap-3">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-accent/10 text-accent">
+                <MessageCircle className="size-4" />
+              </span>
+              <span>
+                <span className="block text-[14px] font-medium">Discord conectado</span>
+                <span className="block text-[12px] text-muted-foreground">
+                  {discord.username ? `@${discord.username} · ` : ""}El bot te añade al servidor
+                  cuando entras con Discord.
+                </span>
+              </span>
+            </span>
+            <span className="text-[11px] font-semibold text-accent">Conectado</span>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => void connectDiscord()}
+            disabled={linkingDiscord}
+            className={row}
+          >
             <span className="flex min-w-0 items-center gap-3">
               <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-white/[0.06]">
                 <MessageCircle className="size-4 text-accent" />
               </span>
               <span>
-                <span className="block text-[14px] font-medium">Únete al Discord de Marea</span>
+                <span className="block text-[14px] font-medium">Vincular Discord</span>
                 <span className="block text-[12px] text-muted-foreground">
-                  Entra en la comunidad, comparte lo que escuchas y sigue las novedades.
+                  {linkingDiscord
+                    ? "Abriendo Discord…"
+                    : "Vincula tu cuenta y vuelve a entrar con Discord para que el bot te añada."}
+                </span>
+              </span>
+            </span>
+            <ExternalLink className="size-4 shrink-0 text-muted-foreground" />
+          </button>
+        )}
+        {authConfig.discordInviteUrl && (
+          <a
+            href={authConfig.discordInviteUrl}
+            target="_blank"
+            rel="noreferrer"
+            className={cn(row, "border-t border-white/[0.05]")}
+          >
+            <span className="flex min-w-0 items-center gap-3">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-white/[0.06]">
+                <MessageCircle className="size-4 text-muted-foreground" />
+              </span>
+              <span>
+                <span className="block text-[14px] font-medium">Abrir el Discord de Marea</span>
+                <span className="block text-[12px] text-muted-foreground">
+                  Comparte lo que escuchas y sigue las novedades.
                 </span>
               </span>
             </span>
             <ExternalLink className="size-4 shrink-0 text-muted-foreground" />
           </a>
-        </Group>
-      )}
+        )}
+      </Group>
 
       <Group title="Seguridad">
         <div className="px-4 py-3.5">

@@ -10,7 +10,6 @@ export const authConfig = {
   supabaseUrl: envValue("VITE_SUPABASE_URL") || envValue("SUPABASE_URL"),
   supabaseKey: envValue("VITE_SUPABASE_PUBLISHABLE_KEY") || envValue("SUPABASE_PUBLISHABLE_KEY"),
   discordInviteUrl: envValue("VITE_DISCORD_INVITE_URL"),
-  discordGuildId: envValue("VITE_DISCORD_GUILD_ID"),
 };
 
 export function isAuthConfigured(): boolean {
@@ -18,5 +17,5 @@ export function isAuthConfigured(): boolean {
 }
 
 export function authSetupMessage(): string {
-  return "Las cuentas de Marea todavía no están conectadas. Activa Supabase en Lovable Cloud y define VITE_SUPABASE_URL y VITE_SUPABASE_PUBLISHABLE_KEY.";
+  return "Las cuentas de Marea todavía no están conectadas. Define VITE_SUPABASE_URL y VITE_SUPABASE_PUBLISHABLE_KEY en el entorno de Cloudflare.";
 }

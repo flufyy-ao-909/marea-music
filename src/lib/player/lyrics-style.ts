@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-export type LyricsMode = "effects" | "default" | "minimal";
+export type LyricsMode = "effects" | "default" | "minimal" | "neon" | "retro" | "aurora";
 
 export interface LyricsStyle {
   mode: LyricsMode;
@@ -10,19 +10,28 @@ export interface LyricsStyle {
   offsetMs: number;
 }
 
-export const LYRICS_MODE_ORDER: LyricsMode[] = ["effects", "default", "minimal"];
+export const LYRICS_MODE_ORDER: LyricsMode[] = [
+  "effects",
+  "neon",
+  "aurora",
+  "retro",
+  "default",
+  "minimal",
+];
 
-export const LYRICS_MODE_LABELS: Record<
-  LyricsMode,
-  { name: string; hint: string }
-> = {
-  effects: { name: "Efectos", hint: "Color de portada y pulso" },
-  default: { name: "Default", hint: "Blanco limpio, sin color" },
+export const LYRICS_MODE_LABELS: Record<LyricsMode, { name: string; hint: string }> = {
+  effects: { name: "Marea", hint: "Color de portada y pulso" },
+  neon: { name: "Neón", hint: "Brillo de club y contorno" },
+  aurora: { name: "Aurora", hint: "Degradado suave en movimiento" },
+  retro: { name: "Retro", hint: "Monitor antiguo y monoespaciada" },
+  default: { name: "Limpio", hint: "Blanco directo, sin color" },
   minimal: { name: "Minimal", hint: "Solo tipografía, sin efectos" },
 };
 
-const STORAGE_KEY = "liner_lyrics_style";
-const STYLE_VERSION = 2;
+const STORAGE_KEY = "marea_lyrics_style";
+const STYLE_VERSION = 3;
+const MODES = new Set<LyricsMode>(LYRICS_MODE_ORDER);
+
 const initial: LyricsStyle = {
   mode: "effects",
   blur: true,
@@ -38,6 +47,10 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
+function isMode(value: unknown): value is LyricsMode {
+  return typeof value === "string" && MODES.has(value as LyricsMode);
+}
+
 export function getLyricsStyle(): LyricsStyle {
   return state;
 }
@@ -46,10 +59,7 @@ export function setLyricsStyle(patch: Partial<LyricsStyle>): void {
   state = { ...state, ...patch };
   listeners.forEach((listener) => listener());
   try {
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({ ...state, version: STYLE_VERSION }),
-    );
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, version: STYLE_VERSION }));
   } catch {
     // Storage can be unavailable in private mode; the session still works.
   }
@@ -69,16 +79,9 @@ export function loadLyricsStyle(): void {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return;
     const saved = JSON.parse(raw) as Record<string, unknown>;
-    const savedMode =
-      saved["mode"] === "effects" ||
-      saved["mode"] === "default" ||
-      saved["mode"] === "minimal"
-        ? saved["mode"]
-        : initial.mode;
+    const savedMode = isMode(saved["mode"]) ? saved["mode"] : initial.mode;
     const isFirstRun = saved["version"] !== STYLE_VERSION;
     state = {
-      // The old default was flat; move every saved style to the new effects
-      // default once. Anyone who prefers another mode can switch back.
       mode: isFirstRun ? initial.mode : savedMode,
       blur: saved["blur"] !== false,
       animatedBackground: saved["animatedBackground"] !== false,
@@ -92,10 +95,7 @@ export function loadLyricsStyle(): void {
           : initial.offsetMs,
     };
     try {
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({ ...state, version: STYLE_VERSION }),
-      );
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...state, version: STYLE_VERSION }));
     } catch {
       // Ignore storage failures; the in-memory style is still valid.
     }

@@ -3,7 +3,7 @@ import type {
   CatalogPlaylistDetails,
   Track,
   TrackArtist,
-} from "@/lib/liner/contracts";
+} from "@/lib/music/contracts";
 import { findFirst, type JsonRecord, walkRecords } from "../json";
 import {
   getRuns,

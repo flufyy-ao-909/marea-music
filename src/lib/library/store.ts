@@ -1,4 +1,4 @@
-import type { Track } from "@/lib/liner/model";
+import type { Track } from "@/lib/music/model";
 
 export type SavedType = "albums" | "artists" | "playlists";
 

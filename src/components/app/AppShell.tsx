@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { LoginCard } from "@/components/auth/LoginCard";
 import { CommunityGate } from "@/components/auth/CommunityGate";
 import { Sidebar, BottomNav } from "./Navigation";
@@ -9,9 +10,9 @@ import { EqualizerDialog } from "./Equalizer";
 import { AddToPlaylistDialog } from "./AddToPlaylistDialog";
 import { PageBackdrop } from "./Backdrop";
 import { useAuth } from "@/lib/auth/use-auth";
-import { userFromSupabase } from "@/lib/auth/user";
-import { authConfig } from "@/lib/auth/config";
-import { checkDiscordMembership } from "@/lib/auth/actions";
+import { lastOAuthProvider } from "@/lib/auth/actions";
+import { discordIdentity, userFromSupabase } from "@/lib/auth/user";
+import { joinDiscord } from "@/lib/community/community";
 import { setActiveLibraryUser } from "@/lib/library/store";
 import { loadPlayerPrefs } from "@/lib/player/store";
 import { loadLyricsStyle } from "@/lib/player/lyrics-style";
@@ -19,25 +20,32 @@ import { player } from "@/lib/player/engine";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
-  const { ready: authReady, session, user } = useAuth();
+  const { ready: authReady, session, user, providerToken } = useAuth();
   const mareaUser = userFromSupabase(user);
   const qc = useQueryClient();
   const hadSession = useRef(false);
-  const [discordState, setDiscordState] = useState<
-    "unknown" | "checking" | "member" | "not_member"
-  >("unknown");
+  const discord = discordIdentity(user);
+  const providerTokenRef = useRef<string | null>(null);
+  const providerTokenUserRef = useRef<string | null>(null);
+  const currentUserId = user?.id ?? null;
+  const [communityState, setCommunityState] = useState<
+    "idle" | "joining" | "joined" | "failed" | "not_configured"
+  >("idle");
+  const [communityMessage, setCommunityMessage] = useState<string | null>(null);
   const [membershipAttempt, setMembershipAttempt] = useState(0);
+
+  useEffect(() => {
+    if (providerTokenUserRef.current !== currentUserId) {
+      providerTokenUserRef.current = currentUserId;
+      providerTokenRef.current = providerToken;
+      return;
+    }
+    if (providerToken) providerTokenRef.current = providerToken;
+  }, [currentUserId, providerToken]);
 
   useEffect(() => {
     loadPlayerPrefs();
     loadLyricsStyle();
-    // Remove the previous session key if it is still around. Marea has its own
-    // Supabase session and inventory.
-    try {
-      localStorage.removeItem("liner_auth_session");
-    } catch {
-      // Storage can be unavailable in private mode.
-    }
     setReady(true);
   }, []);
 
@@ -57,28 +65,44 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
   }, [qc, session, user]);
 
-  // Discord sign-ins can be limited to members of Marea's server when a guild ID
-  // is configured. Email and Google sessions have no provider token, so they are
-  // not checked here; a future phase can link Discord to require it for everyone.
+  // Discord sign-in obtains a one-time OAuth access token. The server bot verifies
+  // that token and adds the user to the configured guild with `guilds.join`.
+  // Email/Google sign-ins have no Discord token and simply skip this step.
   useEffect(() => {
-    if (!session || !authConfig.discordGuildId) {
-      setDiscordState("unknown");
+    if (!providerToken) return;
+    const token = providerTokenRef.current;
+    if (!token || !discord?.id) {
+      setCommunityState("idle");
+      setCommunityMessage(null);
       return;
     }
-    if (session.user.app_metadata.provider !== "discord") {
-      setDiscordState("unknown");
+    // A Google/Apple token must never be sent to Discord. The marker is set when
+    // the user starts Discord OAuth and survives the redirect.
+    if (lastOAuthProvider() !== "discord") {
+      setCommunityState("idle");
+      setCommunityMessage(null);
       return;
     }
-    let active = true;
-    setDiscordState("checking");
-    void checkDiscordMembership(session.provider_token).then((isMember) => {
-      if (!active) return;
-      setDiscordState(isMember === false ? "not_member" : isMember === true ? "member" : "unknown");
+    const requestUserId = currentUserId;
+    setCommunityState("joining");
+    setCommunityMessage(null);
+    void joinDiscord(token).then((result) => {
+      if (!user?.id || user.id !== requestUserId) return;
+      if (result.status === "not_configured") {
+        setCommunityState("not_configured");
+        return;
+      }
+      if (result.ok) {
+        setCommunityState("joined");
+        if (result.status === "joined") {
+          toast.success("El bot te ha añadido al Discord de Marea");
+        }
+        return;
+      }
+      setCommunityState("failed");
+      setCommunityMessage(result.message ?? "No se pudo completar la verificación.");
     });
-    return () => {
-      active = false;
-    };
-  }, [membershipAttempt, session]);
+  }, [currentUserId, discord?.id, membershipAttempt, providerToken, user?.id]);
 
   // Space toggles play/pause like the desktop app (outside text fields).
   useEffect(() => {
@@ -99,8 +123,13 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   if (!ready || !authReady) return <div className="min-h-dvh bg-background" />;
 
-  if (session && discordState === "not_member") {
-    return <CommunityGate onRecheck={() => setMembershipAttempt((value) => value + 1)} />;
+  if (session && communityState === "failed") {
+    return (
+      <CommunityGate
+        message={communityMessage}
+        onRecheck={() => setMembershipAttempt((value) => value + 1)}
+      />
+    );
   }
 
   if (!session || !mareaUser) {

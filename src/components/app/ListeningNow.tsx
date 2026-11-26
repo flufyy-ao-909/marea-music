@@ -3,7 +3,7 @@ import { Cover } from "./Cover";
 import { TrackMenu } from "./TrackMenu";
 import { player } from "@/lib/player/engine";
 import { currentTrack, usePlayer } from "@/lib/player/store";
-import { formatTime, type Track } from "@/lib/liner/model";
+import { formatTime, type Track } from "@/lib/music/model";
 import { cn } from "@/lib/utils";
 
 export function ListeningNow({

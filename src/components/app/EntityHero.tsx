@@ -3,7 +3,7 @@ import { Play, Shuffle } from "lucide-react";
 import { Cover } from "./Cover";
 import { player } from "@/lib/player/engine";
 import { getPlayerState, setPlayerState } from "@/lib/player/store";
-import type { Track } from "@/lib/liner/model";
+import type { Track } from "@/lib/music/model";
 import { cn } from "@/lib/utils";
 
 export function EntityHero({

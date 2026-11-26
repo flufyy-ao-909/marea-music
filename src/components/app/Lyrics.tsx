@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { useQuery } from "@tanstack/react-query";
 import { AudioLines, RefreshCw } from "lucide-react";
 import { lyricsLookup } from "@/lib/lyrics/lyrics.functions";
-import type { Track } from "@/lib/liner/model";
+import type { Track } from "@/lib/music/model";
 import { player } from "@/lib/player/engine";
 import { activeLine, isSynced, parseLyrics, type LyricLine } from "@/lib/player/lyrics";
 import { useLyricsStyle, type LyricsMode } from "@/lib/player/lyrics-style";
@@ -174,9 +174,9 @@ export function LyricsView({ track, immersive = false }: { track: Track; immersi
     "--ambient-b": palette.secondary,
     "--ambient-c": palette.accent,
     "--lyric-enter-blur": style.blur
-      ? style.mode === "effects"
+      ? style.mode === "effects" || style.mode === "neon"
         ? "12px"
-        : style.mode === "default"
+        : style.mode === "default" || style.mode === "aurora"
           ? "8px"
           : "0px"
       : "0px",

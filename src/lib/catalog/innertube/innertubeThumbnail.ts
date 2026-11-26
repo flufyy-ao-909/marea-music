@@ -1,4 +1,4 @@
-import type { Cover } from "@/lib/liner/contracts";
+import type { Cover } from "@/lib/music/contracts";
 import { asArray, asRecord } from "../json";
 
 export const artworkHost =

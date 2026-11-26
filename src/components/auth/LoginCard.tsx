@@ -12,7 +12,7 @@ import {
   Sparkles,
   UserRound,
 } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { getSupabase } from "@/lib/auth/client";
 import { authConfig, authSetupMessage, isAuthConfigured } from "@/lib/auth/config";
 import { signInWithSocial } from "@/lib/auth/actions";
 import { cn } from "@/lib/utils";
@@ -129,7 +129,7 @@ export function LoginCard() {
     setBusy("email");
     try {
       if (mode === "login") {
-        const { error: authError } = await supabase.auth.signInWithPassword({
+        const { error: authError } = await getSupabase().auth.signInWithPassword({
           email: normalizedEmail,
           password,
         });
@@ -138,7 +138,7 @@ export function LoginCard() {
       }
 
       const name = displayName.trim() || normalizedEmail.split("@")[0] || "oyente";
-      const { data, error: authError } = await supabase.auth.signUp({
+      const { data, error: authError } = await getSupabase().auth.signUp({
         email: normalizedEmail,
         password,
         options: {
@@ -182,7 +182,7 @@ export function LoginCard() {
     }
     setBusy("reset");
     try {
-      const { error: authError } = await supabase.auth.resetPasswordForEmail(normalizedEmail, {
+      const { error: authError } = await getSupabase().auth.resetPasswordForEmail(normalizedEmail, {
         redirectTo: `${window.location.origin}/settings`,
       });
       if (authError) throw authError;

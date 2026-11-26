@@ -37,16 +37,36 @@ export const lyricsLookup = createServerFn({ method: "POST" })
         },
         signal: AbortSignal.timeout(12_000),
       });
-      if (!response.ok) return { ok: false, status: response.status };
-      const body = (await response.json()) as {
-        syncedLyrics?: unknown;
-        plainLyrics?: unknown;
-      };
-      const synced = typeof body.syncedLyrics === "string" ? body.syncedLyrics : "";
-      const plain = typeof body.plainLyrics === "string" ? body.plainLyrics : "";
-      if (synced.trim()) return { ok: true, status: 200, format: "lrc", content: synced };
-      if (plain.trim()) return { ok: true, status: 200, format: "plain", content: plain };
-      return { ok: false, status: 404 };
+      if (response.ok) {
+        const body = (await response.json()) as {
+          syncedLyrics?: unknown;
+          plainLyrics?: unknown;
+        };
+        const synced = typeof body.syncedLyrics === "string" ? body.syncedLyrics : "";
+        const plain = typeof body.plainLyrics === "string" ? body.plainLyrics : "";
+        if (synced.trim()) return { ok: true, status: 200, format: "lrc", content: synced };
+        if (plain.trim()) return { ok: true, status: 200, format: "plain", content: plain };
+      }
+
+      // LRCLIB indexes a lot of releases but misses some regional or live
+      // versions. lyrics.ovh gives a plain-text second chance; the client marks it
+      // as unsynced, so it is still useful without a timing track.
+      const primaryArtist = data.artist.split(",")[0]?.trim() ?? "";
+      if (primaryArtist) {
+        const fallback = await fetch(
+          `https://api.lyrics.ovh/v1/${encodeURIComponent(primaryArtist)}/${encodeURIComponent(data.title)}`,
+          {
+            headers: { Accept: "application/json" },
+            signal: AbortSignal.timeout(10_000),
+          },
+        );
+        if (fallback.ok) {
+          const body = (await fallback.json()) as { lyrics?: unknown };
+          const plain = typeof body.lyrics === "string" ? body.lyrics.trim() : "";
+          if (plain) return { ok: true, status: 200, format: "plain", content: plain };
+        }
+      }
+      return { ok: false, status: response.status === 404 ? 404 : 502 };
     } catch {
       return { ok: false, status: 0 };
     }

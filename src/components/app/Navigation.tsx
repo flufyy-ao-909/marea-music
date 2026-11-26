@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { Heart, Home, Library, ListMusic, Search, Settings } from "lucide-react";
 import { Cover } from "./Cover";
 import { usePlaylists } from "@/lib/library/queries";
-import { mediaUrl } from "@/lib/liner/model";
+import { mediaUrl } from "@/lib/music/model";
 import type { MareaUser } from "@/lib/auth/user";
 import { cn } from "@/lib/utils";
 

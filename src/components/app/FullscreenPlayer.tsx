@@ -18,7 +18,7 @@ import {
 import { player } from "@/lib/player/engine";
 import { currentTrack, setPlayerState, usePlayer } from "@/lib/player/store";
 import { useLyricsStyle } from "@/lib/player/lyrics-style";
-import { largeCover, type Track } from "@/lib/liner/model";
+import { largeCover, type Track } from "@/lib/music/model";
 import { setUi } from "@/lib/ui-state";
 import { cn } from "@/lib/utils";
 
@@ -103,7 +103,6 @@ function QueueRow({
 }
 
 function sourceLabel(source: string | null) {
-  if (source === "liner") return "Audio de Marea";
   if (source === "stream") return "Audio de YouTube";
   if (source === "youtube") return "Video de YouTube";
   return "Cargando";

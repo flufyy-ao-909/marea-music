@@ -5,7 +5,7 @@ import { TrackList } from "@/components/app/TrackList";
 import { useBackdrop } from "@/components/app/Backdrop";
 import { EmptyState, Failed, Loading } from "@/components/app/Status";
 import { useLikedTracks } from "@/lib/library/queries";
-import { formatTotal, largeCover } from "@/lib/liner/model";
+import { formatTotal, largeCover } from "@/lib/music/model";
 import { pageHead } from "@/lib/head";
 
 export const Route = createFileRoute("/library/liked")({

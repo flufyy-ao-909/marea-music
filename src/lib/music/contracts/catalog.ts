@@ -3,13 +3,7 @@ import type { Track, ApiTrack } from "./track";
 
 export type SearchType = "all" | "track" | "artist" | "album" | "playlist";
 
-export const SEARCH_TYPES: readonly SearchType[] = [
-  "all",
-  "track",
-  "artist",
-  "album",
-  "playlist",
-];
+export const SEARCH_TYPES: readonly SearchType[] = ["all", "track", "artist", "album", "playlist"];
 
 export interface SearchArtistItem {
   type: "artist";

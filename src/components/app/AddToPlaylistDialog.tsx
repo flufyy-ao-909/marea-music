@@ -3,7 +3,7 @@ import { ListMusic, Loader2, Plus } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Cover } from "./Cover";
 import { useAddToPlaylist, useCreatePlaylist, usePlaylists } from "@/lib/library/queries";
-import { mediaUrl } from "@/lib/liner/model";
+import { mediaUrl } from "@/lib/music/model";
 import { setUi, useUi } from "@/lib/ui-state";
 
 export function AddToPlaylistDialog() {

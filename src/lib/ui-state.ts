@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import type { Track } from "@/lib/liner/model";
+import type { Track } from "@/lib/music/model";
 
 interface UiState {
   backdrop: string;

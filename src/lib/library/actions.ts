@@ -1,5 +1,5 @@
-import type { Track } from "@/lib/liner/model";
-import { coverOf } from "@/lib/liner/model";
+import type { Track } from "@/lib/music/model";
+import { coverOf } from "@/lib/music/model";
 import {
   getActiveLibraryUser,
   newId,

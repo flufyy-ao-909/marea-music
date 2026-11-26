@@ -1,4 +1,4 @@
-import type { Track, TrackArtist } from "@/lib/liner/contracts";
+import type { Track, TrackArtist } from "@/lib/music/contracts";
 import {
   asRecord,
   findFirst,

@@ -1,4 +1,4 @@
-import type { AlbumDetails, CatalogPlaylistDetails } from "@/lib/liner/contracts";
+import type { AlbumDetails, CatalogPlaylistDetails } from "@/lib/music/contracts";
 import { InnertubeError, postInnertube } from "./innertubeClient";
 import {
   mapInnertubeAlbumDetails,

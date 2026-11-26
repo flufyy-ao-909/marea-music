@@ -31,6 +31,20 @@ export function userFromSupabase(user: User | null): MareaUser | null {
   return { id: user.id, email, displayName, username, avatarUrl };
 }
 
+export function discordIdentity(user: User | null): { id: string; username: string } | null {
+  const identity = user?.identities?.find((item) => item.provider === "discord");
+  if (!identity) return null;
+  const data = identity.identity_data ?? {};
+  const id =
+    (typeof data["sub"] === "string" && data["sub"]) ||
+    (typeof identity.id === "string" ? identity.id : "");
+  const username =
+    (typeof data["username"] === "string" && data["username"]) ||
+    (typeof data["preferred_username"] === "string" && data["preferred_username"]) ||
+    "";
+  return id ? { id, username } : null;
+}
+
 export function userInitials(user: MareaUser | null): string {
   if (!user) return "M";
   const parts = user.displayName.trim().split(/\s+/).filter(Boolean);

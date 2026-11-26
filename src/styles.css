@@ -521,6 +521,97 @@
   color: var(--foreground);
 }
 
+/* Neón: high-contrast glow borrowed from club signage, without hiding the
+   lyric line behind an extra panel. */
+.lyrics-mode-neon .lyrics-line.is-active {
+  color: color-mix(in oklab, var(--ambient-a, #b8ff65) 55%, white);
+  text-shadow:
+    0 0 12px color-mix(in oklab, var(--ambient-a, #b8ff65) 55%, transparent),
+    0 0 34px color-mix(in oklab, var(--ambient-b, #7be7ff) 30%, transparent);
+}
+
+.lyrics-mode-neon .lyrics-word-sung {
+  color: #f3ffe2;
+  text-shadow: 0 0 10px color-mix(in oklab, var(--ambient-a, #b8ff65) 75%, transparent);
+}
+
+.lyrics-mode-neon .lyrics-line.is-active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -0.2em;
+  width: 100%;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--ambient-a, #b8ff65) 70%, transparent),
+    transparent 82%
+  );
+  box-shadow: 0 0 18px color-mix(in oklab, var(--ambient-a, #b8ff65) 45%, transparent);
+}
+
+/* Retro: a terminal-like, monospaced treatment with a warm phosphor glow. */
+.lyrics-mode-retro .lyrics-line {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.045em;
+  font-weight: 500;
+}
+
+.lyrics-mode-retro .lyrics-line.is-active {
+  color: #ffd58a;
+  text-shadow: 0 0 11px rgba(255, 180, 80, 0.34);
+}
+
+.lyrics-mode-retro .lyrics-word-sung {
+  color: #fff2cf;
+}
+
+.lyrics-mode-retro .lyrics-line.is-active::before {
+  content: ">";
+  display: inline-block;
+  width: 0.9em;
+  margin-left: -0.9em;
+  color: #ffb85c;
+}
+
+/* Aurora: soft colour fields behind the words, inspired by northern skies. */
+.lyrics-mode-aurora .lyrics-line.is-active {
+  color: color-mix(in oklab, var(--ambient-a, #b6c8ff) 45%, white);
+  text-shadow: 0 0 22px color-mix(in oklab, var(--ambient-c, #ffb6e6) 28%, transparent);
+}
+
+.lyrics-mode-aurora .lyrics-word-sung {
+  background-image: linear-gradient(
+    100deg,
+    color-mix(in oklab, var(--ambient-a, #b6c8ff) 72%, white),
+    color-mix(in oklab, var(--ambient-b, #a5ffd7) 70%, white),
+    color-mix(in oklab, var(--ambient-c, #ffb6e6) 66%, white)
+  );
+  background-size: 180% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: lyric-aurora-shift 10s ease-in-out infinite alternate;
+}
+
+@keyframes lyric-aurora-shift {
+  from {
+    background-position: 0% 50%;
+  }
+  to {
+    background-position: 100% 50%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lyrics-mode-aurora .lyrics-word-sung {
+    animation: none;
+    background-position: 35% 50%;
+  }
+}
+
 .lyrics-aurora {
   background:
     radial-gradient(

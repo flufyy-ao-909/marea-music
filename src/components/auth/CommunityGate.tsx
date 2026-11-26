@@ -2,7 +2,13 @@ import { ExternalLink, LogOut, MessageCircle, RefreshCw, ShieldCheck } from "luc
 import { signOut } from "@/lib/auth/actions";
 import { authConfig } from "@/lib/auth/config";
 
-export function CommunityGate({ onRecheck }: { onRecheck: () => void }) {
+export function CommunityGate({
+  message,
+  onRecheck,
+}: {
+  message?: string | null;
+  onRecheck: () => void;
+}) {
   return (
     <main className="relative flex min-h-dvh items-center justify-center overflow-x-hidden px-4 py-10">
       <div aria-hidden className="marea-backdrop absolute inset-0" />
@@ -15,9 +21,14 @@ export function CommunityGate({ onRecheck }: { onRecheck: () => void }) {
         </p>
         <h1 className="mt-2 text-[26px] font-bold tracking-[-0.03em]">Nos vemos en Discord</h1>
         <p className="mx-auto mt-2 max-w-[38ch] text-[13.5px] leading-relaxed text-muted-foreground">
-          Para entrar con Discord tienes que formar parte del servidor de Marea. Únete, vuelve aquí
-          y pulsa el botón para comprobarlo.
+          El bot de Marea verifica tu cuenta y te añade al servidor automáticamente. Si no ha
+          podido, revisa tu sesión o entra con el botón de abajo.
         </p>
+        {message && (
+          <p className="mx-auto mt-4 rounded-[12px] border border-amber-300/20 bg-amber-300/[0.07] px-4 py-3 text-[12.5px] leading-relaxed text-amber-100/85">
+            {message}
+          </p>
+        )}
         {authConfig.discordInviteUrl ? (
           <a
             href={authConfig.discordInviteUrl}
@@ -41,10 +52,10 @@ export function CommunityGate({ onRecheck }: { onRecheck: () => void }) {
           className="mt-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-[11px] border border-white/10 bg-white/[0.045] text-[12.5px] font-semibold text-muted-foreground transition-colors hover:bg-white/[0.08] hover:text-foreground"
         >
           <RefreshCw className="size-3.5" />
-          Ya me he unido
+          Reintentar verificación
         </button>
         <p className="mt-5 text-[11px] text-muted-foreground/45">
-          Solo comprobamos tu pertenencia al servidor; no publicamos nada.
+          El bot solo usa tu sesión de Discord para verificarte y añadirte; no publica nada.
         </p>
         <button
           type="button"

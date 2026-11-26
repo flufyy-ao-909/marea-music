@@ -5,7 +5,7 @@ import type {
   SearchType,
   Track,
   TrackDetails,
-} from "@/lib/liner/contracts";
+} from "@/lib/music/contracts";
 import { InnertubeError, postInnertube } from "./innertubeClient";
 import {
   getArtistDiscographyBrowses,

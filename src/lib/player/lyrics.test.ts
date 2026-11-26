@@ -4,7 +4,10 @@ import { activeLine, parseLrc, parseLyrics, parseTtml } from "./lyrics";
 describe("lyrics", () => {
   it("reads synced LRC lines in time order", () => {
     const lines = parseLrc("[ar:Someone]\n[00:12.50]Hola\n[01:02.00]Adiós");
-    expect(lines).toEqual([{ timeMs: 12500, text: "Hola" }, { timeMs: 62000, text: "Adiós" }]);
+    expect(lines).toEqual([
+      { timeMs: 12500, text: "Hola" },
+      { timeMs: 62000, text: "Adiós" },
+    ]);
   });
   it("reads enhanced LRC word timings", () => {
     const [line] = parseLrc("[00:12.00]<00:12.00>Hello <00:12.60>world");
@@ -36,11 +39,23 @@ describe("lyrics", () => {
   it("reads richsync words with offsets", () => {
     const lines = parseLyrics(
       "richsync",
-      JSON.stringify([{ ts: 1, te: 3, l: [{ c: "Hola", o: 0 }, { c: " ", o: 0.4 }, { c: "mundo", o: 0.4 }] }]),
+      JSON.stringify([
+        {
+          ts: 1,
+          te: 3,
+          l: [
+            { c: "Hola", o: 0 },
+            { c: " ", o: 0.4 },
+            { c: "mundo", o: 0.4 },
+          ],
+        },
+      ]),
     );
     expect(lines).toHaveLength(1);
     expect(lines[0]?.text).toBe("Hola mundo");
-    expect(lines[0]?.words?.map((word) => ({ timeMs: word.timeMs, text: word.text.trim() }))).toEqual([
+    expect(
+      lines[0]?.words?.map((word) => ({ timeMs: word.timeMs, text: word.text.trim() })),
+    ).toEqual([
       { timeMs: 1000, text: "Hola" },
       { timeMs: 1400, text: "mundo" },
     ]);

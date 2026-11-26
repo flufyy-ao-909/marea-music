@@ -5,7 +5,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { player } from "@/lib/player/engine";
 import { setUi } from "@/lib/ui-state";
-import type { Track } from "@/lib/liner/model";
+import type { Track } from "@/lib/music/model";
 import { cn } from "@/lib/utils";
 
 export function TrackMenu({ track, onRemove, className }: { track: Track; onRemove?: (() => void) | undefined; className?: string }) {

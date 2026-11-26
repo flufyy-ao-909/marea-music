@@ -32,11 +32,7 @@ function decodeXml(text: string): string {
 }
 
 function stripTags(html: string): string {
-  return decodeXml(
-    html
-      .replace(/<br\s*\/?>/gi, " ")
-      .replace(/<[^>]*>/g, ""),
-  )
+  return decodeXml(html.replace(/<br\s*\/?>/gi, " ").replace(/<[^>]*>/g, ""))
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -74,7 +70,10 @@ export function parseLrc(content: string): LyricLine[] {
         const startMs = Math.round((Number(tag[1]) * 60 + Number(tag[2])) * 1000);
         const from = (tag.index ?? 0) + tag[0].length;
         const to = wordTags[index + 1]?.index ?? withoutLineStamps.length;
-        const word = withoutLineStamps.slice(from, to).replace(/<[^>]*>/g, "").replace(/\s+/g, " ");
+        const word = withoutLineStamps
+          .slice(from, to)
+          .replace(/<[^>]*>/g, "")
+          .replace(/\s+/g, " ");
         if (word.trim()) {
           words.push({
             timeMs: startMs,
@@ -97,8 +96,8 @@ export function parseLrc(content: string): LyricLine[] {
   return out.sort((a, b) => (a.timeMs ?? 0) - (b.timeMs ?? 0));
 }
 
-// TTML from the Liner providers can carry word timings in spans. Keeping them lets
-// the active line fill word by word instead of jumping between whole lines.
+// TTML lyrics can carry word timings in spans. Keeping them lets the active
+// line fill word by word instead of jumping between whole lines.
 export function parseTtml(content: string): LyricLine[] {
   const out: LyricLine[] = [];
   for (const match of content.matchAll(/<p\b([^>]*)>([\s\S]*?)<\/p>/gi)) {
@@ -167,7 +166,11 @@ function parseRichsync(content: string): LyricLine[] | null {
   const trimmed = content.trim();
   if (!trimmed.startsWith("[")) return null;
   try {
-    const rows = JSON.parse(trimmed) as Array<{ ts?: number; te?: number; l?: Array<{ c: string; o?: number }> }>;
+    const rows = JSON.parse(trimmed) as Array<{
+      ts?: number;
+      te?: number;
+      l?: Array<{ c: string; o?: number }>;
+    }>;
     if (!Array.isArray(rows) || !rows.length || typeof rows[0]?.ts !== "number") return null;
     return rows.flatMap((row) => {
       if (typeof row.ts !== "number") return [];
@@ -189,21 +192,30 @@ function parseRichsync(content: string): LyricLine[] | null {
         const wordStart = rawOffset >= start ? rawOffset : start + rawOffset;
         const nextOffset = merged[index + 1]?.o;
         const nextStart =
-          nextOffset === undefined ? end : Math.round(nextOffset * 1000) >= start ? Math.round(nextOffset * 1000) : start + Math.round(nextOffset * 1000);
+          nextOffset === undefined
+            ? end
+            : Math.round(nextOffset * 1000) >= start
+              ? Math.round(nextOffset * 1000)
+              : start + Math.round(nextOffset * 1000);
         return {
           timeMs: wordStart,
           endMs: Math.max(wordStart, nextStart),
           text: part.c,
         };
       });
-      const text = merged.map((part) => part.c).join("").trim();
-      return [{
-        timeMs: start,
-        endMs: end,
-        text: text || "♪",
-        ...(words.length ? { words } : {}),
-        ...(isBackground(text) ? { background: true } : {}),
-      }];
+      const text = merged
+        .map((part) => part.c)
+        .join("")
+        .trim();
+      return [
+        {
+          timeMs: start,
+          endMs: end,
+          text: text || "♪",
+          ...(words.length ? { words } : {}),
+          ...(isBackground(text) ? { background: true } : {}),
+        },
+      ];
     });
   } catch {
     return null;

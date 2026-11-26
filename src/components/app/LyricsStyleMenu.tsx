@@ -1,4 +1,14 @@
-import { Check, Feather, RotateCcw, SlidersHorizontal, Sparkles, TextQuote } from "lucide-react";
+import {
+  Check,
+  Feather,
+  RotateCcw,
+  SlidersHorizontal,
+  Sparkles,
+  Sun,
+  Terminal,
+  TextQuote,
+  Zap,
+} from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -12,6 +22,9 @@ import { cn } from "@/lib/utils";
 
 const MODE_ICONS: Record<LyricsMode, typeof Sparkles> = {
   effects: Sparkles,
+  neon: Zap,
+  aurora: Sun,
+  retro: Terminal,
   default: TextQuote,
   minimal: Feather,
 };
@@ -61,11 +74,11 @@ export function LyricsStylePanel() {
       <div>
         <p className="text-[14px] font-semibold tracking-[-0.01em]">Estilo de la letra</p>
         <p className="mt-0.5 text-[12px] leading-relaxed text-muted-foreground">
-          Elige cuánta escena quieres alrededor de la letra.
+          Elige la escena: desde limpia hasta neón, aurora o retro.
         </p>
       </div>
 
-      <div className="grid grid-cols-3 gap-1.5">
+      <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
         {LYRICS_MODE_ORDER.map((mode) => {
           const Icon = MODE_ICONS[mode];
           const active = style.mode === mode;

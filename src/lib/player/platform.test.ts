@@ -7,11 +7,7 @@ const original = {
   maxTouchPoints: navigator.maxTouchPoints,
 };
 
-function setNavigator(patch: {
-  userAgent?: string;
-  platform?: string;
-  maxTouchPoints?: number;
-}) {
+function setNavigator(patch: { userAgent?: string; platform?: string; maxTouchPoints?: number }) {
   Object.defineProperty(navigator, "userAgent", {
     configurable: true,
     value: patch.userAgent ?? original.userAgent,

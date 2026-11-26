@@ -6,7 +6,7 @@ import { TrackList } from "@/components/app/TrackList";
 import { useBackdrop } from "@/components/app/Backdrop";
 import { Failed, Loading } from "@/components/app/Status";
 import { useArtist, useSaved, useToggleSaved } from "@/lib/library/queries";
-import { coverOf, largeCover, toClientTrack } from "@/lib/liner/model";
+import { coverOf, largeCover, toClientTrack } from "@/lib/music/model";
 import { pageHead } from "@/lib/head";
 import { cn } from "@/lib/utils";
 

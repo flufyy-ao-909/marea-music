@@ -1,9 +1,14 @@
 import { useRef, useSyncExternalStore } from "react";
-import { FLAT_EQ, normalizeEqCustomPresets, normalizeEqGains, type EqCustomPreset } from "./equalizer";
-import type { Track } from "@/lib/liner/model";
+import {
+  FLAT_EQ,
+  normalizeEqCustomPresets,
+  normalizeEqGains,
+  type EqCustomPreset,
+} from "./equalizer";
+import type { Track } from "@/lib/music/model";
 
 export type RepeatMode = "off" | "all" | "one";
-export type PlaybackSource = "liner" | "stream" | "youtube" | null;
+export type PlaybackSource = "stream" | "youtube" | null;
 
 export interface PlayerState {
   queue: Track[];
@@ -55,7 +60,7 @@ const initial: PlayerState = {
 
 let state = initial;
 const listeners = new Set<() => void>();
-const PREFS_KEY = "liner_web_player";
+const PREFS_KEY = "marea_web_player";
 
 export function getPlayerState(): PlayerState {
   return state;
@@ -65,10 +70,17 @@ export function setPlayerState(patch: Partial<PlayerState>): void {
   state = { ...state, ...patch };
   listeners.forEach((l) => l());
   if (
-    "volume" in patch || "muted" in patch || "eqEnabled" in patch || "eqMobile" in patch ||
-    "eqGains" in patch || "eqCustom" in patch || "shuffle" in patch || "repeat" in patch ||
+    "volume" in patch ||
+    "muted" in patch ||
+    "eqEnabled" in patch ||
+    "eqMobile" in patch ||
+    "eqGains" in patch ||
+    "eqCustom" in patch ||
+    "shuffle" in patch ||
+    "repeat" in patch ||
     "autoplay" in patch
-  ) savePrefs();
+  )
+    savePrefs();
 }
 
 export function subscribePlayer(cb: () => void): () => void {
@@ -90,7 +102,9 @@ function shallowEqual(a: unknown, b: unknown): boolean {
   const bKeys = Object.keys(b);
   if (aKeys.length !== bKeys.length) return false;
   return aKeys.every(
-    (key) => Object.prototype.hasOwnProperty.call(b, key) && Object.is((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key]),
+    (key) =>
+      Object.prototype.hasOwnProperty.call(b, key) &&
+      Object.is((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key]),
   );
 }
 
@@ -111,8 +125,22 @@ export function currentTrack(s: PlayerState = state): Track | null {
 
 function savePrefs() {
   try {
-    const { volume, muted, eqEnabled, eqMobile, eqGains, eqCustom, shuffle, repeat, autoplay } = state;
-    localStorage.setItem(PREFS_KEY, JSON.stringify({ volume, muted, eqEnabled, eqMobile, eqGains, eqCustom, shuffle, repeat, autoplay }));
+    const { volume, muted, eqEnabled, eqMobile, eqGains, eqCustom, shuffle, repeat, autoplay } =
+      state;
+    localStorage.setItem(
+      PREFS_KEY,
+      JSON.stringify({
+        volume,
+        muted,
+        eqEnabled,
+        eqMobile,
+        eqGains,
+        eqCustom,
+        shuffle,
+        repeat,
+        autoplay,
+      }),
+    );
   } catch {
     // Storage can be unavailable in private or embedded browsers.
   }
@@ -126,7 +154,8 @@ export function loadPlayerPrefs(): void {
     const p = JSON.parse(raw) as Record<string, unknown>;
     state = {
       ...state,
-      volume: typeof p["volume"] === "number" ? Math.min(1, Math.max(0, p["volume"])) : state.volume,
+      volume:
+        typeof p["volume"] === "number" ? Math.min(1, Math.max(0, p["volume"])) : state.volume,
       muted: p["muted"] === true,
       eqEnabled: p["eqEnabled"] !== false,
       eqMobile: p["eqMobile"] === true,

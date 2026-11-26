@@ -4,7 +4,7 @@ import { Disc3, Heart, Library as LibraryIcon, Loader2, Plus, Users } from "luci
 import { MediaCard, Section, Shelf } from "@/components/app/Shelf";
 import { useBackdrop } from "@/components/app/Backdrop";
 import { useCreatePlaylist, usePlaylists, useSaved } from "@/lib/library/queries";
-import { mediaUrl } from "@/lib/liner/model";
+import { mediaUrl } from "@/lib/music/model";
 import { pageHead } from "@/lib/head";
 import { cn } from "@/lib/utils";
 

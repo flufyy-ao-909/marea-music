@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Session, User } from "@supabase/supabase-js";
-import { supabase } from "@/integrations/supabase/client";
+import { getSupabase } from "./client";
 import { isAuthConfigured } from "./config";
 
 export interface AuthState {
@@ -8,6 +8,7 @@ export interface AuthState {
   configured: boolean;
   session: Session | null;
   user: User | null;
+  providerToken: string | null;
   error: string | null;
 }
 
@@ -16,6 +17,7 @@ const INITIAL: AuthState = {
   configured: false,
   session: null,
   user: null,
+  providerToken: null,
   error: null,
 };
 
@@ -26,6 +28,9 @@ export function useAuth(): AuthState {
     configured,
     ready: !configured,
   });
+  // Supabase only puts provider_token on the session emitted immediately after
+  // OAuth sign-in. Later session reads can omit it, so keep the token here.
+  const [providerToken, setProviderToken] = useState<string | null>(null);
 
   useEffect(() => {
     if (!configured) {
@@ -38,25 +43,32 @@ export function useAuth(): AuthState {
 
     const apply = (session: Session | null) => {
       if (!active) return;
+      if (session?.provider_token) setProviderToken(session.provider_token);
+      if (!session) setProviderToken(null);
       setState({
         ready: true,
         configured: true,
         session,
         user: session?.user ?? null,
+        providerToken: session?.provider_token ?? null,
         error: null,
       });
     };
 
     try {
+      const supabase = getSupabase();
       void supabase.auth
         .getSession()
         .then(({ data, error }) => {
           if (!active) return;
+          if (data.session?.provider_token) setProviderToken(data.session.provider_token);
+          if (!data.session) setProviderToken(null);
           setState({
             ready: true,
             configured: true,
             session: data.session,
             user: data.session?.user ?? null,
+            providerToken: data.session?.provider_token ?? null,
             error: error?.message ?? null,
           });
         })
@@ -67,6 +79,7 @@ export function useAuth(): AuthState {
             configured: true,
             session: null,
             user: null,
+            providerToken: null,
             error: error instanceof Error ? error.message : "No se pudo leer la sesión.",
           });
         });
@@ -81,6 +94,7 @@ export function useAuth(): AuthState {
         configured: true,
         session: null,
         user: null,
+        providerToken: null,
         error: error instanceof Error ? error.message : "No se pudo iniciar la autenticación.",
       });
     }
@@ -91,5 +105,5 @@ export function useAuth(): AuthState {
     };
   }, [configured]);
 
-  return state;
+  return { ...state, providerToken };
 }

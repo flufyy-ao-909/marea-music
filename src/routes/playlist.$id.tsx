@@ -5,7 +5,7 @@ import { TrackList } from "@/components/app/TrackList";
 import { useBackdrop } from "@/components/app/Backdrop";
 import { EmptyState, Failed, Loading } from "@/components/app/Status";
 import { useDeletePlaylist, usePlaylist, useRemoveFromPlaylist } from "@/lib/library/queries";
-import { formatTotal, largeCover, mediaUrl } from "@/lib/liner/model";
+import { formatTotal, largeCover, mediaUrl } from "@/lib/music/model";
 import { pageHead } from "@/lib/head";
 
 export const Route = createFileRoute("/playlist/$id")({

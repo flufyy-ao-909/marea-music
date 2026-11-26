@@ -1,7 +1,7 @@
 // Local listening telemetry for Marea. It feeds the per-account history and the
 // weekly mix without sending playback data to an external account.
 import { recordHistory } from "@/lib/library/actions";
-import type { Track } from "@/lib/liner/model";
+import type { Track } from "@/lib/music/model";
 
 const SESSION_TIMEOUT_MS = 30 * 60 * 1000;
 

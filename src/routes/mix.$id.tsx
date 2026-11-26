@@ -4,8 +4,8 @@ import { EntityHero } from "@/components/app/EntityHero";
 import { TrackList } from "@/components/app/TrackList";
 import { useBackdrop } from "@/components/app/Backdrop";
 import { EmptyState, Loading } from "@/components/app/Status";
-import { useMixes } from "@/lib/liner/weekly";
-import { formatTotal, largeCover } from "@/lib/liner/model";
+import { useMixes } from "@/lib/music/weekly";
+import { formatTotal, largeCover } from "@/lib/music/model";
 import { pageHead } from "@/lib/head";
 
 export const Route = createFileRoute("/mix/$id")({ head: pageHead("Mix"), component: Mix });

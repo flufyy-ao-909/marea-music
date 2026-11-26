@@ -14,7 +14,7 @@ import {
 import { player } from "@/lib/player/engine";
 import { usePlayer } from "@/lib/player/store";
 import { Scrubber } from "./Scrubber";
-import { formatTime } from "@/lib/liner/model";
+import { formatTime } from "@/lib/music/model";
 import { cn } from "@/lib/utils";
 
 export function PlayPauseButton({

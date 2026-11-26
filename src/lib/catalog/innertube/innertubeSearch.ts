@@ -1,4 +1,4 @@
-import type { SearchResult, SearchType } from "@/lib/liner/contracts";
+import type { SearchResult, SearchType } from "@/lib/music/contracts";
 import { postInnertube } from "./innertubeClient";
 import { mapSearchResponse } from "./innertubeSearchMapper";
 import { isJunkVideo, matchesQueryWell } from "./innertubeSearchRanking";

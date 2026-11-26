@@ -1,4 +1,4 @@
-// Data shapes copied from tryliner/desktop src/shared/contracts.
+// Shared catalog and player data shapes.
 export * from "./cover";
 export * from "./track";
 export * from "./catalog";

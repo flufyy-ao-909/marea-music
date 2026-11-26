@@ -1,4 +1,4 @@
-import type { SearchResult, TrackArtist } from "@/lib/liner/contracts";
+import type { SearchResult, TrackArtist } from "@/lib/music/contracts";
 import { asArray, asRecord, type JsonRecord } from "../json";
 import {
   getBrowseEndpoint,

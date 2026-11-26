@@ -1,5 +1,5 @@
-// Server-side port of tryliner/desktop src/shared/youtube/innertube/innertubeClient.ts.
-// Runs inside the catalog server function (browsers cannot call YouTube Music directly).
+// Server-side YouTube Music client used by the catalog server function
+// (browsers cannot call YouTube Music directly).
 // No YouTube account is used: anonymous WEB_REMIX requests only.
 
 export type InnertubeEndpoint = "search" | "browse" | "next";

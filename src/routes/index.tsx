@@ -7,15 +7,16 @@ import { HalftoneCover } from "@/components/app/HalftoneCover";
 import { TrackList } from "@/components/app/TrackList";
 import { useBackdrop } from "@/components/app/Backdrop";
 import {
-  usePopularAlbums,
-  usePopularTracks,
+  useDiscoveryAlbums,
+  useDiscoveryTracks,
   useRecentTracks,
   useSaved,
 } from "@/lib/library/queries";
-import { useMixes } from "@/lib/liner/weekly";
+import { useMixes } from "@/lib/music/weekly";
 import { player } from "@/lib/player/engine";
 import { getPlayerState, setPlayerState } from "@/lib/player/store";
 import { pageHead } from "@/lib/head";
+import { coverOf } from "@/lib/music/model";
 
 export const Route = createFileRoute("/")({ head: pageHead("Inicio"), component: Home });
 
@@ -33,8 +34,8 @@ function greeting() {
 function Home() {
   const { mixes } = useMixes();
   const recent = useRecentTracks();
-  const popular = usePopularTracks();
-  const albums = usePopularAlbums();
+  const popular = useDiscoveryTracks();
+  const albums = useDiscoveryAlbums();
   const artists = useSaved("artists");
   const quickTracks = popular.data?.length ? popular.data : (mixes[0]?.tracks ?? []);
   const heroCover = mixes[0]?.coverUrl ?? quickTracks[0]?.coverUrl;
@@ -154,11 +155,11 @@ function Home() {
       )}
 
       {!!popular.data?.length && (
-        <Section title="Popular esta semana" className="mt-10">
+        <Section title="Descubrimiento de hoy" className="mt-10">
           <div className="px-3 md:px-6">
             <TrackList
               tracks={popular.data.slice(0, 8)}
-              context="popular"
+              context="discovery"
               numbered
               showAlbum={false}
             />
@@ -167,15 +168,15 @@ function Home() {
       )}
 
       {!!albums.data?.length && (
-        <Section title="Álbumes populares" className="mt-10">
+        <Section title="Álbumes para descubrir" className="mt-10">
           <Shelf>
             {albums.data.map((album) => (
               <MediaCard
                 key={album.id}
                 link={{ to: "/album/$id", params: { id: album.id } }}
-                cover={album.coverUrl ?? undefined}
+                cover={coverOf(album.cover)}
                 title={album.title}
-                subtitle={album.artist}
+                subtitle={album.artists.map((artist) => artist.name).join(", ")}
               />
             ))}
           </Shelf>
