@@ -60,7 +60,15 @@ class PlayerEngine {
         // A second, permanently silent element keeps WebKit's audio session
         // active while the real element swaps streams (WebKit bug 261554). It
         // also makes hardware/lock-screen transport actions survive suspension.
-        const keepAlive = new Audio(this.silenceUrl);
+        // iOS Safari needs the playback audio session to stay active so that
+      // audio continues when the screen locks. Call enablePlaybackAudioSession
+      // early so the session is established before any async track load.
+      this.enablePlaybackAudioSession();
+      const keepAlive = new Audio(this.silenceUrl);
+        // iOS Safari needs the playback audio session to stay active so that
+        // audio continues when the screen locks. Call enablePlaybackAudioSession
+        // early so the session is established before any async track load.
+        this.enablePlaybackAudioSession();
         keepAlive.id = "marea-audio-keepalive";
         keepAlive.loop = true;
         keepAlive.preload = "auto";
