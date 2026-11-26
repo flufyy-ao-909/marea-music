@@ -1,7 +1,7 @@
 {
-  "name": "Liner Web",
-  "short_name": "Liner Web",
-  "description": "Tu música de Liner Web en el navegador, con letras sincronizadas.",
+  "name": "Marea",
+  "short_name": "Marea",
+  "description": "Tu música en el navegador, con letras sincronizadas.",
   "id": "/",
   "start_url": "/",
   "scope": "/",

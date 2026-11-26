@@ -7,7 +7,14 @@ import { TrackMenu } from "./TrackMenu";
 import { LyricsView } from "./Lyrics";
 import { LyricsStyleButton } from "./LyricsStyleMenu";
 import { AmbientStage } from "./Backdrop";
-import { PlayPauseButton, RepeatButton, ShuffleButton, SkipButton, Timeline, VolumeControl } from "./PlayerControls";
+import {
+  PlayPauseButton,
+  RepeatButton,
+  ShuffleButton,
+  SkipButton,
+  Timeline,
+  VolumeControl,
+} from "./PlayerControls";
 import { player } from "@/lib/player/engine";
 import { currentTrack, setPlayerState, usePlayer } from "@/lib/player/store";
 import { useLyricsStyle } from "@/lib/player/lyrics-style";
@@ -27,11 +34,15 @@ function Queue() {
       <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto pb-6">
         {now && (
           <>
-            <p className="px-2 pb-2 text-[12px] font-semibold uppercase tracking-wider text-muted-foreground">Sonando ahora</p>
+            <p className="px-2 pb-2 text-[12px] font-semibold uppercase tracking-wider text-muted-foreground">
+              Sonando ahora
+            </p>
             <QueueRow track={now} active onClick={() => player().toggle()} />
           </>
         )}
-        <p className="px-2 pb-2 pt-5 text-[12px] font-semibold uppercase tracking-wider text-muted-foreground">A continuación</p>
+        <p className="px-2 pb-2 pt-5 text-[12px] font-semibold uppercase tracking-wider text-muted-foreground">
+          A continuación
+        </p>
         {!upcoming.length && (
           <p className="px-2 text-[14px] leading-relaxed text-muted-foreground">
             La cola está vacía. Con reproducción automática seguirá con canciones parecidas.
@@ -71,7 +82,9 @@ function QueueRow({
       >
         <Cover src={track.coverUrl} className="size-11 rounded-[8px]" />
         <span className="min-w-0 flex-1">
-          <span className={cn("block truncate text-[14px] font-medium", active && "text-accent")}>{track.title}</span>
+          <span className={cn("block truncate text-[14px] font-medium", active && "text-accent")}>
+            {track.title}
+          </span>
           <span className="block truncate text-[13px] text-muted-foreground">{track.artists}</span>
         </span>
       </button>
@@ -90,8 +103,8 @@ function QueueRow({
 }
 
 function sourceLabel(source: string | null) {
-  if (source === "liner") return "Audio de Liner";
-  if (source === "stream") return "Audio directo";
+  if (source === "liner") return "Audio de Marea";
+  if (source === "stream") return "Audio de YouTube";
   if (source === "youtube") return "Video de YouTube";
   return "Cargando";
 }
@@ -129,7 +142,10 @@ function ControlsDock({
           <ShuffleButton className="size-10" />
           <div className="flex items-center gap-3.5">
             <SkipButton dir="prev" className="size-12" iconClass="size-6" />
-            <PlayPauseButton className="size-[64px] shadow-[0_12px_34px_-12px_rgba(0,0,0,0.9)] md:size-[70px]" iconClass="size-8" />
+            <PlayPauseButton
+              className="size-[64px] shadow-[0_12px_34px_-12px_rgba(0,0,0,0.9)] md:size-[70px]"
+              iconClass="size-8"
+            />
             <SkipButton dir="next" className="size-12" iconClass="size-6" />
           </div>
           <RepeatButton className="size-10" />
@@ -193,7 +209,10 @@ function LyricsNowPlaying({ track, error }: { track: Track; error: string | null
       <div className="mt-5 flex w-full items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="truncate text-[23px] font-bold tracking-[-0.02em]">{track.title}</h2>
-          <ArtistLinks track={track} className="mt-0.5 block truncate text-[14px] text-muted-foreground" />
+          <ArtistLinks
+            track={track}
+            className="mt-0.5 block truncate text-[14px] text-muted-foreground"
+          />
         </div>
         <LikeButton
           track={track}
@@ -248,7 +267,8 @@ export function FullscreenPlayer() {
 
   if (!open || !track) return null;
   const big = largeCover(track.coverUrl);
-  const toggle = (next: "queue" | "lyrics") => setPlayerState({ panel: panel === next ? null : next });
+  const toggle = (next: "queue" | "lyrics") =>
+    setPlayerState({ panel: panel === next ? null : next });
   const lyricsStage = panel === "lyrics";
 
   const onTouchStart = (event: React.TouchEvent) => {
@@ -288,10 +308,10 @@ export function FullscreenPlayer() {
         </button>
         <div className="pointer-events-none min-w-0 flex-1 text-center">
           <p className="truncate text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-            {lyricsStage ? "Liner Web" : sourceLabel(source)}
+            {lyricsStage ? "Marea" : sourceLabel(source)}
           </p>
           <p className="mt-1 truncate text-[11px] text-muted-foreground/55">
-            {lyricsStage ? track.title : "Liner Web"}
+            {lyricsStage ? track.title : "Marea"}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
@@ -306,7 +326,10 @@ export function FullscreenPlayer() {
               <ListMusic className="size-[18px]" />
             </button>
           )}
-          <TrackMenu track={track} className="size-10 border border-white/10 bg-black/20 backdrop-blur-xl" />
+          <TrackMenu
+            track={track}
+            className="size-10 border border-white/10 bg-black/20 backdrop-blur-xl"
+          />
         </div>
       </header>
 
@@ -332,7 +355,12 @@ export function FullscreenPlayer() {
               panel ? "md:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)]" : "md:place-items-center",
             )}
           >
-            <div className={cn("flex min-h-0 flex-col items-center justify-center", panel && "max-md:hidden")}>
+            <div
+              className={cn(
+                "flex min-h-0 flex-col items-center justify-center",
+                panel && "max-md:hidden",
+              )}
+            >
               <Cover
                 src={big}
                 priority
@@ -341,10 +369,19 @@ export function FullscreenPlayer() {
               />
               <div className="mt-5 flex w-full max-w-[390px] items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <h2 className="truncate text-[20px] font-bold tracking-[-0.02em] md:text-[23px]">{track.title}</h2>
-                  <ArtistLinks track={track} className="mt-0.5 block truncate text-[14px] text-muted-foreground md:text-[15px]" />
+                  <h2 className="truncate text-[20px] font-bold tracking-[-0.02em] md:text-[23px]">
+                    {track.title}
+                  </h2>
+                  <ArtistLinks
+                    track={track}
+                    className="mt-0.5 block truncate text-[14px] text-muted-foreground md:text-[15px]"
+                  />
                 </div>
-                <LikeButton track={track} className="size-10 shrink-0 border border-white/10 bg-black/20 backdrop-blur-xl" size="size-[18px]" />
+                <LikeButton
+                  track={track}
+                  className="size-10 shrink-0 border border-white/10 bg-black/20 backdrop-blur-xl"
+                  size="size-[18px]"
+                />
               </div>
             </div>
 

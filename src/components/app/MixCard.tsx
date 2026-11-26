@@ -3,11 +3,10 @@ import { Play } from "lucide-react";
 import { CoverMark } from "./CoverMark";
 import { HalftoneCover } from "./HalftoneCover";
 import { player } from "@/lib/player/engine";
-import type { DailyMix } from "@/lib/liner/queries";
+import type { DailyMix } from "@/lib/library/queries";
 
 export function MixCard({ mix, index }: { mix: DailyMix; index: number }) {
-  const subtitle =
-    mix.artists?.slice(0, 3).join(", ") || mix.description || "Hecho para ti";
+  const subtitle = mix.artists?.slice(0, 3).join(", ") || mix.description || "Hecho para ti";
 
   return (
     <div className="group w-[156px] shrink-0 snap-start sm:w-[176px] md:w-[204px]">

@@ -21,9 +21,12 @@ function Mix() {
       <EmptyState
         icon={<Sparkles className="size-5" />}
         title="Este mix no está disponible"
-        text="Escucha algo de música y vuelve más tarde; Liner lo preparará para ti."
+        text="Escucha algo de música y vuelve más tarde; Marea lo preparará para ti."
         action={
-          <Link to="/" className="inline-flex h-9 items-center rounded-[10px] bg-foreground px-4 text-[13px] font-semibold text-background">
+          <Link
+            to="/"
+            className="inline-flex h-9 items-center rounded-[10px] bg-foreground px-4 text-[13px] font-semibold text-background"
+          >
             Volver al inicio
           </Link>
         }
@@ -31,8 +34,18 @@ function Mix() {
     );
   return (
     <>
-      <EntityHero cover={mix.coverUrl} kicker="Mix" title={mix.title} subtitle={mix.artists?.join(", ") || mix.description || ""} meta={formatTotal(mix.tracks)} tracks={mix.tracks} context={`mix:${mix.id}`} />
-      <div className="px-3 pb-6 md:px-6"><TrackList tracks={mix.tracks} context={`mix:${mix.id}`} /></div>
+      <EntityHero
+        cover={mix.coverUrl}
+        kicker="Mix"
+        title={mix.title}
+        subtitle={mix.artists?.join(", ") || mix.description || ""}
+        meta={formatTotal(mix.tracks)}
+        tracks={mix.tracks}
+        context={`mix:${mix.id}`}
+      />
+      <div className="px-3 pb-6 md:px-6">
+        <TrackList tracks={mix.tracks} context={`mix:${mix.id}`} />
+      </div>
     </>
   );
 }

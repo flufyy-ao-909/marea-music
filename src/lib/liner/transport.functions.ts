@@ -1,12 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeader } from "@tanstack/react-start/server";
-import { linerTransportSchema } from "./transport-schema";
+import { catalogTransportSchema } from "./transport-schema";
 
-// Desktop-compatible bridge to the official Liner API. Liner, not Cloud Auth, validates
-// the user's credentials and bearer token. No shared Liner session, cookies, or
-// credentials are stored, and only allowlisted operations reach the fixed official host.
-export const linerTransport = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => linerTransportSchema.parse(input))
+// Signed bridge to the public chart host used during the catalog transition.
+// It holds no user session, accepts no account route and never relays cookies.
+export const catalogTransport = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => catalogTransportSchema.parse(input))
   .handler(async ({ data }) => {
     setResponseHeader("Cache-Control", "no-store");
     try {
@@ -22,7 +21,6 @@ export const linerTransport = createServerFn({ method: "POST" })
           "x-liner-timestamp": data.timestamp,
           "x-liner-nonce": data.nonce,
           ...(data.body !== null ? { "Content-Type": "application/json" } : {}),
-          ...(data.token ? { Authorization: `Bearer ${data.token}` } : {}),
         },
         ...(data.body !== null ? { body: data.body } : {}),
         redirect: "manual",
@@ -33,7 +31,8 @@ export const linerTransport = createServerFn({ method: "POST" })
       return {
         status: response.status,
         date: response.headers.get("date"),
-        blocked: !empty && (!isJson || (response.status === 403 && !response.headers.get("x-instance"))),
+        blocked:
+          !empty && (!isJson || (response.status === 403 && !response.headers.get("x-instance"))),
         // Never relay HTML challenges, redirects, cookies, or server headers.
         body: isJson ? await response.text() : "",
       };

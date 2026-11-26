@@ -1,1 +1,1 @@
-export const pageHead = (title: string) => () => ({ meta: [{ title: `${title} — Liner Web` }] });
+export const pageHead = (title: string) => () => ({ meta: [{ title: `${title} — Marea` }] });

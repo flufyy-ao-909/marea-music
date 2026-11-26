@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { AudioLines, RefreshCw } from "lucide-react";
-import { liner } from "@/lib/liner/endpoints";
+import { lyricsLookup } from "@/lib/lyrics/lyrics.functions";
 import type { Track } from "@/lib/liner/model";
 import { player } from "@/lib/player/engine";
 import { activeLine, isSynced, parseLyrics, type LyricLine } from "@/lib/player/lyrics";
@@ -38,11 +38,7 @@ function WordLine({
             className={cn(
               "lyrics-word",
               word.background && "text-[0.72em] text-muted-foreground/70",
-              active && !word.background
-                ? sung
-                  ? "lyrics-word-sung"
-                  : "lyrics-word-unsung"
-                : "",
+              active && !word.background ? (sung ? "lyrics-word-sung" : "lyrics-word-unsung") : "",
               mode === "minimal" && active && !sung && "text-foreground/35",
             )}
           >
@@ -54,7 +50,9 @@ function WordLine({
   );
 }
 
-function lyricsAttempts(track: Track): Array<{ title: string; artist: string; durationMs: number | undefined }> {
+function lyricsAttempts(
+  track: Track,
+): Array<{ title: string; artist: string; durationMs: number | undefined }> {
   const artists =
     track.artistList?.map((artist) => artist.name.trim()).filter(Boolean) ??
     track.artists
@@ -90,11 +88,15 @@ function lyricsAttempts(track: Track): Array<{ title: string; artist: string; du
 async function fetchLyrics(track: Track): Promise<LyricLine[]> {
   for (const attempt of lyricsAttempts(track)) {
     try {
-      const result = await liner.lyrics(attempt.title, attempt.artist, attempt.durationMs);
-      const candidate = result.candidate;
-      const content = candidate?.lyrics?.content;
-      if (!candidate || !content?.trim()) continue;
-      const parsed = parseLyrics(candidate.lyrics.format, content);
+      const result = await lyricsLookup({
+        data: {
+          title: attempt.title,
+          artist: attempt.artist,
+          ...(attempt.durationMs ? { durationMs: attempt.durationMs } : {}),
+        },
+      });
+      if (!result.ok || !result.content?.trim() || !result.format) continue;
+      const parsed = parseLyrics(result.format, result.content);
       if (parsed.some((line) => line.text.trim())) return parsed;
     } catch {
       // Try the next metadata combination: providers index different title forms.
@@ -222,7 +224,11 @@ export function LyricsView({ track, immersive = false }: { track: Track; immersi
               <div
                 key={index}
                 className="h-[1.05em] animate-pulse rounded-full bg-foreground/[0.07]"
-                style={{ width, fontFamily: "var(--font-lyrics)", fontSize: "calc(clamp(26px, 2.5vw, 34px) * var(--lyric-scale))" }}
+                style={{
+                  width,
+                  fontFamily: "var(--font-lyrics)",
+                  fontSize: "calc(clamp(26px, 2.5vw, 34px) * var(--lyric-scale))",
+                }}
               />
             ))}
           </div>
@@ -234,7 +240,8 @@ export function LyricsView({ track, immersive = false }: { track: Track; immersi
             <div>
               <p className="text-[16px] font-semibold">No encontramos esta letra</p>
               <p className="mt-1 max-w-[34ch] text-[13px] leading-relaxed text-muted-foreground">
-                Probamos varias versiones del título y del artista. Puedes reintentar por si el proveedor tarda en responder.
+                Probamos varias versiones del título y del artista. Puedes reintentar por si el
+                proveedor tarda en responder.
               </p>
             </div>
             <button
@@ -253,11 +260,9 @@ export function LyricsView({ track, immersive = false }: { track: Track; immersi
               onTouchMove={pauseFollow}
               aria-label="Letra de la canción"
               className={cn(
-                  "no-scrollbar lyrics-mask h-full overflow-y-auto overscroll-contain px-1",
-                  immersive
-                    ? "pb-[42%] pt-[30%] md:pb-[38%] md:pt-[26%]"
-                    : "pb-[38%] pt-[24%]",
-                )}
+                "no-scrollbar lyrics-mask h-full overflow-y-auto overscroll-contain px-1",
+                immersive ? "pb-[42%] pt-[30%] md:pb-[38%] md:pt-[26%]" : "pb-[38%] pt-[24%]",
+              )}
             >
               <div
                 className={cn(
@@ -267,7 +272,8 @@ export function LyricsView({ track, immersive = false }: { track: Track; immersi
               >
                 {lines.map((line, index) => {
                   const active = index === current;
-                  const background = line.background || line.words?.every((word) => word.background);
+                  const background =
+                    line.background || line.words?.every((word) => word.background);
                   return (
                     <div
                       key={index}
@@ -289,9 +295,7 @@ export function LyricsView({ track, immersive = false }: { track: Track; immersi
                         line.timeMs !== null &&
                           "cursor-pointer rounded-[6px] outline-none focus-visible:ring-2 focus-visible:ring-white/20",
                         background && "pl-3 font-medium",
-                        active
-                          ? "is-active text-foreground"
-                          : "hover:opacity-60",
+                        active ? "is-active text-foreground" : "hover:opacity-60",
                       )}
                       data-active={active ? "true" : "false"}
                       data-background={background ? "true" : "false"}
@@ -319,7 +323,7 @@ export function LyricsView({ track, immersive = false }: { track: Track; immersi
               <button
                 type="button"
                 onClick={resumeFollow}
-                className="liner-glass absolute bottom-3 left-1/2 z-10 -translate-x-1/2 rounded-full px-4 py-2 text-[12px] font-semibold text-foreground shadow-xl"
+                className="marea-glass absolute bottom-3 left-1/2 z-10 -translate-x-1/2 rounded-full px-4 py-2 text-[12px] font-semibold text-foreground shadow-xl"
               >
                 Volver a la letra
               </button>

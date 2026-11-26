@@ -5,7 +5,7 @@ import { useBackdrop } from "@/components/app/Backdrop";
 import { MediaCard, Section, Shelf } from "@/components/app/Shelf";
 import { TrackList } from "@/components/app/TrackList";
 import { Loading } from "@/components/app/Status";
-import { useSearch } from "@/lib/liner/queries";
+import { useSearch } from "@/lib/library/queries";
 import { coverOf, largeCover, toClientTrack } from "@/lib/liner/model";
 import { pageHead } from "@/lib/head";
 import { cn } from "@/lib/utils";
@@ -43,7 +43,15 @@ function Search() {
   const show = (type: Exclude<Filter, "all">) => filter === "all" || filter === type;
   const empty = debounced && !res.isLoading && !res.isError && !items.length;
   const visibleCount =
-    filter === "all" ? items.length : filter === "track" ? tracks.length : filter === "artist" ? artists.length : filter === "album" ? albums.length : lists.length;
+    filter === "all"
+      ? items.length
+      : filter === "track"
+        ? tracks.length
+        : filter === "artist"
+          ? artists.length
+          : filter === "album"
+            ? albums.length
+            : lists.length;
   const backdrop =
     tracks[0]?.coverUrl ||
     coverOf(albums[0]?.cover) ||
@@ -54,7 +62,9 @@ function Search() {
   return (
     <div className="pb-6">
       <div className="sticky top-0 z-10 border-b border-white/[0.04] bg-[#090a08]/85 px-5 pb-3 pt-5 backdrop-blur-xl md:px-8 md:pt-8">
-        <h1 className="font-display text-[32px] font-bold tracking-[-0.045em] md:text-[40px]">Buscar</h1>
+        <h1 className="font-display text-[32px] font-bold tracking-[-0.045em] md:text-[40px]">
+          Buscar
+        </h1>
         <label className="mt-3 flex h-11 max-w-2xl items-center gap-3 rounded-[9px] bg-white/[0.055] px-3.5 transition-colors focus-within:bg-white/[0.08]">
           <SearchIcon className="size-5 shrink-0 text-muted-foreground" />
           <input
@@ -143,7 +153,9 @@ function Search() {
             <SearchX className="size-5" />
           </span>
           <p className="mt-4 text-[16px] font-semibold">Sin resultados para “{debounced}”</p>
-          <p className="mt-1 text-[13px] text-muted-foreground">Prueba con otro título, artista o álbum.</p>
+          <p className="mt-1 text-[13px] text-muted-foreground">
+            Prueba con otro título, artista o álbum.
+          </p>
         </div>
       )}
 
@@ -203,7 +215,9 @@ function Search() {
       {debounced && !res.isLoading && !res.isError && items.length > 0 && visibleCount === 0 && (
         <div className="px-5 pt-10 text-center md:px-8">
           <p className="text-[15px] font-medium">Nada en este filtro</p>
-          <p className="mt-1 text-[13px] text-muted-foreground">Prueba con “Todo” o cambia el tipo de resultado.</p>
+          <p className="mt-1 text-[13px] text-muted-foreground">
+            Prueba con “Todo” o cambia el tipo de resultado.
+          </p>
         </div>
       )}
     </div>

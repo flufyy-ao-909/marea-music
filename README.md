@@ -1,6 +1,6 @@
-# Remix of Triliner Melody Mixer
+# Marea
 
-Quiero que, basándote en la repo de triliner.fun en GitHub, hagas una versión para navegador 100% funcional y con las mismas funciones.
+Marea es un reproductor de música para el navegador con cuentas propias, catálogo público, biblioteca personal y letras sincronizadas.
 
 This project was built with [Lovable](https://lovable.dev).
 
@@ -22,4 +22,3 @@ cd <repository-name>
 npm i
 npm run dev
 ```
- 

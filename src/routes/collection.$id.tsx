@@ -4,12 +4,15 @@ import { EntityHero, HeroIconButton } from "@/components/app/EntityHero";
 import { TrackList } from "@/components/app/TrackList";
 import { useBackdrop } from "@/components/app/Backdrop";
 import { Failed, Loading } from "@/components/app/Status";
-import { useCatalogPlaylist, useSaved, useToggleSaved } from "@/lib/liner/queries";
+import { useCatalogPlaylist, useSaved, useToggleSaved } from "@/lib/library/queries";
 import { coverOf, formatTotal, largeCover, toClientTrack } from "@/lib/liner/model";
 import { pageHead } from "@/lib/head";
 import { cn } from "@/lib/utils";
 
-export const Route = createFileRoute("/collection/$id")({ head: pageHead("Lista"), component: Collection });
+export const Route = createFileRoute("/collection/$id")({
+  head: pageHead("Lista"),
+  component: Collection,
+});
 
 function Collection() {
   const { id } = Route.useParams();
@@ -25,14 +28,39 @@ function Collection() {
   const isSaved = !!saved.data?.some((s) => s.id === p.id);
   return (
     <>
-      <EntityHero cover={cover} kicker="Lista" title={p.title} subtitle={p.author ?? ""} meta={formatTotal(tracks)} tracks={tracks} context={`collection:${p.id}`}
+      <EntityHero
+        cover={cover}
+        kicker="Lista"
+        title={p.title}
+        subtitle={p.author ?? ""}
+        meta={formatTotal(tracks)}
+        tracks={tracks}
+        context={`collection:${p.id}`}
         actions={
-          <HeroIconButton label={isSaved ? "Quitar de la biblioteca" : "Guardar en la biblioteca"} active={isSaved}
-            onClick={() => toggle.mutate({ id: p.id, saved: isSaved, snapshot: { id: p.id, title: p.title, author: p.author, cover: p.cover, trackCount: tracks.length } })}>
+          <HeroIconButton
+            label={isSaved ? "Quitar de la biblioteca" : "Guardar en la biblioteca"}
+            active={isSaved}
+            onClick={() =>
+              toggle.mutate({
+                id: p.id,
+                saved: isSaved,
+                snapshot: {
+                  id: p.id,
+                  title: p.title,
+                  author: p.author,
+                  cover: p.cover,
+                  trackCount: tracks.length,
+                },
+              })
+            }
+          >
             <Heart className={cn("size-4", isSaved && "fill-current")} />
           </HeroIconButton>
-        } />
-      <div className="px-3 pb-6 md:px-6"><TrackList tracks={tracks} context={`collection:${p.id}`} numbered /></div>
+        }
+      />
+      <div className="px-3 pb-6 md:px-6">
+        <TrackList tracks={tracks} context={`collection:${p.id}`} numbered />
+      </div>
     </>
   );
 }

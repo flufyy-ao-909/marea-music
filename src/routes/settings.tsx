@@ -1,52 +1,100 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState, type ReactNode } from "react";
-import { ExternalLink, LogOut, MicVocal, SlidersHorizontal, Smartphone, Sparkles } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import {
+  ExternalLink,
+  LockKeyhole,
+  LogOut,
+  MessageCircle,
+  MicVocal,
+  SlidersHorizontal,
+  Smartphone,
+  Sparkles,
+} from "lucide-react";
+import { toast } from "sonner";
 import { Cover } from "@/components/app/Cover";
 import { LyricsStyleButton } from "@/components/app/LyricsStyleMenu";
 import { Switch } from "@/components/ui/switch";
-import { logout } from "@/lib/liner/api";
-import { onSessionChange, readSession, type LinerUser } from "@/lib/liner/session";
+import { authConfig } from "@/lib/auth/config";
+import { signOut } from "@/lib/auth/actions";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/lib/auth/use-auth";
+import { userFromSupabase, userInitials } from "@/lib/auth/user";
 import { setPlayerState, usePlayer } from "@/lib/player/store";
 import { setUi } from "@/lib/ui-state";
 import { pageHead } from "@/lib/head";
 import { cn } from "@/lib/utils";
 
-export const Route = createFileRoute("/settings")({ head: pageHead("Ajustes"), component: Settings });
+export const Route = createFileRoute("/settings")({
+  head: pageHead("Ajustes"),
+  component: Settings,
+});
 
-const row = "flex w-full items-center justify-between gap-4 rounded-[15px] px-4 py-3.5 text-left transition-colors hover:bg-white/[0.045]";
+const row =
+  "flex w-full items-center justify-between gap-4 rounded-[15px] px-4 py-3.5 text-left transition-colors hover:bg-white/[0.045]";
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="mt-6 first:mt-0">
-      <p className="mb-2 px-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground/60">{title}</p>
-      <div className="liner-card overflow-hidden rounded-[18px] p-1">{children}</div>
+      <p className="mb-2 px-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground/60">
+        {title}
+      </p>
+      <div className="marea-card overflow-hidden rounded-[18px] p-1">{children}</div>
     </section>
   );
 }
 
 function Settings() {
-  const [user, setUser] = useState<LinerUser | null>(null);
+  const { user } = useAuth();
+  const account = userFromSupabase(user);
   const autoplay = usePlayer((s) => s.autoplay);
+  const [signingOut, setSigningOut] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
+  const [savingPassword, setSavingPassword] = useState(false);
 
-  useEffect(() => {
-    const sync = () => setUser(readSession()?.user ?? null);
-    sync();
-    return onSessionChange(sync);
-  }, []);
+  const name = account?.displayName || account?.username || account?.email || "Tu cuenta";
+  const initials = userInitials(account);
 
-  const name = user?.displayName || user?.username || user?.email || "Tu cuenta";
-  const initials = name.trim().slice(0, 1).toUpperCase();
+  const changePassword = async () => {
+    if (newPassword.length < 8) {
+      toast.error("La contraseña necesita al menos 8 caracteres.");
+      return;
+    }
+    setSavingPassword(true);
+    try {
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error) throw error;
+      setNewPassword("");
+      toast.success("Contraseña actualizada");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "No se pudo cambiar la contraseña.");
+    } finally {
+      setSavingPassword(false);
+    }
+  };
+
+  const leave = async () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await signOut();
+    } finally {
+      setSigningOut(false);
+    }
+  };
 
   return (
     <div className="mx-auto max-w-2xl px-4 pb-10 pt-6 md:px-8 md:pt-9">
       <h1 className="px-1 text-[28px] font-bold tracking-[-0.03em] md:text-[36px]">Ajustes</h1>
 
       <div className="relative mt-5 overflow-hidden rounded-[22px] border border-white/[0.08] bg-gradient-to-br from-accent/20 via-white/[0.04] to-transparent p-5">
-        <div aria-hidden className="pointer-events-none absolute -right-16 -top-20 size-52 rounded-full bg-accent/15 blur-3xl" />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -right-16 -top-20 size-52 rounded-full bg-accent/15 blur-3xl"
+        />
         <div className="relative flex items-center gap-4">
-          {user?.avatarUrl ? (
+          {account?.avatarUrl ? (
             <Cover
-              src={user.avatarUrl}
+              src={account.avatarUrl}
               round
               className="size-16 shadow-[0_16px_40px_-18px_rgba(0,0,0,0.9)]"
             />
@@ -58,11 +106,11 @@ function Settings() {
           <div className="min-w-0 flex-1">
             <p className="truncate text-[18px] font-bold tracking-[-0.02em]">{name}</p>
             <p className="mt-0.5 truncate text-[13px] text-muted-foreground">
-              {user?.username ? `@${user.username}` : user?.email ?? "Sesión de Liner"}
+              {account?.email || "Cuenta de Marea"}
             </p>
           </div>
           <span className="hidden rounded-full border border-white/10 bg-black/20 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-white/55 sm:block">
-            {initials || "L"}
+            Marea
           </span>
         </div>
       </div>
@@ -75,10 +123,16 @@ function Settings() {
             </span>
             <span>
               <span className="block text-[14px] font-medium">Reproducción automática</span>
-              <span className="block text-[12px] text-muted-foreground">Al acabar la cola, sigue con canciones parecidas.</span>
+              <span className="block text-[12px] text-muted-foreground">
+                Al acabar la cola, sigue con canciones parecidas.
+              </span>
             </span>
           </span>
-          <Switch checked={autoplay} onCheckedChange={(value) => setPlayerState({ autoplay: value })} aria-label="Reproducción automática" />
+          <Switch
+            checked={autoplay}
+            onCheckedChange={(value) => setPlayerState({ autoplay: value })}
+            aria-label="Reproducción automática"
+          />
         </div>
         <div className="mx-4 h-px bg-white/[0.05]" />
         <button type="button" onClick={() => setUi({ equalizerOpen: true })} className={row}>
@@ -88,7 +142,9 @@ function Settings() {
             </span>
             <span>
               <span className="block text-[14px] font-medium">Ecualizador</span>
-              <span className="block text-[12px] text-muted-foreground">10 bandas, presets y ajustes propios.</span>
+              <span className="block text-[12px] text-muted-foreground">
+                10 bandas, presets y ajustes propios.
+              </span>
             </span>
           </span>
           <ExternalLink className="size-4 shrink-0 text-muted-foreground" />
@@ -103,7 +159,9 @@ function Settings() {
             </span>
             <span>
               <span className="block text-[14px] font-medium">Estilo de la letra</span>
-              <span className="block text-[12px] text-muted-foreground">Efectos, default o minimal. Ajusta desenfoque, fondo, tamaño y desfase.</span>
+              <span className="block text-[12px] text-muted-foreground">
+                Efectos, default o minimal. Ajusta desenfoque, fondo, tamaño y desfase.
+              </span>
             </span>
           </span>
           <LyricsStyleButton compact />
@@ -118,51 +176,88 @@ function Settings() {
             </span>
             <span>
               <span className="block text-[14px] font-medium">Instálala en tu móvil</span>
-              <span className="block text-[12px] text-muted-foreground">Añádela a la pantalla de inicio desde el menú del navegador.</span>
+              <span className="block text-[12px] text-muted-foreground">
+                Añádela a la pantalla de inicio desde el menú del navegador.
+              </span>
             </span>
           </span>
         </div>
-        <div className="mx-4 h-px bg-white/[0.05]" />
-        <a
-          href="https://tryliner.fun"
-          target="_blank"
-          rel="noreferrer"
-          className={row}
-        >
-          <span className="min-w-0">
-            <span className="block text-[14px] font-medium">Liner para escritorio</span>
-            <span className="block text-[12px] text-muted-foreground">La app completa para Windows, macOS y Linux.</span>
-          </span>
-          <ExternalLink className="size-4 shrink-0 text-muted-foreground" />
-        </a>
+      </Group>
+
+      {authConfig.discordInviteUrl && (
+        <Group title="Comunidad">
+          <a href={authConfig.discordInviteUrl} target="_blank" rel="noreferrer" className={row}>
+            <span className="flex min-w-0 items-center gap-3">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-white/[0.06]">
+                <MessageCircle className="size-4 text-accent" />
+              </span>
+              <span>
+                <span className="block text-[14px] font-medium">Únete al Discord de Marea</span>
+                <span className="block text-[12px] text-muted-foreground">
+                  Entra en la comunidad, comparte lo que escuchas y sigue las novedades.
+                </span>
+              </span>
+            </span>
+            <ExternalLink className="size-4 shrink-0 text-muted-foreground" />
+          </a>
+        </Group>
+      )}
+
+      <Group title="Seguridad">
+        <div className="px-4 py-3.5">
+          <div className="flex items-start gap-3">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-white/[0.06]">
+              <LockKeyhole className="size-4 text-muted-foreground" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[14px] font-medium">Cambiar contraseña</span>
+              <span className="mt-0.5 block text-[12px] text-muted-foreground">
+                Se aplica también si has llegado desde un enlace de recuperación.
+              </span>
+            </span>
+          </div>
+          <div className="mt-3 flex gap-2">
+            <input
+              type="password"
+              autoComplete="new-password"
+              value={newPassword}
+              onChange={(event) => setNewPassword(event.target.value)}
+              placeholder="Nueva contraseña"
+              className="h-10 min-w-0 flex-1 rounded-[9px] border border-white/10 bg-white/[0.04] px-3 text-[14px] outline-none transition placeholder:text-muted-foreground/60 focus:border-white/25"
+            />
+            <button
+              type="button"
+              onClick={() => void changePassword()}
+              disabled={savingPassword || newPassword.length < 8}
+              className="inline-flex h-10 items-center justify-center rounded-[9px] bg-white/[0.09] px-3.5 text-[12px] font-semibold transition-colors hover:bg-white/[0.14] disabled:opacity-40"
+            >
+              {savingPassword ? "Guardando…" : "Guardar"}
+            </button>
+          </div>
+        </div>
       </Group>
 
       <Group title="Cuenta">
         <button
           type="button"
-          onClick={() => void logout()}
-          className={cn(row, "text-destructive hover:bg-destructive/[0.08]")}
+          onClick={() => void leave()}
+          disabled={signingOut}
+          className={cn(row, "text-destructive hover:bg-destructive/[0.08] disabled:opacity-50")}
         >
           <span className="flex items-center gap-3">
             <span className="flex size-9 items-center justify-center rounded-[10px] bg-destructive/10">
               <LogOut className="size-4" />
             </span>
-            <span className="text-[14px] font-medium">Cerrar sesión</span>
+            <span className="text-[14px] font-medium">
+              {signingOut ? "Cerrando sesión…" : "Cerrar sesión"}
+            </span>
           </span>
         </button>
       </Group>
 
       <div className="mt-8 px-1 text-[11px] leading-relaxed text-muted-foreground/50">
-        <p>Liner Web · beta</p>
-        <p className="mt-1">
-          <a href="https://tryliner.fun/legal/terms-of-service" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-muted-foreground">
-            Términos
-          </a>{" "}
-          ·{" "}
-          <a href="https://tryliner.fun/legal/privacy-policy" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-muted-foreground">
-            Privacidad
-          </a>
-        </p>
+        <p>Marea · beta</p>
+        <p className="mt-1">Tu cuenta, tu música y tus listas en un solo lugar.</p>
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-// Fallback for songs Liner has no stored audio for: the official YouTube embed player.
+// Fallback for songs without a direct stream: the official YouTube embed player.
 // The equalizer cannot process it (the audio stays inside YouTube's frame).
 
 interface YTPlayer {
@@ -69,12 +69,13 @@ export class YoutubeBackend {
     this.ready = loadApi().then(
       (YT) =>
         new Promise<YTPlayer>((resolve) => {
-          let host = document.getElementById("liner-yt-host");
+          let host = document.getElementById("marea-yt-host");
           if (!host) {
             host = document.createElement("div");
-            host.id = "liner-yt-host";
+            host.id = "marea-yt-host";
             host.setAttribute("aria-hidden", "true");
-            host.style.cssText = "position:fixed;left:-9999px;bottom:0;width:200px;height:200px;pointer-events:none;";
+            host.style.cssText =
+              "position:fixed;left:-9999px;bottom:0;width:200px;height:200px;pointer-events:none;";
             const inner = document.createElement("div");
             host.appendChild(inner);
             document.body.appendChild(host);
@@ -112,16 +113,28 @@ export class YoutubeBackend {
     p.playVideo();
   }
 
-  play() { this.player?.playVideo(); }
-  pause() { this.player?.pauseVideo(); }
-  stop() { this.player?.stopVideo(); }
-  seek(ms: number) { this.player?.seekTo(ms / 1000, true); }
+  play() {
+    this.player?.playVideo();
+  }
+  pause() {
+    this.player?.pauseVideo();
+  }
+  stop() {
+    this.player?.stopVideo();
+  }
+  seek(ms: number) {
+    this.player?.seekTo(ms / 1000, true);
+  }
   setVolume(v: number, muted: boolean) {
     if (!this.player) return;
     this.player.setVolume(Math.round(v * 100));
     if (muted) this.player.mute();
     else this.player.unMute();
   }
-  positionMs(): number { return (this.player?.getCurrentTime() ?? 0) * 1000; }
-  durationMs(): number { return (this.player?.getDuration() ?? 0) * 1000; }
+  positionMs(): number {
+    return (this.player?.getCurrentTime() ?? 0) * 1000;
+  }
+  durationMs(): number {
+    return (this.player?.getDuration() ?? 0) * 1000;
+  }
 }

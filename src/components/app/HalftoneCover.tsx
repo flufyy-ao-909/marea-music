@@ -9,7 +9,7 @@ function clampChannel(value: number) {
 }
 
 /**
- * Turns artwork into the dot-matrix print used across Liner's desktop mixes.
+ * Turns artwork into the dot-matrix print used across Marea's mixes.
  * The image is sampled on a small grid and redrawn as coloured dots, so bright
  * areas get heavier ink and dark areas fade into the paper.
  */
@@ -55,13 +55,7 @@ export function HalftoneCover({
         const scale = Math.max(CELLS / image.width, CELLS / image.height);
         const width = image.width * scale;
         const height = image.height * scale;
-        sampleCtx.drawImage(
-          image,
-          (CELLS - width) / 2,
-          (CELLS - height) / 2,
-          width,
-          height,
-        );
+        sampleCtx.drawImage(image, (CELLS - width) / 2, (CELLS - height) / 2, width, height);
         const pixels = sampleCtx.getImageData(0, 0, CELLS, CELLS).data;
 
         canvas.width = OUTPUT;
@@ -128,10 +122,7 @@ export function HalftoneCover({
 
   if (failed || !src) {
     return (
-      <div
-        aria-hidden
-        className={cn("relative overflow-hidden bg-[#10120d]", className)}
-      >
+      <div aria-hidden className={cn("relative overflow-hidden bg-[#10120d]", className)}>
         {src && (
           <img
             src={src}

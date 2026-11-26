@@ -1,7 +1,5 @@
-// Browser player: Liner's stored audio, then direct YouTube audio, through Web Audio
-// (10-band equalizer, same bands and presets as the desktop app). The YouTube embed
-// stays as the last-resort fallback when neither source can be resolved.
-import { liner } from "@/lib/liner/endpoints";
+// Browser player: direct catalog audio through Web Audio (10-band equalizer),
+// with the YouTube embed as the last-resort fallback.
 import { catalog } from "@/lib/catalog/catalog";
 import { audioProxyUrl } from "@/lib/liner/audio-proxy";
 import { toClientTrack, largeCover, type Track } from "@/lib/liner/model";
@@ -50,7 +48,7 @@ class PlayerEngine {
     // iOS keeps an audio session alive in the background only while the media
     // element belongs to the document. A detached `new Audio()` is paused when
     // the screen locks, so mount it invisibly instead of leaving it floating.
-    this.audio.id = "liner-audio";
+    this.audio.id = "marea-audio";
     this.audio.tabIndex = -1;
     this.audio.setAttribute("aria-hidden", "true");
     this.audio.style.cssText =
@@ -63,7 +61,7 @@ class PlayerEngine {
         // active while the real element swaps streams (WebKit bug 261554). It
         // also makes hardware/lock-screen transport actions survive suspension.
         const keepAlive = new Audio(this.silenceUrl);
-        keepAlive.id = "liner-audio-keepalive";
+        keepAlive.id = "marea-audio-keepalive";
         keepAlive.loop = true;
         keepAlive.preload = "auto";
         keepAlive.setAttribute("playsinline", "true");
@@ -78,7 +76,9 @@ class PlayerEngine {
     }
     const a = this.audio;
     a.addEventListener("playing", () => this.onPlaying());
-    a.addEventListener("pause", () => { if (this.isNative()) this.onPaused(); });
+    a.addEventListener("pause", () => {
+      if (this.isNative()) this.onPaused();
+    });
     a.addEventListener("waiting", () => setPlayerState({ buffering: true }));
     a.addEventListener("timeupdate", () => {
       if (!this.isNative() || this.loading) return;
@@ -123,22 +123,23 @@ class PlayerEngine {
       if (this.ctx?.state === "suspended") void this.ctx.resume();
       this.syncMediaSessionPosition();
     });
-    a.addEventListener("ended", () => { if (this.isNative()) this.onEnded(); });
+    a.addEventListener("ended", () => {
+      if (this.isNative()) this.onEnded();
+    });
     a.addEventListener("error", () => {
       if (!this.isNative() || !a.getAttribute("src")) return;
       if (this.nativeToken !== this.token) return;
       const track = currentTrack();
       if (!track) return;
-      // Mobile Liner audio is loaded straight from R2 so the stream is not tied
+      // Mobile audio is loaded straight from the signed stream so it is not tied
       // to the page or the worker while iOS is suspended. If that direct URL is
       // rejected, retry the same object through the same-origin relay.
       if (this.nativeUrl && !this.nativeProxied) {
-        void this.startNative(this.nativeUrl, "liner", this.token, true);
+        void this.startNative(this.nativeUrl, "stream", this.token, true);
         return;
       }
-      // Liner's signed URL can expire or be missing for a track: try direct
-      // audio before falling back to the YouTube iframe. If direct audio was
-      // already the source, the iframe is the last stop.
+      // A signed URL can expire or be missing for a track: try direct audio
+      // before falling back to the YouTube iframe.
       if (this.src() === "stream" && this.fallbackVideoId) {
         void this.playIframe(this.fallbackVideoId, this.token);
       } else {
@@ -151,15 +152,23 @@ class PlayerEngine {
       onEnded: () => this.onEnded(),
       onBuffering: () => setPlayerState({ buffering: true }),
       onError: () => {
-        setPlayerState({ buffering: false, isPlaying: false, error: "Esta canción no se puede reproducir." });
-        setTimeout(() => { if (getPlayerState().error) this.next(true); }, 1500);
+        setPlayerState({
+          buffering: false,
+          isPlaying: false,
+          error: "Esta canción no se puede reproducir.",
+        });
+        setTimeout(() => {
+          if (getPlayerState().error) this.next(true);
+        }, 1500);
       },
     });
     this.applyVolume();
     this.setupMediaSession();
   }
 
-  private src() { return getPlayerState().source; }
+  private src() {
+    return getPlayerState().source;
+  }
 
   private isNative() {
     const source = this.src();
@@ -171,7 +180,7 @@ class PlayerEngine {
     if (typeof window === "undefined") return false;
     return Boolean(
       window.AudioContext ??
-        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext,
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext,
     );
   }
 
@@ -216,7 +225,9 @@ class PlayerEngine {
   private ensureGraph() {
     if (this.ctx || !this.canEqualize() || !this.usesProcessedAudio()) return;
     try {
-      const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const Ctx =
+        window.AudioContext ??
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       const ctx = new Ctx();
       const source = ctx.createMediaElementSource(this.audio);
       const preamp = ctx.createGain();
@@ -273,9 +284,7 @@ class PlayerEngine {
   // screen instead of treating the page as a short-lived sound effect.
   private enablePlaybackAudioSession() {
     try {
-      const session = (
-        navigator as unknown as { audioSession?: { type?: string } }
-      ).audioSession;
+      const session = (navigator as unknown as { audioSession?: { type?: string } }).audioSession;
       if (session && session.type !== "playback") session.type = "playback";
     } catch {
       // The API is optional and unrestricted on older Safari versions.
@@ -375,25 +384,20 @@ class PlayerEngine {
       return;
     }
     this.tracker.start(track, getPlayerState().context);
-    setPlayerState({ positionMs: 0, durationMs: track.durationMs, buffering: true, error: null, source: null, isPlaying: false });
+    setPlayerState({
+      positionMs: 0,
+      durationMs: track.durationMs,
+      buffering: true,
+      error: null,
+      source: null,
+      isPlaying: false,
+    });
     this.fallbackVideoId = null;
     this.updateMetadata(track);
-    let stream: { url: string } | null = null;
-    try {
-      stream = await liner.playback(track.id);
-    } catch {
-      stream = null;
-    }
-    if (token !== this.token) return;
-    if (stream?.url) {
-      await this.startNative(stream.url, "liner", token);
-      return;
-    }
     await this.playFallback(track, token);
   }
 
-  // Liner R2 first, then direct YouTube audio through the same-origin relay,
-  // and only then the YouTube iframe.
+  // Direct catalog audio through the same-origin relay, then the YouTube iframe.
   private async startNative(
     url: string,
     source: "liner" | "stream",
@@ -407,9 +411,9 @@ class PlayerEngine {
     this.loading = false;
     this.nativeUrl = url;
     this.nativeToken = token;
-    // Liner's R2 object can be played directly by the media element on phones.
-    // YouTube's signed URLs need the relay headers, and any processed/equalized
-    // path needs the same-origin relay for CORS, so those stay proxied.
+    // Direct audio can be played by the media element on phones. YouTube's
+    // signed URLs need relay headers, and any processed/equalized path needs
+    // the same-origin relay for CORS, so those stay proxied.
     this.nativeProxied =
       forceProxy ||
       !this.mobilePlayback ||
@@ -448,7 +452,9 @@ class PlayerEngine {
 
   private async resolveVideoId(track: Track): Promise<string | null> {
     if (isYoutubeId(track.id)) return track.id;
-    const found = await catalog.search(`${track.title} ${track.artists}`, "track").catch(() => null);
+    const found = await catalog
+      .search(`${track.title} ${track.artists}`, "track")
+      .catch(() => null);
     return found?.items.find((i) => i.type === "track")?.id ?? null;
   }
 
@@ -501,7 +507,8 @@ class PlayerEngine {
     try {
       await this.yt.load(videoId, volume, muted);
     } catch {
-      if (token === this.token) setPlayerState({ buffering: false, error: "No se pudo cargar la canción." });
+      if (token === this.token)
+        setPlayerState({ buffering: false, error: "No se pudo cargar la canción." });
       return;
     }
     if (this.ytTimer) clearInterval(this.ytTimer);
@@ -565,14 +572,19 @@ class PlayerEngine {
     this.unlock();
     const s = getPlayerState();
     if (s.source === "youtube") this.yt.play();
-    else if (s.source === "liner" || s.source === "stream") void this.audio.play().catch(() => undefined);
+    else if (s.source === "liner" || s.source === "stream")
+      void this.audio.play().catch(() => undefined);
     else if (currentTrack(s)) void this.load();
   }
 
   next(auto = false) {
     const s = getPlayerState();
     if (!auto) this.unlock();
-    const n = nextIndex(s.queue.length, s.index, s.repeat === "one" && !auto ? "all" : s.repeat === "one" ? "off" : s.repeat);
+    const n = nextIndex(
+      s.queue.length,
+      s.index,
+      s.repeat === "one" && !auto ? "all" : s.repeat === "one" ? "off" : s.repeat,
+    );
     if (n !== null) {
       setPlayerState({ index: n });
       void this.load();
@@ -621,7 +633,11 @@ class PlayerEngine {
     const s = getPlayerState();
     const track = currentTrack(s);
     if (!s.shuffle) {
-      setPlayerState({ shuffle: true, queue: shuffleAround(s.queue, s.index), index: track ? 0 : -1 });
+      setPlayerState({
+        shuffle: true,
+        queue: shuffleAround(s.queue, s.index),
+        index: track ? 0 : -1,
+      });
     } else {
       const idx = track ? s.original.findIndex((t) => t.id === track.id) : -1;
       const base = idx >= 0 ? s.original : s.queue;
@@ -710,7 +726,15 @@ class PlayerEngine {
         // Media Session is optional in embedded browsers.
       }
     }
-    setPlayerState({ queue: [], original: [], index: -1, isPlaying: false, source: null, positionMs: 0, fullscreen: false });
+    setPlayerState({
+      queue: [],
+      original: [],
+      index: -1,
+      isPlaying: false,
+      source: null,
+      positionMs: 0,
+      fullscreen: false,
+    });
   }
 
   // ---- system media controls (lock screen, headphones, keyboard) ---------
@@ -736,7 +760,9 @@ class PlayerEngine {
     set("nexttrack", () => this.next());
     set("seekbackward", (d) => seekBy(-(d.seekOffset ?? 10)));
     set("seekforward", (d) => seekBy(d.seekOffset ?? 10));
-    set("seekto", (d) => { if (d.seekTime !== undefined) this.seek(d.seekTime * 1000); });
+    set("seekto", (d) => {
+      if (d.seekTime !== undefined) this.seek(d.seekTime * 1000);
+    });
   }
 
   private syncMediaSessionState(state: "playing" | "paused" | "none") {
@@ -779,7 +805,7 @@ class PlayerEngine {
       navigator.mediaSession.metadata = new MediaMetadata({
         title: track.title,
         artist: track.artists,
-        album: track.album?.title ?? "Liner Web",
+        album: track.album?.title ?? "Marea",
         artwork,
       });
     } catch {

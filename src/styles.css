@@ -84,9 +84,14 @@
 
 :root {
   --radius: 0.625rem;
-  --font-sans: "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI Variable", system-ui, sans-serif;
-  --font-display: "Inter Tight Variable", "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-  --font-lyrics: "Montserrat Variable", "Montserrat", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-sans:
+    "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI Variable", system-ui,
+    sans-serif;
+  --font-display:
+    "Inter Tight Variable", "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, system-ui,
+    sans-serif;
+  --font-lyrics:
+    "Montserrat Variable", "Montserrat", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --background: oklch(0.105 0.004 120);
   --foreground: oklch(0.98 0 0);
   --card: oklch(0.16 0.004 120 / 70%);
@@ -203,7 +208,7 @@
   padding-bottom: max(env(safe-area-inset-bottom), 0px);
 }
 
-@utility liner-card {
+@utility marea-card {
   background: linear-gradient(180deg, oklch(1 0 0 / 5%), oklch(1 0 0 / 2%));
   border: 1px solid oklch(1 0 0 / 7%);
   box-shadow: 0 24px 70px -40px rgba(0, 0, 0, 0.9);
@@ -237,61 +242,93 @@
   }
 }
 
-@utility liner-backdrop {
+@utility marea-backdrop {
   background:
     radial-gradient(60% 50% at 15% 10%, var(--glow-a), transparent 70%),
     radial-gradient(50% 45% at 90% 20%, var(--glow-b), transparent 70%),
-    radial-gradient(60% 50% at 50% 100%, var(--glow-c), transparent 70%),
-    var(--background);
+    radial-gradient(60% 50% at 50% 100%, var(--glow-c), transparent 70%), var(--background);
 }
 
-@utility liner-glass {
+@utility marea-glass {
   background-color: var(--glass);
   backdrop-filter: blur(40px) saturate(1.4);
   -webkit-backdrop-filter: blur(40px) saturate(1.4);
   border: 1px solid var(--border);
 }
 
-@keyframes liner-drift {
-  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(2%, -2%, 0) scale(1.05); }
+@keyframes marea-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(2%, -2%, 0) scale(1.05);
+  }
 }
 
 @utility animate-drift {
-  animation: liner-drift 18s ease-in-out infinite;
+  animation: marea-drift 18s ease-in-out infinite;
 }
 
-@keyframes liner-float-a {
-  0%, 100% { transform: translate3d(-4%, 2%, 0) scale(1); opacity: 0.55; }
-  50% { transform: translate3d(7%, -6%, 0) scale(1.18); opacity: 0.8; }
+@keyframes marea-float-a {
+  0%,
+  100% {
+    transform: translate3d(-4%, 2%, 0) scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translate3d(7%, -6%, 0) scale(1.18);
+    opacity: 0.8;
+  }
 }
 
-@keyframes liner-float-b {
-  0%, 100% { transform: translate3d(5%, -3%, 0) scale(1.08); opacity: 0.4; }
-  50% { transform: translate3d(-7%, 6%, 0) scale(0.94); opacity: 0.7; }
+@keyframes marea-float-b {
+  0%,
+  100% {
+    transform: translate3d(5%, -3%, 0) scale(1.08);
+    opacity: 0.4;
+  }
+  50% {
+    transform: translate3d(-7%, 6%, 0) scale(0.94);
+    opacity: 0.7;
+  }
 }
 
-@keyframes liner-sheen {
-  0% { transform: translateX(-20%) rotate(12deg); opacity: 0.1; }
-  50% { opacity: 0.28; }
-  100% { transform: translateX(20%) rotate(12deg); opacity: 0.1; }
+@keyframes marea-sheen {
+  0% {
+    transform: translateX(-20%) rotate(12deg);
+    opacity: 0.1;
+  }
+  50% {
+    opacity: 0.28;
+  }
+  100% {
+    transform: translateX(20%) rotate(12deg);
+    opacity: 0.1;
+  }
 }
 
 @utility animate-float-a {
-  animation: liner-float-a 24s ease-in-out infinite;
+  animation: marea-float-a 24s ease-in-out infinite;
 }
 
 @utility animate-float-b {
-  animation: liner-float-b 31s ease-in-out infinite;
+  animation: marea-float-b 31s ease-in-out infinite;
 }
 
 @utility animate-sheen {
-  animation: liner-sheen 18s ease-in-out infinite;
+  animation: marea-sheen 18s ease-in-out infinite;
 }
 
 @utility lyrics-mask {
   mask-image: linear-gradient(to bottom, transparent 0%, black 14%, black 82%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 14%, black 82%, transparent 100%);
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    black 14%,
+    black 82%,
+    transparent 100%
+  );
 }
 
 .lyrics-stage {
@@ -446,15 +483,25 @@
 }
 
 @keyframes lyric-dust-drift {
-  0% { background-position: 0 0, 0 0; }
-  100% { background-position: 140px 220px, -80px 160px; }
+  0% {
+    background-position:
+      0 0,
+      0 0;
+  }
+  100% {
+    background-position:
+      140px 220px,
+      -80px 160px;
+  }
 }
 
 .lyrics-dust {
   background-image:
     radial-gradient(circle, oklch(1 0 0 / 38%) 0 1px, transparent 1.6px),
     radial-gradient(circle, oklch(1 0 0 / 20%) 0 1px, transparent 1.4px);
-  background-size: 140px 220px, 190px 170px;
+  background-size:
+    140px 220px,
+    190px 170px;
   mask-image: radial-gradient(70% 60% at 50% 50%, black, transparent 78%);
   -webkit-mask-image: radial-gradient(70% 60% at 50% 50%, black, transparent 78%);
   opacity: 0.22;
@@ -476,8 +523,16 @@
 
 .lyrics-aurora {
   background:
-    radial-gradient(42% 46% at 22% 36%, color-mix(in oklab, var(--ambient-a, var(--accent)) 42%, transparent), transparent 72%),
-    radial-gradient(38% 42% at 76% 64%, color-mix(in oklab, var(--ambient-b, var(--accent)) 38%, transparent), transparent 74%);
+    radial-gradient(
+      42% 46% at 22% 36%,
+      color-mix(in oklab, var(--ambient-a, var(--accent)) 42%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      38% 42% at 76% 64%,
+      color-mix(in oklab, var(--ambient-b, var(--accent)) 38%, transparent),
+      transparent 74%
+    );
   filter: blur(10px);
 }
 
@@ -513,8 +568,18 @@
   inset: 0;
   pointer-events: none;
   background:
-    radial-gradient(90% 80% at 48% 28%, oklch(0.08 0.004 286 / 8%), oklch(0.08 0.004 286 / 32%) 72%, oklch(0.06 0.004 286 / 56%) 100%),
-    linear-gradient(to bottom, oklch(0.06 0.004 286 / 18%), transparent 30%, oklch(0.06 0.004 286 / 34%) 100%);
+    radial-gradient(
+      90% 80% at 48% 28%,
+      oklch(0.08 0.004 286 / 8%),
+      oklch(0.08 0.004 286 / 32%) 72%,
+      oklch(0.06 0.004 286 / 56%) 100%
+    ),
+    linear-gradient(
+      to bottom,
+      oklch(0.06 0.004 286 / 18%),
+      transparent 30%,
+      oklch(0.06 0.004 286 / 34%) 100%
+    );
 }
 
 .ambient-cover-echo {
@@ -550,8 +615,19 @@
   inset: 0;
   pointer-events: none;
   background:
-    radial-gradient(72% 66% at 50% 44%, oklch(0.08 0.004 286 / 18%), oklch(0.08 0.004 286 / 38%) 76%, oklch(0.06 0.004 286 / 64%) 100%),
-    linear-gradient(to bottom, oklch(0.06 0.004 286 / 24%), transparent 22%, transparent 78%, oklch(0.06 0.004 286 / 42%));
+    radial-gradient(
+      72% 66% at 50% 44%,
+      oklch(0.08 0.004 286 / 18%),
+      oklch(0.08 0.004 286 / 38%) 76%,
+      oklch(0.06 0.004 286 / 64%) 100%
+    ),
+    linear-gradient(
+      to bottom,
+      oklch(0.06 0.004 286 / 24%),
+      transparent 22%,
+      transparent 78%,
+      oklch(0.06 0.004 286 / 42%)
+    );
 }
 
 .ambient-wash {
@@ -561,9 +637,21 @@
   opacity: 0.5;
   mix-blend-mode: screen;
   background:
-    radial-gradient(54% 62% at 18% 22%, color-mix(in oklab, var(--ambient-a) 58%, transparent), transparent 72%),
-    radial-gradient(48% 56% at 84% 30%, color-mix(in oklab, var(--ambient-b) 50%, transparent), transparent 74%),
-    radial-gradient(62% 54% at 54% 100%, color-mix(in oklab, var(--ambient-c) 42%, transparent), transparent 76%);
+    radial-gradient(
+      54% 62% at 18% 22%,
+      color-mix(in oklab, var(--ambient-a) 58%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      48% 56% at 84% 30%,
+      color-mix(in oklab, var(--ambient-b) 50%, transparent),
+      transparent 74%
+    ),
+    radial-gradient(
+      62% 54% at 54% 100%,
+      color-mix(in oklab, var(--ambient-c) 42%, transparent),
+      transparent 76%
+    );
   filter: blur(18px);
   will-change: transform;
 }
@@ -597,11 +685,21 @@
 .ambient-vignette {
   position: absolute;
   inset: 0;
-  background: radial-gradient(120% 100% at 50% 42%, transparent 12%, rgba(0, 0, 0, 0.25) 64%, rgba(0, 0, 0, 0.58) 100%);
+  background: radial-gradient(
+    120% 100% at 50% 42%,
+    transparent 12%,
+    rgba(0, 0, 0, 0.25) 64%,
+    rgba(0, 0, 0, 0.58) 100%
+  );
 }
 
 .ambient-vignette-stage {
-  background: radial-gradient(110% 92% at 50% 42%, transparent 8%, rgba(0, 0, 0, 0.3) 58%, rgba(0, 0, 0, 0.78) 100%);
+  background: radial-gradient(
+    110% 92% at 50% 42%,
+    transparent 8%,
+    rgba(0, 0, 0, 0.3) 58%,
+    rgba(0, 0, 0, 0.78) 100%
+  );
 }
 
 .ambient-orb {
@@ -629,25 +727,45 @@
 }
 
 @keyframes ambient-cover-drift {
-  0% { transform: scale(1.04) translate3d(-1.4%, 1%, 0) rotate(-0.6deg); }
-  50% { transform: scale(1.14) translate3d(1.8%, -1.6%, 0) rotate(0.8deg); }
-  100% { transform: scale(1.07) translate3d(-0.6%, 1.5%, 0) rotate(-0.3deg); }
+  0% {
+    transform: scale(1.04) translate3d(-1.4%, 1%, 0) rotate(-0.6deg);
+  }
+  50% {
+    transform: scale(1.14) translate3d(1.8%, -1.6%, 0) rotate(0.8deg);
+  }
+  100% {
+    transform: scale(1.07) translate3d(-0.6%, 1.5%, 0) rotate(-0.3deg);
+  }
 }
 
 @keyframes ambient-cover-drift-reverse {
-  0% { transform: scaleX(-1) scale(1.12) translate3d(1%, -1%, 0); }
-  50% { transform: scaleX(-1) scale(1.04) translate3d(-2%, 2%, 0); }
-  100% { transform: scaleX(-1) scale(1.1) translate3d(1.4%, 0.5%, 0); }
+  0% {
+    transform: scaleX(-1) scale(1.12) translate3d(1%, -1%, 0);
+  }
+  50% {
+    transform: scaleX(-1) scale(1.04) translate3d(-2%, 2%, 0);
+  }
+  100% {
+    transform: scaleX(-1) scale(1.1) translate3d(1.4%, 0.5%, 0);
+  }
 }
 
 @keyframes ambient-pan {
-  0% { transform: scale(1.04) translate3d(-2%, 1%, 0); }
-  50% { transform: scale(1.13) translate3d(2%, -2%, 0); }
-  100% { transform: scale(1.06) translate3d(-1%, 2%, 0); }
+  0% {
+    transform: scale(1.04) translate3d(-2%, 1%, 0);
+  }
+  50% {
+    transform: scale(1.13) translate3d(2%, -2%, 0);
+  }
+  100% {
+    transform: scale(1.06) translate3d(-1%, 2%, 0);
+  }
 }
 
 @keyframes ambient-beam-spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .animate-cover-drift {
@@ -674,7 +792,7 @@
   }
 }
 
-/* Printed dot screen behind the Liner mark when a cover has no artwork. */
+/* Printed dot screen behind the Marea mark when a cover has no artwork. */
 .cover-fallback-grid {
   background-image: radial-gradient(
     circle at 1px 1px,
@@ -691,20 +809,26 @@
   background-image:
     radial-gradient(circle at 1px 1px, oklch(1 0 0 / 55%) 0 0.9px, transparent 1.3px),
     radial-gradient(circle at 3px 3px, oklch(0 0 0 / 45%) 0 0.9px, transparent 1.3px);
-  background-size: 4px 4px, 4px 4px;
+  background-size:
+    4px 4px,
+    4px 4px;
   mix-blend-mode: overlay;
 }
 
 /* Compact, high-contrast range sliders used by the lyrics style panel. */
-input[type="range"].liner-range {
+input[type="range"].marea-range {
   appearance: none;
   height: 4px;
   border-radius: 9999px;
-  background: linear-gradient(to right, var(--foreground) var(--range-progress, 50%), oklch(1 0 0 / 14%) var(--range-progress, 50%));
+  background: linear-gradient(
+    to right,
+    var(--foreground) var(--range-progress, 50%),
+    oklch(1 0 0 / 14%) var(--range-progress, 50%)
+  );
   outline: none;
 }
 
-input[type="range"].liner-range::-webkit-slider-thumb {
+input[type="range"].marea-range::-webkit-slider-thumb {
   appearance: none;
   width: 14px;
   height: 14px;
@@ -714,7 +838,7 @@ input[type="range"].liner-range::-webkit-slider-thumb {
   box-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
 }
 
-input[type="range"].liner-range::-moz-range-thumb {
+input[type="range"].marea-range::-moz-range-thumb {
   width: 14px;
   height: 14px;
   border-radius: 9999px;

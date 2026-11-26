@@ -11,7 +11,7 @@ import {
   usePopularTracks,
   useRecentTracks,
   useSaved,
-} from "@/lib/liner/queries";
+} from "@/lib/library/queries";
 import { useMixes } from "@/lib/liner/weekly";
 import { player } from "@/lib/player/engine";
 import { getPlayerState, setPlayerState } from "@/lib/player/store";
@@ -45,7 +45,11 @@ function Home() {
     if (!quickTracks.length) return;
     if (shuffle) {
       if (!getPlayerState().shuffle) setPlayerState({ shuffle: true });
-      player().playTracks(quickTracks, Math.floor(Math.random() * quickTracks.length), "home:quick");
+      player().playTracks(
+        quickTracks,
+        Math.floor(Math.random() * quickTracks.length),
+        "home:quick",
+      );
       return;
     }
     player().playTracks(quickTracks, 0, "home:quick");
@@ -62,7 +66,10 @@ function Home() {
               "radial-gradient(closest-side, color-mix(in oklab, var(--ambient-a, #dcefa6) 24%, transparent), transparent)",
           }}
         />
-        <div aria-hidden className="pointer-events-none absolute right-0 top-0 hidden h-[330px] w-[380px] md:block">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute right-0 top-0 hidden h-[330px] w-[380px] md:block"
+        >
           <HalftoneCover
             src={heroCover}
             background={false}
@@ -73,7 +80,7 @@ function Home() {
         <div className="relative z-10">
           <p className="flex items-center gap-2 text-[9.5px] font-semibold uppercase tracking-[0.22em] text-white/40">
             <span className="size-1.5 rounded-full bg-headline" />
-            Liner Web
+            Marea
           </p>
           <h1 className="mt-4 font-display font-extrabold leading-[0.74] tracking-[-0.07em] text-headline">
             <span className="block text-[clamp(48px,6.4vw,78px)]">Mi</span>
@@ -141,11 +148,7 @@ function Home() {
       {recent.tracks.length > 0 && (
         <Section title="Escuchado hace poco" className="mt-10">
           <div className="px-3 md:px-6">
-            <TrackList
-              tracks={recent.tracks.slice(0, 7)}
-              context="recent"
-              showAlbum={false}
-            />
+            <TrackList tracks={recent.tracks.slice(0, 7)} context="recent" showAlbum={false} />
           </div>
         </Section>
       )}

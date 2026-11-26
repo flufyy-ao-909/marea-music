@@ -1,16 +1,9 @@
 import { Link } from "@tanstack/react-router";
-import {
-  Heart,
-  Home,
-  Library,
-  ListMusic,
-  Search,
-  Settings,
-} from "lucide-react";
+import { Heart, Home, Library, ListMusic, Search, Settings } from "lucide-react";
 import { Cover } from "./Cover";
-import { usePlaylists } from "@/lib/liner/queries";
+import { usePlaylists } from "@/lib/library/queries";
 import { mediaUrl } from "@/lib/liner/model";
-import type { LinerSession } from "@/lib/liner/session";
+import type { MareaUser } from "@/lib/auth/user";
 import { cn } from "@/lib/utils";
 
 const NAV = [
@@ -28,11 +21,9 @@ function RailTip({ children }: { children: string }) {
   );
 }
 
-export function Sidebar({ session }: { session: LinerSession }) {
+export function Sidebar({ user }: { user: MareaUser }) {
   const { data: playlists } = usePlaylists();
-  const user = session?.user ?? {};
-  const name =
-    user.displayName || user.username || user.email || "Tu cuenta";
+  const name = user.displayName || user.username || user.email || "Tu cuenta";
   const saves = playlists?.slice(0, 4) ?? [];
 
   return (
@@ -43,11 +34,11 @@ export function Sidebar({ session }: { session: LinerSession }) {
         className="group relative mb-5 flex size-9 items-center justify-center rounded-[9px] outline-none focus-visible:ring-2 focus-visible:ring-headline"
       >
         <img
-          src="/liner-icon.png"
+          src="/marea-icon.png"
           alt=""
-          className="size-11 mix-blend-screen transition-transform duration-200 group-hover:scale-105"
+          className="size-11 rounded-[11px] transition-transform duration-200 group-hover:scale-105"
         />
-        <RailTip>Liner Web</RailTip>
+        <RailTip>Marea</RailTip>
       </Link>
 
       <nav className="flex flex-col items-center gap-1" aria-label="Principal">

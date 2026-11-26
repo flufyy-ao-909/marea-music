@@ -21,7 +21,7 @@ function hsl(hue: number, saturation: number, lightness: number): string {
   return `hsl(${Math.round((hue + 360) % 360)} ${Math.round(saturation)}% ${Math.round(lightness)}%)`;
 }
 
-export function fallbackPalette(seed = "liner"): CoverPalette {
+export function fallbackPalette(seed = "marea"): CoverPalette {
   const hue = hash(seed) % 360;
   return {
     primary: hsl(hue, 64, 48),
@@ -52,10 +52,7 @@ function rgbToHsl(r: number, g: number, b: number): [number, number, number] {
   return [hue * 60, saturation * 100, lightness * 100];
 }
 
-export function paletteFromPixels(
-  pixels: Uint8ClampedArray,
-  seed = "liner",
-): CoverPalette {
+export function paletteFromPixels(pixels: Uint8ClampedArray, seed = "marea"): CoverPalette {
   const buckets = Array.from({ length: 16 }, () => ({
     weight: 0,
     red: 0,
@@ -94,7 +91,11 @@ export function paletteFromPixels(
     );
     picked.push({
       hue,
-      color: hsl(hue, Math.max(38, Math.min(78, saturation)), Math.max(34, Math.min(62, lightness))),
+      color: hsl(
+        hue,
+        Math.max(38, Math.min(78, saturation)),
+        Math.max(34, Math.min(62, lightness)),
+      ),
     });
     if (picked.length === 3) break;
   }
@@ -150,7 +151,7 @@ export function getCoverPalette(src: string): Promise<CoverPalette> {
 }
 
 export function useCoverPalette(src?: string): CoverPalette {
-  const fallback = useMemo(() => fallbackPalette(src || "liner"), [src]);
+  const fallback = useMemo(() => fallbackPalette(src || "marea"), [src]);
   const [palette, setPalette] = useState(fallback);
 
   useEffect(() => {

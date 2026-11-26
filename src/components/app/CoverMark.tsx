@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 
 /**
- * The Liner mark as a small glass badge, using the transparent, cropped glyph
+ * The Marea wave mark as a small glass badge, using the transparent glyph
  * so real artwork stays readable underneath.
  */
 export function CoverMark({ className }: { className?: string }) {
@@ -15,7 +15,7 @@ export function CoverMark({ className }: { className?: string }) {
     >
       <span className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,0.24),transparent_64%)]" />
       <img
-        src="/liner-mark.png"
+        src="/marea-mark.png"
         alt=""
         draggable={false}
         className="relative size-[62%] object-contain drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]"

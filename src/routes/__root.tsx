@@ -13,6 +13,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AppShell } from "@/components/app/AppShell";
+import { signOut } from "@/lib/auth/actions";
 
 function NotFoundComponent() {
   return (
@@ -58,7 +59,9 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
         {errorMessage && (
           <div className="mt-4 max-h-40 overflow-auto rounded-lg bg-destructive/10 p-3 text-left font-mono text-xs text-destructive">
             <p className="font-semibold">{errorMessage}</p>
-            {errorStack && <pre className="mt-1 text-[11px] opacity-80 whitespace-pre-wrap">{errorStack}</pre>}
+            {errorStack && (
+              <pre className="mt-1 text-[11px] opacity-80 whitespace-pre-wrap">{errorStack}</pre>
+            )}
           </div>
         )}
         <div className="mt-6 flex flex-wrap justify-center gap-2">
@@ -79,12 +82,11 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
           </a>
           <button
             onClick={() => {
-              try {
-                localStorage.removeItem("liner_auth_session");
-              } catch {
-                // Storage can be unavailable in private mode.
-              }
-              window.location.href = "/";
+              void signOut()
+                .catch(() => undefined)
+                .finally(() => {
+                  window.location.href = "/";
+                });
             }}
             className="inline-flex items-center justify-center rounded-md border border-destructive/30 bg-destructive/10 px-4 py-2 text-sm font-medium text-destructive transition-colors hover:bg-destructive/20"
           >
@@ -106,20 +108,26 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { name: "theme-color", content: "#080908" },
       { name: "color-scheme", content: "dark" },
-      { name: "application-name", content: "Liner Web" },
+      { name: "application-name", content: "Marea" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
-      { name: "apple-mobile-web-app-title", content: "Liner Web" },
+      { name: "apple-mobile-web-app-title", content: "Marea" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "format-detection", content: "telephone=no" },
-      { title: "Liner Web" },
-      { name: "description", content: "Liner Web, el reproductor Liner en el navegador." },
-      { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Liner Web" },
-      { property: "og:description", content: "Liner Web, el reproductor Liner en el navegador." },
+      { title: "Marea" },
+      {
+        name: "description",
+        content: "Marea, tu música en el navegador, con letras sincronizadas.",
+      },
+      { name: "author", content: "Marea" },
+      { property: "og:title", content: "Marea" },
+      {
+        property: "og:description",
+        content: "Marea, tu música en el navegador, con letras sincronizadas.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
+      { name: "twitter:site", content: "@Marea" },
     ],
     links: [
       {

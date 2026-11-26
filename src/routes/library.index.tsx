@@ -3,12 +3,15 @@ import { useState, type ReactNode } from "react";
 import { Disc3, Heart, Library as LibraryIcon, Loader2, Plus, Users } from "lucide-react";
 import { MediaCard, Section, Shelf } from "@/components/app/Shelf";
 import { useBackdrop } from "@/components/app/Backdrop";
-import { useCreatePlaylist, usePlaylists, useSaved } from "@/lib/liner/queries";
+import { useCreatePlaylist, usePlaylists, useSaved } from "@/lib/library/queries";
 import { mediaUrl } from "@/lib/liner/model";
 import { pageHead } from "@/lib/head";
 import { cn } from "@/lib/utils";
 
-export const Route = createFileRoute("/library/")({ head: pageHead("Biblioteca"), component: Library });
+export const Route = createFileRoute("/library/")({
+  head: pageHead("Biblioteca"),
+  component: Library,
+});
 
 type Tab = "playlists" | "albums" | "artists";
 const TABS: { id: Tab; label: string }[] = [
@@ -31,8 +34,12 @@ function Library() {
   return (
     <div className="pb-6">
       <div className="px-5 pt-6 md:px-8 md:pt-9">
-        <h1 className="font-display text-[34px] font-bold tracking-[-0.045em] md:text-[46px]">Biblioteca</h1>
-        <p className="mt-1 text-[13px] text-white/45 md:text-[14px]">Lo que guardas, en un solo sitio.</p>
+        <h1 className="font-display text-[34px] font-bold tracking-[-0.045em] md:text-[46px]">
+          Biblioteca
+        </h1>
+        <p className="mt-1 text-[13px] text-white/45 md:text-[14px]">
+          Lo que guardas, en un solo sitio.
+        </p>
       </div>
 
       <div className="no-scrollbar flex gap-1 overflow-x-auto px-5 pt-5 md:px-8">
@@ -45,7 +52,9 @@ function Library() {
               aria-pressed={tab === item.id}
               className={cn(
                 "h-8 rounded-[9px] px-4 text-[13px] font-semibold transition-colors",
-                tab === item.id ? "bg-headline text-[#111308] shadow-sm" : "text-muted-foreground hover:text-foreground",
+                tab === item.id
+                  ? "bg-headline text-[#111308] shadow-sm"
+                  : "text-muted-foreground hover:text-foreground",
               )}
             >
               {item.label}
@@ -137,7 +146,11 @@ function Library() {
             </Shelf>
           </Section>
         ) : (
-          <Empty icon={<Disc3 className="size-5" />} title="No hay álbumes guardados" text="Pulsa el corazón en la página de un álbum para tenerlo aquí." />
+          <Empty
+            icon={<Disc3 className="size-5" />}
+            title="No hay álbumes guardados"
+            text="Pulsa el corazón en la página de un álbum para tenerlo aquí."
+          />
         ))}
 
       {tab === "artists" &&
@@ -157,7 +170,11 @@ function Library() {
             </Shelf>
           </Section>
         ) : (
-          <Empty icon={<Users className="size-5" />} title="Aún no sigues a nadie" text="Pulsa el corazón en la página de un artista para verlo aquí." />
+          <Empty
+            icon={<Users className="size-5" />}
+            title="Aún no sigues a nadie"
+            text="Pulsa el corazón en la página de un artista para verlo aquí."
+          />
         ))}
 
       {tab === "playlists" && playlists.isLoading && (
@@ -172,7 +189,9 @@ function Library() {
 function Empty({ icon, title, text }: { icon: ReactNode; title: string; text: string }) {
   return (
     <div className="mx-5 mt-7 flex flex-col items-center rounded-[14px] bg-white/[0.025] px-6 py-10 text-center md:mx-8">
-      <span className="flex size-11 items-center justify-center rounded-full bg-fill text-muted-foreground">{icon}</span>
+      <span className="flex size-11 items-center justify-center rounded-full bg-fill text-muted-foreground">
+        {icon}
+      </span>
       <p className="mt-3 text-[15px] font-semibold">{title}</p>
       <p className="mt-1 max-w-sm text-[13px] leading-relaxed text-muted-foreground">{text}</p>
     </div>

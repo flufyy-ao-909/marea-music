@@ -34,12 +34,9 @@ export function AmbientStage({
     <div
       aria-hidden
       style={vars}
-      className={cn(
-        "pointer-events-none absolute inset-0 overflow-hidden",
-        className,
-      )}
+      className={cn("pointer-events-none absolute inset-0 overflow-hidden", className)}
     >
-      <div className={cn("absolute inset-0", stage ? "bg-background" : "liner-backdrop")} />
+      <div className={cn("absolute inset-0", stage ? "bg-background" : "marea-backdrop")} />
 
       {src && (
         <>

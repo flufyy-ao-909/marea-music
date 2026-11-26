@@ -41,7 +41,7 @@ export function Cover({
         round ? "rounded-full" : "rounded-[10px]",
         className,
       )}
-      style={!available ? { backgroundImage: coverGradient(alt || src || "liner") } : undefined}
+      style={!available ? { backgroundImage: coverGradient(alt || src || "marea") } : undefined}
     >
       {available ? (
         <>

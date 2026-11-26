@@ -4,11 +4,14 @@ import { EntityHero } from "@/components/app/EntityHero";
 import { TrackList } from "@/components/app/TrackList";
 import { useBackdrop } from "@/components/app/Backdrop";
 import { EmptyState, Failed, Loading } from "@/components/app/Status";
-import { useLikedTracks } from "@/lib/liner/queries";
+import { useLikedTracks } from "@/lib/library/queries";
 import { formatTotal, largeCover } from "@/lib/liner/model";
 import { pageHead } from "@/lib/head";
 
-export const Route = createFileRoute("/library/liked")({ head: pageHead("Me gusta"), component: Liked });
+export const Route = createFileRoute("/library/liked")({
+  head: pageHead("Me gusta"),
+  component: Liked,
+});
 
 function Liked() {
   const q = useLikedTracks();
@@ -18,7 +21,14 @@ function Liked() {
   if (q.isError) return <Failed onRetry={() => void q.refetch()} />;
   return (
     <>
-      <EntityHero cover={tracks[0]?.coverUrl} kicker="Biblioteca" title="Me gusta" meta={formatTotal(tracks)} tracks={tracks} context="liked" />
+      <EntityHero
+        cover={tracks[0]?.coverUrl}
+        kicker="Biblioteca"
+        title="Me gusta"
+        meta={formatTotal(tracks)}
+        tracks={tracks}
+        context="liked"
+      />
       <div className="px-3 pb-6 md:px-6">
         {tracks.length ? (
           <TrackList tracks={tracks} context="liked" />
