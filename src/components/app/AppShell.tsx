@@ -43,6 +43,9 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setActiveLibraryUser(user?.id ?? null);
+    // Child queries can run before this effect on the first authenticated render.
+    // Refetch them once the active local-library user is known.
+    if (user?.id) void qc.invalidateQueries({ queryKey: ["library"] });
     if (session) {
       hadSession.current = true;
       return;
