@@ -49,13 +49,13 @@ function Search() {
     coverOf(albums[0]?.cover) ||
     coverOf(lists[0]?.cover) ||
     coverOf(artists[0]?.cover);
-  useBackdrop(backdrop ? largeCover(backdrop) : "/images/liked-cover.png");
+  useBackdrop(backdrop ? largeCover(backdrop) : "/images/liked-cover.svg");
 
   return (
     <div className="pb-6">
-      <div className="sticky top-0 z-10 border-b border-white/[0.04] bg-background/80 px-5 pb-3 pt-5 backdrop-blur-xl md:px-8 md:pt-7">
-        <h1 className="text-[28px] font-bold tracking-[-0.03em] md:text-[36px]">Buscar</h1>
-        <label className="mt-3 flex h-12 max-w-2xl items-center gap-3 rounded-[14px] border border-white/[0.08] bg-white/[0.055] px-4 transition-colors focus-within:border-white/20 focus-within:bg-white/[0.07]">
+      <div className="sticky top-0 z-10 border-b border-white/[0.04] bg-[#090a08]/85 px-5 pb-3 pt-5 backdrop-blur-xl md:px-8 md:pt-8">
+        <h1 className="font-display text-[32px] font-bold tracking-[-0.045em] md:text-[40px]">Buscar</h1>
+        <label className="mt-3 flex h-11 max-w-2xl items-center gap-3 rounded-[9px] bg-white/[0.055] px-3.5 transition-colors focus-within:bg-white/[0.08]">
           <SearchIcon className="size-5 shrink-0 text-muted-foreground" />
           <input
             type="search"
@@ -87,8 +87,8 @@ function Search() {
               className={cn(
                 "h-8 shrink-0 rounded-full px-3.5 text-[12.5px] font-semibold transition-colors",
                 filter === item.id
-                  ? "bg-foreground text-background"
-                  : "border border-white/[0.06] bg-white/[0.04] text-muted-foreground hover:text-foreground",
+                  ? "bg-headline text-[#111308]"
+                  : "bg-white/[0.05] text-muted-foreground hover:bg-white/[0.08] hover:text-foreground",
               )}
             >
               {item.label}
@@ -108,13 +108,13 @@ function Search() {
                 key={suggestion}
                 type="button"
                 onClick={() => setQ(suggestion)}
-                className="h-9 rounded-full border border-white/[0.07] bg-white/[0.035] px-4 text-[13px] text-muted-foreground transition-colors hover:bg-white/[0.07] hover:text-foreground"
+                className="h-9 rounded-full bg-white/[0.05] px-4 text-[13px] text-muted-foreground transition-colors hover:bg-white/[0.08] hover:text-foreground"
               >
                 {suggestion}
               </button>
             ))}
           </div>
-          <div className="mt-10 rounded-[20px] border border-dashed border-white/[0.08] bg-white/[0.015] px-6 py-10 text-center">
+          <div className="mt-10 rounded-[14px] bg-white/[0.025] px-6 py-10 text-center">
             <SearchIcon className="mx-auto size-6 text-muted-foreground/60" />
             <p className="mt-3 text-[15px] font-medium">Encuentra cualquier cosa</p>
             <p className="mx-auto mt-1 max-w-sm text-[13px] leading-relaxed text-muted-foreground">

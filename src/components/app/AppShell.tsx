@@ -65,8 +65,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     return (
       <main className="relative flex min-h-dvh items-start justify-center overflow-x-hidden overflow-y-auto px-4 pb-[max(env(safe-area-inset-bottom),24px)] pt-[max(env(safe-area-inset-top),24px)] sm:items-center sm:px-6 sm:py-12">
         <div aria-hidden className="liner-backdrop absolute inset-0" />
-        <div aria-hidden className="pointer-events-none absolute -left-40 top-1/4 size-[420px] rounded-full bg-accent/15 blur-[120px]" />
-        <div aria-hidden className="pointer-events-none absolute -right-40 bottom-1/4 size-[420px] rounded-full bg-[oklch(0.5_0.16_300)]/15 blur-[120px]" />
+        <div aria-hidden className="pointer-events-none absolute -left-40 top-1/4 size-[420px] rounded-full bg-accent/12 blur-[120px]" />
+        <div aria-hidden className="pointer-events-none absolute -right-40 bottom-1/4 size-[420px] rounded-full bg-[oklch(0.5_0.08_150)]/12 blur-[120px]" />
         <div className="relative w-full max-w-[980px]">
           <LoginCard />
         </div>
@@ -75,16 +75,21 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="relative flex h-dvh overflow-hidden">
+    <div className="relative flex h-dvh flex-col overflow-hidden">
       <PageBackdrop />
-      <Sidebar session={session} />
-      <div className="relative flex min-w-0 flex-1 flex-col pt-[env(safe-area-inset-top)] md:pt-0">
-        <main id="main" className="no-scrollbar min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-6 md:pb-24">
-          {children}
-        </main>
-        <div className="pointer-events-none z-20 md:absolute md:inset-x-0 md:bottom-0">
-          <MiniPlayer />
+      <div className="relative flex min-h-0 flex-1">
+        <Sidebar session={session} />
+        <div className="relative flex min-w-0 flex-1 flex-col pt-[env(safe-area-inset-top)] md:pt-0">
+          <main
+            id="main"
+            className="no-scrollbar min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-10"
+          >
+            {children}
+          </main>
         </div>
+      </div>
+      <div className="relative z-30 shrink-0">
+        <MiniPlayer />
         <BottomNav />
       </div>
       <FullscreenPlayer />

@@ -1,5 +1,12 @@
 import { Link } from "@tanstack/react-router";
-import { Heart, Home, Library, ListMusic, Search, Settings } from "lucide-react";
+import {
+  Heart,
+  Home,
+  Library,
+  ListMusic,
+  Search,
+  Settings,
+} from "lucide-react";
 import { Cover } from "./Cover";
 import { usePlaylists } from "@/lib/liner/queries";
 import { mediaUrl } from "@/lib/liner/model";
@@ -13,90 +20,111 @@ const NAV = [
   { to: "/settings", label: "Ajustes", Icon: Settings, exact: false },
 ] as const;
 
-const itemClass =
-  "group flex h-10 items-center gap-3 rounded-[11px] px-3 text-[14px] font-medium text-muted-foreground outline-none transition-colors hover:bg-white/[0.05] hover:text-foreground focus-visible:bg-white/[0.06]";
+function RailTip({ children }: { children: string }) {
+  return (
+    <span className="pointer-events-none absolute left-[calc(100%+10px)] top-1/2 z-50 -translate-y-1/2 whitespace-nowrap rounded-[7px] border border-white/10 bg-[#191b16] px-2 py-1 text-[11px] font-medium text-white/85 opacity-0 shadow-xl transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
+      {children}
+    </span>
+  );
+}
 
 export function Sidebar({ session }: { session: LinerSession }) {
   const { data: playlists } = usePlaylists();
   const user = session?.user ?? {};
-  const name = user.displayName || user.username || user.email || "Tu cuenta";
+  const name =
+    user.displayName || user.username || user.email || "Tu cuenta";
+  const saves = playlists?.slice(0, 4) ?? [];
+
   return (
-    <aside className="hidden w-[248px] shrink-0 flex-col border-r border-white/[0.06] px-3 pb-4 pt-5 md:flex">
-      <Link to="/" className="mb-6 flex items-center gap-2.5 rounded-[12px] px-2 py-1 outline-none">
-        <img src="/liner-icon.png" alt="" className="size-8 rounded-[9px] shadow-[0_8px_20px_-8px_rgba(0,0,0,0.9)]" />
-        <span className="text-[18px] font-semibold tracking-[-0.02em]">
-          Liner <span className="text-white/45">Web</span>
-        </span>
-        <span className="ml-auto rounded-full border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">
-          beta
-        </span>
+    <aside className="relative z-20 hidden w-[62px] shrink-0 flex-col items-center border-r border-white/[0.055] bg-[#080908]/50 py-4 backdrop-blur-xl md:flex">
+      <Link
+        to="/"
+        aria-label="Inicio"
+        className="group relative mb-5 flex size-9 items-center justify-center rounded-[9px] outline-none focus-visible:ring-2 focus-visible:ring-headline"
+      >
+        <img
+          src="/liner-icon.png"
+          alt=""
+          className="size-11 mix-blend-screen transition-transform duration-200 group-hover:scale-105"
+        />
+        <RailTip>Liner Web</RailTip>
       </Link>
 
-      <nav className="space-y-0.5" aria-label="Principal">
+      <nav className="flex flex-col items-center gap-1" aria-label="Principal">
         {NAV.map(({ to, label, Icon, exact }) => (
           <Link
             key={to}
             to={to}
             activeOptions={{ exact }}
-            className={itemClass}
-            activeProps={{ className: "bg-white/[0.08] !text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]" }}
+            aria-label={label}
+            className="group rail-button outline-none focus-visible:ring-2 focus-visible:ring-headline"
+            activeProps={{
+              className:
+                "!bg-white/[0.09] !text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]",
+            }}
           >
-            <Icon className="size-[19px] transition-colors group-hover:text-foreground" />
-            {label}
+            <Icon className="size-[19px]" />
+            <RailTip>{label}</RailTip>
           </Link>
         ))}
       </nav>
 
-      <p className="mt-7 px-3 pb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground/60">
-        Tu biblioteca
-      </p>
-      <div className="no-scrollbar -mx-1 min-h-0 flex-1 overflow-y-auto px-1">
+      <div className="my-3.5 h-px w-7 bg-white/[0.08]" />
+
+      <div className="flex flex-col items-center gap-1">
         <Link
           to="/library/liked"
-          className={cn(itemClass, "h-12 px-2")}
-          activeProps={{ className: "bg-white/[0.08] !text-foreground" }}
+          aria-label="Me gusta"
+          className="group relative flex size-9 items-center justify-center overflow-hidden rounded-[8px] bg-[linear-gradient(145deg,#9a8cf0,#5c4bb5_55%,#3d2f84)] text-white shadow-[0_8px_20px_-10px_rgba(0,0,0,0.9)] outline-none transition-transform hover:scale-[1.04] focus-visible:ring-2 focus-visible:ring-headline"
         >
-          <span className="flex size-9 items-center justify-center rounded-[9px] bg-gradient-to-br from-accent to-[oklch(0.46_0.2_305)] shadow-[0_8px_18px_-8px_oklch(0.66_0.23_25)]">
-            <Heart className="size-4 fill-white text-white" />
-          </span>
-          <span className="truncate">Me gusta</span>
+          <Heart className="size-4 fill-current" />
+          <RailTip>Me gusta</RailTip>
         </Link>
-        {playlists?.map((playlist) => (
-          <Link
-            key={playlist.id}
-            to="/playlist/$id"
-            params={{ id: playlist.id }}
-            className={cn(itemClass, "h-12 px-2")}
-            activeProps={{ className: "bg-white/[0.08] !text-foreground" }}
-          >
-            {playlist.coverUrls?.[0] ? (
-              <Cover src={mediaUrl(playlist.coverUrls[0])} className="size-9 rounded-[9px]" />
-            ) : (
-              <span className="flex size-9 items-center justify-center rounded-[9px] border border-white/[0.06] bg-white/[0.04]">
-                <ListMusic className="size-4 text-muted-foreground" />
-              </span>
-            )}
-            <span className="truncate">{playlist.title}</span>
-          </Link>
-        ))}
-        {playlists && !playlists.length && (
-          <p className="px-3 py-2 text-[12px] leading-relaxed text-muted-foreground/60">
-            Crea una lista desde Biblioteca.
-          </p>
+
+        {saves.length > 0 && (
+          <div className="mt-2 flex flex-col items-center">
+            {saves.map((playlist) => (
+              <Link
+                key={playlist.id}
+                to="/playlist/$id"
+                params={{ id: playlist.id }}
+                aria-label={playlist.title}
+                className="group relative -mt-1.5 block rounded-[6px] ring-2 ring-[#0a0b09] transition-transform first:mt-0 hover:z-10 hover:-translate-y-0.5"
+              >
+                {playlist.coverUrls?.[0] ? (
+                  <Cover
+                    src={mediaUrl(playlist.coverUrls[0])}
+                    alt={playlist.title}
+                    className="size-[27px] rounded-[5px]"
+                  />
+                ) : (
+                  <span className="flex size-[27px] items-center justify-center rounded-[5px] bg-[#1a1c17]">
+                    <ListMusic className="size-3.5 text-white/55" />
+                  </span>
+                )}
+                <RailTip>{playlist.title}</RailTip>
+              </Link>
+            ))}
+          </div>
         )}
       </div>
 
-      <Link
-        to="/settings"
-        className="mt-3 flex items-center gap-3 rounded-[13px] border border-white/[0.06] bg-white/[0.03] p-2.5 transition-colors hover:bg-white/[0.06]"
-      >
-        <Cover src={user.avatarUrl ?? undefined} round className="size-9" />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-[13px] font-semibold">{name}</span>
-          {user.username && <span className="block truncate text-[11px] text-muted-foreground">@{user.username}</span>}
-        </span>
-        <Settings className="size-4 text-muted-foreground" />
-      </Link>
+      <div className="mt-auto flex flex-col items-center gap-1 pt-4">
+        <Link
+          to="/settings"
+          aria-label={name}
+          className="group relative rounded-full outline-none ring-2 ring-white/[0.09] ring-offset-2 ring-offset-[#080908] transition-transform hover:scale-105 focus-visible:ring-headline"
+        >
+          {user.avatarUrl ? (
+            <Cover src={user.avatarUrl} alt={name} round className="size-8" />
+          ) : (
+            <span className="flex size-8 items-center justify-center rounded-full bg-[linear-gradient(145deg,#c9dd93,#70864a)] text-[12px] font-bold text-[#14180e]">
+              {name.slice(0, 1).toUpperCase()}
+            </span>
+          )}
+          <RailTip>{name}</RailTip>
+        </Link>
+      </div>
     </aside>
   );
 }
@@ -104,11 +132,11 @@ export function Sidebar({ session }: { session: LinerSession }) {
 export function BottomNav() {
   return (
     <div
-      className="relative z-20 px-2 pt-1 md:hidden"
-      style={{ paddingBottom: "max(env(safe-area-inset-bottom), 8px)" }}
+      className="relative z-20 shrink-0 border-t border-white/[0.06] bg-[#080908] md:hidden"
+      style={{ paddingBottom: "max(env(safe-area-inset-bottom), 6px)" }}
     >
       <nav
-        className="flex items-center gap-1 rounded-[20px] border border-white/[0.08] bg-[#141417]/90 p-1.5 shadow-[0_20px_50px_-20px_rgba(0,0,0,0.95)] backdrop-blur-2xl"
+        className="flex items-stretch justify-around px-2 pb-1 pt-1.5"
         aria-label="Navegación principal"
       >
         {NAV.map(({ to, label, Icon, exact }) => (
@@ -116,10 +144,10 @@ export function BottomNav() {
             key={to}
             to={to}
             activeOptions={{ exact }}
-            className="group flex flex-1 flex-col items-center gap-1 rounded-[15px] py-1.5 text-[10px] font-semibold text-muted-foreground outline-none transition-colors active:scale-[0.97]"
-            activeProps={{ className: "bg-white/[0.08] !text-foreground [&_svg]:text-accent" }}
+            className="group flex flex-1 flex-col items-center gap-1 rounded-[10px] py-1 text-[9.5px] font-medium text-white/40 outline-none transition-colors active:scale-[0.97]"
+            activeProps={{ className: "!text-headline [&_svg]:text-headline" }}
           >
-            <Icon className="size-[21px] transition-transform group-active:scale-90" />
+            <Icon className="size-[20px]" />
             {label}
           </Link>
         ))}

@@ -225,10 +225,10 @@ export function LoginCard() {
         : "Así te verán en Liner. Puedes cambiarlo más adelante.";
 
   return (
-    <div className="relative w-full max-w-[980px] overflow-hidden rounded-[28px] border border-white/10 bg-[#0d0e11]/85 shadow-[0_40px_120px_-30px_rgba(0,0,0,0.9)] backdrop-blur-2xl md:grid md:grid-cols-[0.92fr_1.08fr]">
-      <aside className="relative hidden overflow-hidden border-r border-white/[0.07] bg-gradient-to-br from-accent/25 via-[#1a1116] to-[#0b0c10] p-10 md:flex md:flex-col md:justify-between">
-        <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-accent/25 blur-3xl" />
-        <div aria-hidden className="pointer-events-none absolute -bottom-28 -left-16 size-72 rounded-full bg-[oklch(0.5_0.16_300)]/20 blur-3xl" />
+    <div className="relative w-full max-w-[980px] overflow-hidden rounded-[24px] border border-white/[0.08] bg-[#0b0c0a]/88 shadow-[0_40px_120px_-30px_rgba(0,0,0,0.9)] backdrop-blur-2xl md:grid md:grid-cols-[0.92fr_1.08fr]">
+      <aside className="relative hidden overflow-hidden border-r border-white/[0.06] bg-gradient-to-br from-accent/12 via-[#14170f] to-[#0a0b09] p-10 md:flex md:flex-col md:justify-between">
+        <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-accent/15 blur-3xl" />
+        <div aria-hidden className="pointer-events-none absolute -bottom-28 -left-16 size-72 rounded-full bg-[oklch(0.55_0.08_150)]/15 blur-3xl" />
         <div className="relative">
           <div className="flex items-center gap-3">
             <img src="/liner-icon.png" alt="" className="size-10 rounded-[12px] shadow-lg" />
@@ -280,7 +280,7 @@ export function LoginCard() {
               className={cn(
                 "h-10 rounded-[11px] text-[13px] font-semibold transition-colors",
                 mode === item.id
-                  ? "bg-foreground text-background shadow-sm"
+                  ? "bg-headline text-[#111308] shadow-sm"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
@@ -471,7 +471,7 @@ export function LoginCard() {
             <button
               type="submit"
               disabled={busy || (mode === "register" && step === 2 && (usernameStatus === "taken" || usernameStatus === "checking"))}
-              className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-[14px] bg-foreground px-5 text-[15px] font-semibold text-background transition-transform active:scale-[0.985] disabled:opacity-45"
+              className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-[12px] bg-headline px-5 text-[15px] font-semibold text-[#111308] transition-transform active:scale-[0.985] disabled:opacity-45"
             >
               {busy ? (
                 <>

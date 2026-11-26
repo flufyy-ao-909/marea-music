@@ -3,14 +3,28 @@ import { ListMusic, Maximize2, MicVocal, SlidersHorizontal } from "lucide-react"
 import { Cover } from "./Cover";
 import { ArtistLinks } from "./ArtistLinks";
 import { LikeButton } from "./LikeButton";
-import { PlayPauseButton, RepeatButton, ShuffleButton, SkipButton, Timeline, VolumeControl } from "./PlayerControls";
+import {
+  PlayPauseButton,
+  RepeatButton,
+  ShuffleButton,
+  SkipButton,
+  Timeline,
+  VolumeControl,
+} from "./PlayerControls";
 import { currentTrack, setPlayerState, usePlayer } from "@/lib/player/store";
 import { setUi } from "@/lib/ui-state";
 import { cn } from "@/lib/utils";
 
+const iconButton =
+  "flex size-8 items-center justify-center rounded-[7px] text-white/45 transition-colors hover:bg-white/[0.06] hover:text-white";
+
 export function MiniPlayer() {
-  const track = usePlayer((s) => currentTrack(s));
-  const { pos, dur, error } = usePlayer((s) => ({ pos: s.positionMs, dur: s.durationMs, error: s.error }));
+  const track = usePlayer((state) => currentTrack(state));
+  const { pos, dur, error } = usePlayer((state) => ({
+    pos: state.positionMs,
+    dur: state.durationMs,
+    error: state.error,
+  }));
   const touchStart = useRef<number | null>(null);
   if (!track) return null;
 
@@ -19,7 +33,14 @@ export function MiniPlayer() {
   const progress = dur > 0 ? Math.min(100, (pos / dur) * 100) : 0;
 
   return (
-    <div className="pointer-events-auto mx-2 mb-1.5 md:mx-3 md:mb-3">
+    <div className="pointer-events-auto border-t border-white/[0.07] bg-[#080908]/95 backdrop-blur-2xl">
+      <div className="relative h-[2px] w-full bg-white/[0.055] md:hidden">
+        <div
+          className="h-full bg-headline transition-[width] duration-500"
+          style={{ width: `${progress}%` }}
+        />
+      </div>
+
       <div
         onTouchStart={(event) => {
           touchStart.current = event.touches[0]?.clientY ?? null;
@@ -31,80 +52,92 @@ export function MiniPlayer() {
           const end = event.changedTouches[0]?.clientY ?? start;
           if (start - end > 45) open();
         }}
-        className="liner-glass relative overflow-hidden rounded-[18px] border-white/[0.08] shadow-[0_18px_45px_-18px_rgba(0,0,0,0.9)] md:rounded-[20px]"
+        className="grid h-[64px] grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-3 md:h-[78px] md:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)_minmax(0,1fr)] md:px-5"
       >
-        {track.coverUrl && (
-          <img aria-hidden src={track.coverUrl} alt="" className="pointer-events-none absolute inset-0 size-full scale-125 object-cover opacity-[0.13] blur-2xl" />
-        )}
-        <div className="absolute inset-x-0 top-0 h-[2px] bg-white/10 md:hidden">
-          <div className="h-full bg-accent transition-[width] duration-500" style={{ width: `${progress}%` }} />
+        <div className="flex min-w-0 items-center gap-3">
+          <button
+            type="button"
+            onClick={open}
+            aria-label="Abrir reproductor"
+            className="relative size-[42px] shrink-0 overflow-hidden rounded-[6px] outline-none focus-visible:ring-2 focus-visible:ring-headline md:size-[46px]"
+          >
+            <Cover src={track.coverUrl} alt={track.title} className="size-full rounded-[6px]" />
+          </button>
+          <div className="min-w-0">
+            <button
+              type="button"
+              onClick={open}
+              className="block max-w-full truncate text-left text-[13px] font-medium leading-[1.35] text-white/90 outline-none hover:underline md:text-[13.5px]"
+            >
+              {track.title}
+            </button>
+            {error ? (
+              <p className="truncate text-[11.5px] text-destructive">{error}</p>
+            ) : (
+              <ArtistLinks
+                track={track}
+                className="mt-0.5 block truncate text-[11.5px] text-white/45"
+              />
+            )}
+          </div>
+          <LikeButton
+            track={track}
+            className="ml-0.5 hidden size-8 shrink-0 md:flex"
+            size="size-[17px]"
+          />
         </div>
 
-        <div className="relative grid grid-cols-[1fr_auto] items-center gap-2 p-2 pt-2.5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1fr)] md:px-3 md:py-2.5 md:pt-2.5">
-          <button type="button" onClick={open} className="flex min-w-0 items-center gap-3 text-left outline-none" aria-label="Abrir reproductor">
-            <div className="relative">
-              <Cover src={track.coverUrl} className="size-11 rounded-[9px] shadow-lg md:size-[52px]" />
-              <span className="absolute -inset-1 -z-10 rounded-[12px] bg-accent/20 blur-md" />
-            </div>
-            <div className="min-w-0">
-              <p className="truncate text-[13.5px] font-semibold tracking-[-0.01em]">{track.title}</p>
-              {error ? (
-                <p className="truncate text-[12px] text-destructive">{error}</p>
-              ) : (
-                <ArtistLinks track={track} className="block truncate text-[12px] text-muted-foreground" />
-              )}
-            </div>
+        <div className="hidden flex-col items-center gap-1.5 md:flex">
+          <div className="flex items-center gap-1">
+            <ShuffleButton className="size-8" />
+            <SkipButton dir="prev" className="size-8" iconClass="size-[17px]" />
+            <PlayPauseButton className="size-9" iconClass="size-4" />
+            <SkipButton dir="next" className="size-8" iconClass="size-[17px]" />
+            <RepeatButton className="size-8" />
+          </div>
+          <Timeline className="w-full max-w-[460px]" />
+        </div>
+
+        <div className="hidden items-center justify-end gap-0.5 md:flex">
+          <button
+            type="button"
+            aria-label="Ecualizador"
+            onClick={() => setUi({ equalizerOpen: true })}
+            className={iconButton}
+          >
+            <SlidersHorizontal className="size-[17px]" />
           </button>
+          <button
+            type="button"
+            aria-label="Letra"
+            onClick={openLyrics}
+            className={iconButton}
+          >
+            <MicVocal className="size-[17px]" />
+          </button>
+          <VolumeControl className="hidden lg:flex" />
+          <button
+            type="button"
+            aria-label="Cola"
+            onClick={() => setPlayerState({ fullscreen: true, panel: "queue" })}
+            className={iconButton}
+          >
+            <ListMusic className="size-[17px]" />
+          </button>
+          <button
+            type="button"
+            aria-label="Pantalla completa"
+            onClick={open}
+            className={iconButton}
+          >
+            <Maximize2 className="size-[16px]" />
+          </button>
+        </div>
 
-          <div className="hidden flex-col items-center gap-1 md:flex">
-            <div className="flex items-center gap-2">
-              <ShuffleButton />
-              <SkipButton dir="prev" className="size-9" />
-              <PlayPauseButton className="size-10" />
-              <SkipButton dir="next" className="size-9" />
-              <RepeatButton />
-            </div>
-            <Timeline className="max-w-xl" />
-          </div>
-
-          <div className="flex items-center justify-end gap-0.5">
-            <LikeButton track={track} className="size-9" size="size-[17px]" />
-            <button
-              type="button"
-              aria-label="Letra"
-              onClick={openLyrics}
-              className="flex size-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground md:hidden"
-            >
-              <MicVocal className="size-[18px]" />
-            </button>
-            <button
-              type="button"
-              aria-label="Ecualizador"
-              onClick={() => setUi({ equalizerOpen: true })}
-              className="hidden size-9 items-center justify-center rounded-full text-muted-foreground hover:text-foreground lg:flex"
-            >
-              <SlidersHorizontal className="size-[18px]" />
-            </button>
-            <button
-              type="button"
-              aria-label="Cola"
-              onClick={() => setPlayerState({ fullscreen: true, panel: "queue" })}
-              className="hidden size-9 items-center justify-center rounded-full text-muted-foreground hover:text-foreground md:flex"
-            >
-              <ListMusic className="size-[18px]" />
-            </button>
-            <VolumeControl className="hidden xl:flex" />
-            <button
-              type="button"
-              aria-label="Pantalla completa"
-              onClick={open}
-              className="hidden size-9 items-center justify-center rounded-full text-muted-foreground hover:text-foreground md:flex"
-            >
-              <Maximize2 className="size-[17px]" />
-            </button>
-            <PlayPauseButton className={cn("size-10 md:hidden")} />
-            <SkipButton dir="next" className="size-10 md:hidden" />
-          </div>
+        <div className="flex items-center gap-0.5 md:hidden">
+          <LikeButton track={track} className="size-8" size="size-[17px]" />
+          <PlayPauseButton className="size-9" iconClass="size-4" />
+          <SkipButton dir="next" className="size-9" iconClass="size-[17px]" />
         </div>
       </div>
     </div>

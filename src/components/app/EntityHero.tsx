@@ -24,8 +24,8 @@ export function EntityHero({
           src={cover}
           round={round}
           className={cn(
-            "size-[188px] border border-white/[0.08] shadow-[0_30px_80px_-30px_rgba(0,0,0,0.95)] md:size-[180px]",
-            !round && "rounded-[18px]",
+            "size-[180px] shadow-[0_30px_80px_-30px_rgba(0,0,0,0.95)] md:size-[176px]",
+            !round && "rounded-[10px]",
           )}
         />
       </div>
@@ -33,14 +33,14 @@ export function EntityHero({
         {kicker && (
           <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground/70">{kicker}</p>
         )}
-        <h1 className="mt-2 text-[30px] font-bold leading-[1.05] tracking-[-0.035em] md:text-[42px]">{title}</h1>
+        <h1 className="mt-2 font-display text-[32px] font-bold leading-[1.02] tracking-[-0.045em] md:text-[46px]">{title}</h1>
         {subtitle && <div className="mt-2 text-[15px] text-muted-foreground md:text-[16px]">{subtitle}</div>}
         <div className="mt-5 flex flex-wrap items-center justify-center gap-2 md:justify-start">
           <button
             type="button"
             disabled={!tracks.length}
             onClick={() => playAll(false)}
-            className="inline-flex h-11 items-center gap-2 rounded-[12px] bg-foreground px-5 text-[14px] font-semibold text-background shadow-lg transition-transform active:scale-[0.97] disabled:opacity-40"
+            className="inline-flex h-10 items-center gap-2 rounded-[9px] bg-headline px-4 text-[13px] font-semibold text-[#111308] shadow-lg transition-transform active:scale-[0.97] disabled:opacity-40"
           >
             <Play className="size-4 fill-current" /> Reproducir
           </button>
@@ -49,7 +49,7 @@ export function EntityHero({
             aria-label="Aleatorio"
             disabled={!tracks.length}
             onClick={() => playAll(true)}
-            className="inline-flex size-11 items-center justify-center rounded-[12px] border border-white/[0.08] bg-white/[0.04] text-foreground transition-colors hover:bg-white/[0.08] disabled:opacity-40"
+            className="inline-flex size-10 items-center justify-center rounded-[9px] bg-white/[0.08] text-foreground transition-colors hover:bg-white/[0.12] disabled:opacity-40"
           >
             <Shuffle className="size-[18px]" />
           </button>
@@ -69,8 +69,8 @@ export function HeroIconButton({ label, onClick, children, active }: { label: st
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "inline-flex size-11 items-center justify-center rounded-[12px] border border-white/[0.08] bg-white/[0.04] transition-colors hover:bg-white/[0.08]",
-        active ? "text-accent" : "text-foreground",
+        "inline-flex size-10 items-center justify-center rounded-[9px] bg-white/[0.08] transition-colors hover:bg-white/[0.12]",
+        active ? "text-headline" : "text-foreground",
       )}
     >
       {children}

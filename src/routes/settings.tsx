@@ -44,11 +44,17 @@ function Settings() {
       <div className="relative mt-5 overflow-hidden rounded-[22px] border border-white/[0.08] bg-gradient-to-br from-accent/20 via-white/[0.04] to-transparent p-5">
         <div aria-hidden className="pointer-events-none absolute -right-16 -top-20 size-52 rounded-full bg-accent/15 blur-3xl" />
         <div className="relative flex items-center gap-4">
-          <Cover
-            src={user?.avatarUrl ?? undefined}
-            round
-            className="size-16 shadow-[0_16px_40px_-18px_rgba(0,0,0,0.9)]"
-          />
+          {user?.avatarUrl ? (
+            <Cover
+              src={user.avatarUrl}
+              round
+              className="size-16 shadow-[0_16px_40px_-18px_rgba(0,0,0,0.9)]"
+            />
+          ) : (
+            <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-[linear-gradient(145deg,#c9dd93,#70864a)] text-[22px] font-bold text-[#14180e] shadow-[0_16px_40px_-18px_rgba(0,0,0,0.9)]">
+              {initials}
+            </span>
+          )}
           <div className="min-w-0 flex-1">
             <p className="truncate text-[18px] font-bold tracking-[-0.02em]">{name}</p>
             <p className="mt-0.5 truncate text-[13px] text-muted-foreground">

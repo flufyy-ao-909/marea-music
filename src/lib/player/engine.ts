@@ -25,23 +25,39 @@ class PlayerEngine {
   private fallbackVideoId: string | null = null;
   private readonly mobilePlayback = isMobilePlaybackDevice();
   private lastNativeTime = 0;
+  private loading = false;
+  private mediaPrimed = false;
+  private readonly silenceUrl = "/audio/silence.wav";
 
   constructor() {
     this.audio = new Audio();
     this.audio.preload = "auto";
     this.audio.crossOrigin = "anonymous";
     this.audio.setAttribute("playsinline", "true");
-    this.audio.setAttribute("webkit-playsinline", "");
+    this.audio.setAttribute("webkit-playsinline", "true");
     // On phones and tablets the element must own the audio output. A Web Audio
     // graph is great for the EQ on desktop, but mobile browsers can suspend it
     // when the screen locks, cutting the music off in the background.
     this.audio.loop = this.mobilePlayback;
+    // iOS keeps an audio session alive in the background only while the media
+    // element belongs to the document. A detached `new Audio()` is paused when
+    // the screen locks, so mount it invisibly instead of leaving it floating.
+    this.audio.id = "liner-audio";
+    this.audio.tabIndex = -1;
+    this.audio.setAttribute("aria-hidden", "true");
+    this.audio.style.cssText =
+      "position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;";
+    if (typeof document !== "undefined") {
+      const mount = () => document.body?.appendChild(this.audio);
+      if (document.body) mount();
+      else document.addEventListener("DOMContentLoaded", mount, { once: true });
+    }
     const a = this.audio;
     a.addEventListener("playing", () => this.onPlaying());
     a.addEventListener("pause", () => { if (this.isNative()) this.onPaused(); });
     a.addEventListener("waiting", () => setPlayerState({ buffering: true }));
     a.addEventListener("timeupdate", () => {
-      if (!this.isNative()) return;
+      if (!this.isNative() || this.loading) return;
       const time = a.currentTime;
       // Mobile playback loops the element so iOS keeps its audio session open.
       // A jump from the end to the start is therefore the real "track ended".
@@ -163,8 +179,58 @@ class PlayerEngine {
 
   // Must run inside the user's tap/click so mobile browsers allow sound.
   private unlock() {
+    this.enablePlaybackAudioSession();
+    this.primeMobileAudio();
     this.ensureGraph();
     if (this.ctx?.state === "suspended") void this.ctx.resume();
+  }
+
+  // iOS 16.4+ exposes the Web Audio Session API. Asking for the playback
+  // category is what lets Safari keep the element audible under the lock
+  // screen instead of treating the page as a short-lived sound effect.
+  private enablePlaybackAudioSession() {
+    try {
+      const session = (
+        navigator as unknown as { audioSession?: { type?: string } }
+      ).audioSession;
+      if (session && session.type !== "playback") session.type = "playback";
+    } catch {
+      // The API is optional and unrestricted on older Safari versions.
+    }
+  }
+
+  // iOS only grants long-lived background playback to a media element that has
+  // already started inside a user gesture. Track streams arrive after an async
+  // lookup, so start a silent inaudible loop on the tap and swap its source once
+  // the real URL is ready; the same element keeps the audio session alive when
+  // the screen locks.
+  private primeMobileAudio() {
+    if (!this.mobilePlayback || this.mediaPrimed) return;
+    if (this.audio.getAttribute("src")) {
+      this.mediaPrimed = true;
+      return;
+    }
+    try {
+      this.mediaPrimed = true;
+      this.audio.loop = true;
+      this.audio.src = this.silenceUrl;
+      void this.audio.play().catch(() => {
+        this.mediaPrimed = false;
+      });
+    } catch {
+      this.mediaPrimed = false;
+    }
+  }
+
+  // Keep the element running through an async track change while the page is
+  // hidden, otherwise pausing to resolve the next stream ends the iOS session.
+  private shouldKeepAudioAlive() {
+    if (!this.mobilePlayback) return false;
+    // The silent primer may still be resolving its first play() promise at this
+    // point; never pause it or iOS loses the activation we just earned.
+    if (this.audio.getAttribute("src") === this.silenceUrl) return true;
+    if (this.audio.paused) return false;
+    return document.hidden;
   }
 
   // ---- loading -----------------------------------------------------------
@@ -190,8 +256,13 @@ class PlayerEngine {
   private async load() {
     const token = ++this.token;
     const track = currentTrack();
-    this.stopBackends();
-    if (!track) return;
+    const keepAudio = this.shouldKeepAudioAlive();
+    this.loading = true;
+    this.stopBackends(keepAudio);
+    if (!track) {
+      this.loading = false;
+      return;
+    }
     this.tracker.start(track, getPlayerState().context);
     setPlayerState({ positionMs: 0, durationMs: track.durationMs, buffering: true, error: null, source: null, isPlaying: false });
     this.fallbackVideoId = null;
@@ -215,6 +286,7 @@ class PlayerEngine {
   private async startNative(url: string, source: "liner" | "stream", token: number) {
     setPlayerState({ source });
     this.lastNativeTime = 0;
+    this.loading = false;
     this.audio.loop = this.mobilePlayback;
     this.audio.src = audioProxyUrl(url);
     this.applyEq();
@@ -247,6 +319,7 @@ class PlayerEngine {
     const videoId = await this.resolveVideoId(track);
     if (token !== this.token) return;
     if (!videoId) {
+      this.loading = false;
       setPlayerState({ buffering: false, error: "Esta canción no se puede reproducir." });
       return;
     }
@@ -268,6 +341,7 @@ class PlayerEngine {
   }
 
   private async playIframe(videoId: string, token: number) {
+    this.loading = false;
     this.audio.pause();
     this.audio.removeAttribute("src");
     setPlayerState({ source: "youtube" });
@@ -287,8 +361,8 @@ class PlayerEngine {
     }, 500);
   }
 
-  private stopBackends() {
-    this.audio.pause();
+  private stopBackends(keepAudio = false) {
+    if (!keepAudio) this.audio.pause();
     this.yt.pause();
     if (this.ytTimer) clearInterval(this.ytTimer);
     this.ytTimer = null;
@@ -465,6 +539,10 @@ class PlayerEngine {
     this.tracker.flush();
     this.stopBackends();
     this.audio.removeAttribute("src");
+    this.loading = false;
+    // A fresh session needs a fresh gesture prime, otherwise the next async
+    // track would start behind the lock screen without an audio session.
+    this.mediaPrimed = false;
     if ("mediaSession" in navigator) {
       try {
         navigator.mediaSession.metadata = null;

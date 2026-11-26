@@ -26,17 +26,17 @@ function Library() {
   const artists = useSaved("artists");
   const create = useCreatePlaylist();
   const firstCover = playlists.data?.[0]?.coverUrls?.[0];
-  useBackdrop(firstCover ? mediaUrl(firstCover) : "/images/liked-cover.png");
+  useBackdrop(firstCover ? mediaUrl(firstCover) : "/images/liked-cover.svg");
 
   return (
     <div className="pb-6">
-      <div className="px-5 pt-6 md:px-8 md:pt-8">
-        <h1 className="text-[28px] font-bold tracking-[-0.03em] md:text-[38px]">Biblioteca</h1>
-        <p className="mt-1 text-[13px] text-muted-foreground md:text-[14px]">Lo que guardas, en un solo sitio.</p>
+      <div className="px-5 pt-6 md:px-8 md:pt-9">
+        <h1 className="font-display text-[34px] font-bold tracking-[-0.045em] md:text-[46px]">Biblioteca</h1>
+        <p className="mt-1 text-[13px] text-white/45 md:text-[14px]">Lo que guardas, en un solo sitio.</p>
       </div>
 
       <div className="no-scrollbar flex gap-1 overflow-x-auto px-5 pt-5 md:px-8">
-        <div className="inline-flex items-center gap-1 rounded-[13px] border border-white/[0.06] bg-white/[0.035] p-1">
+        <div className="inline-flex items-center gap-1 rounded-[10px] bg-white/[0.045] p-1">
           {TABS.map((item) => (
             <button
               key={item.id}
@@ -45,7 +45,7 @@ function Library() {
               aria-pressed={tab === item.id}
               className={cn(
                 "h-8 rounded-[9px] px-4 text-[13px] font-semibold transition-colors",
-                tab === item.id ? "bg-white/[0.1] text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+                tab === item.id ? "bg-headline text-[#111308] shadow-sm" : "text-muted-foreground hover:text-foreground",
               )}
             >
               {item.label}
@@ -57,7 +57,7 @@ function Library() {
       {tab === "playlists" && (
         <>
           <form
-            className="mx-5 mt-5 flex max-w-xl items-center gap-2 rounded-[14px] border border-white/[0.07] bg-white/[0.03] p-1.5 md:mx-8"
+            className="mx-5 mt-5 flex max-w-xl items-center gap-2 rounded-[10px] bg-white/[0.04] p-1.5 md:mx-8"
             onSubmit={(event) => {
               event.preventDefault();
               if (title.trim()) create.mutate(title.trim(), { onSuccess: () => setTitle("") });
@@ -76,7 +76,7 @@ function Library() {
             <button
               type="submit"
               disabled={!title.trim() || create.isPending}
-              className="inline-flex h-9 items-center gap-1.5 rounded-[9px] bg-foreground px-4 text-[13px] font-semibold text-background transition-transform active:scale-[0.97] disabled:opacity-40"
+              className="inline-flex h-9 items-center gap-1.5 rounded-[8px] bg-headline px-4 text-[13px] font-semibold text-[#111308] transition-transform active:scale-[0.97] disabled:opacity-40"
             >
               {create.isPending ? <Loader2 className="size-4 animate-spin" /> : "Crear"}
             </button>
@@ -88,7 +88,7 @@ function Library() {
                 link={{ to: "/library/liked" }}
                 title="Me gusta"
                 subtitle="Tus canciones favoritas"
-                cover="/images/liked-cover.png"
+                cover="/images/liked-cover.svg"
                 size="lg"
               />
               {playlists.data?.map((playlist) => (
@@ -171,7 +171,7 @@ function Library() {
 
 function Empty({ icon, title, text }: { icon: ReactNode; title: string; text: string }) {
   return (
-    <div className="mx-5 mt-7 flex flex-col items-center rounded-[20px] border border-dashed border-white/[0.08] bg-white/[0.015] px-6 py-10 text-center md:mx-8">
+    <div className="mx-5 mt-7 flex flex-col items-center rounded-[14px] bg-white/[0.025] px-6 py-10 text-center md:mx-8">
       <span className="flex size-11 items-center justify-center rounded-full bg-fill text-muted-foreground">{icon}</span>
       <p className="mt-3 text-[15px] font-semibold">{title}</p>
       <p className="mt-1 max-w-sm text-[13px] leading-relaxed text-muted-foreground">{text}</p>

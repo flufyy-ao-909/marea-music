@@ -1,32 +1,80 @@
-import { Loader2, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Volume1, Volume2, VolumeX } from "lucide-react";
+import {
+  Loader2,
+  Pause,
+  Play,
+  Repeat,
+  Repeat1,
+  Shuffle,
+  SkipBack,
+  SkipForward,
+  Volume1,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
 import { player } from "@/lib/player/engine";
 import { usePlayer } from "@/lib/player/store";
 import { Scrubber } from "./Scrubber";
 import { formatTime } from "@/lib/liner/model";
 import { cn } from "@/lib/utils";
 
-export function PlayPauseButton({ className, iconClass = "size-5" }: { className?: string; iconClass?: string }) {
-  const { isPlaying, buffering } = usePlayer((s) => ({ isPlaying: s.isPlaying, buffering: s.buffering }));
+export function PlayPauseButton({
+  className,
+  iconClass = "size-5",
+}: {
+  className?: string;
+  iconClass?: string;
+}) {
+  const { isPlaying, buffering } = usePlayer((state) => ({
+    isPlaying: state.isPlaying,
+    buffering: state.buffering,
+  }));
   return (
     <button
       type="button"
       aria-label={isPlaying ? "Pausar" : "Reproducir"}
-      onClick={(e) => { e.stopPropagation(); player().toggle(); }}
-      className={cn("flex items-center justify-center rounded-full bg-foreground text-background transition-transform active:scale-90", className)}
+      onClick={(event) => {
+        event.stopPropagation();
+        player().toggle();
+      }}
+      className={cn(
+        "flex items-center justify-center rounded-full bg-headline text-[#101208] shadow-[0_6px_18px_-10px_rgba(0,0,0,0.9)] transition-transform hover:scale-[1.04] active:scale-90",
+        className,
+      )}
     >
-      {buffering && !isPlaying ? <Loader2 className={cn(iconClass, "animate-spin")} /> : isPlaying ? <Pause className={cn(iconClass, "fill-current")} /> : <Play className={cn(iconClass, "translate-x-[1px] fill-current")} />}
+      {buffering && !isPlaying ? (
+        <Loader2 className={cn(iconClass, "animate-spin")} />
+      ) : isPlaying ? (
+        <Pause className={cn(iconClass, "fill-current")} />
+      ) : (
+        <Play className={cn(iconClass, "translate-x-px fill-current")} />
+      )}
     </button>
   );
 }
 
-export function SkipButton({ dir, className, iconClass = "size-5" }: { dir: "prev" | "next"; className?: string; iconClass?: string }) {
+export function SkipButton({
+  dir,
+  className,
+  iconClass = "size-5",
+}: {
+  dir: "prev" | "next";
+  className?: string;
+  iconClass?: string;
+}) {
   const Icon = dir === "prev" ? SkipBack : SkipForward;
   return (
     <button
       type="button"
       aria-label={dir === "prev" ? "Anterior" : "Siguiente"}
-      onClick={(e) => { e.stopPropagation(); if (dir === "prev") player().previous(); else player().next(); }}
-      className={cn("flex items-center justify-center rounded-full text-foreground transition-transform hover:bg-fill-hover active:scale-90", className)}
+      onClick={(event) => {
+        event.stopPropagation();
+        if (dir === "prev") player().previous();
+        else player().next();
+      }}
+      className={cn(
+        "flex items-center justify-center rounded-full text-white/80 transition-colors hover:bg-white/[0.06] hover:text-white active:scale-90",
+        className,
+      )}
     >
       <Icon className={cn(iconClass, "fill-current")} />
     </button>
@@ -34,46 +82,107 @@ export function SkipButton({ dir, className, iconClass = "size-5" }: { dir: "pre
 }
 
 export function ShuffleButton({ className }: { className?: string }) {
-  const on = usePlayer((s) => s.shuffle);
+  const on = usePlayer((state) => state.shuffle);
   return (
-    <button type="button" aria-label="Aleatorio" aria-pressed={on} onClick={() => player().toggleShuffle()} className={cn("relative flex size-9 items-center justify-center rounded-full hover:bg-fill-hover", on ? "text-accent" : "text-muted-foreground", className)}>
-      <Shuffle className="size-[18px]" />
-      {on && <span className="absolute bottom-0.5 size-1 rounded-full bg-accent" />}
+    <button
+      type="button"
+      aria-label="Aleatorio"
+      aria-pressed={on}
+      onClick={() => player().toggleShuffle()}
+      className={cn(
+        "relative flex size-8 items-center justify-center rounded-full transition-colors hover:bg-white/[0.06]",
+        on ? "text-headline" : "text-white/42",
+        className,
+      )}
+    >
+      <Shuffle className="size-[16px]" />
+      {on && <span className="absolute bottom-1 size-0.5 rounded-full bg-headline" />}
     </button>
   );
 }
 
 export function RepeatButton({ className }: { className?: string }) {
-  const mode = usePlayer((s) => s.repeat);
+  const mode = usePlayer((state) => state.repeat);
   const Icon = mode === "one" ? Repeat1 : Repeat;
   return (
-    <button type="button" aria-label={mode === "off" ? "Repetir" : mode === "all" ? "Repetir todo" : "Repetir una"} aria-pressed={mode !== "off"} onClick={() => player().cycleRepeat()} className={cn("relative flex size-9 items-center justify-center rounded-full hover:bg-fill-hover", mode !== "off" ? "text-accent" : "text-muted-foreground", className)}>
-      <Icon className="size-[18px]" />
-      {mode !== "off" && <span className="absolute bottom-0.5 size-1 rounded-full bg-accent" />}
+    <button
+      type="button"
+      aria-label={
+        mode === "off" ? "Repetir" : mode === "all" ? "Repetir todo" : "Repetir una"
+      }
+      aria-pressed={mode !== "off"}
+      onClick={() => player().cycleRepeat()}
+      className={cn(
+        "relative flex size-8 items-center justify-center rounded-full transition-colors hover:bg-white/[0.06]",
+        mode !== "off" ? "text-headline" : "text-white/42",
+        className,
+      )}
+    >
+      <Icon className="size-[16px]" />
+      {mode !== "off" && (
+        <span className="absolute bottom-1 size-0.5 rounded-full bg-headline" />
+      )}
     </button>
   );
 }
 
 export function Timeline({ className, big }: { className?: string; big?: boolean }) {
-  const { pos, dur } = usePlayer((s) => ({ pos: s.positionMs, dur: s.durationMs }));
+  const { pos, dur } = usePlayer((state) => ({
+    pos: state.positionMs,
+    dur: state.durationMs,
+  }));
   return (
     <div className={cn("flex w-full items-center gap-2.5", className)}>
-      <span className={cn("w-10 text-right tabular-nums text-muted-foreground", big ? "text-[12px]" : "text-[11px]")}>{formatTime(pos)}</span>
-      <Scrubber label="Progreso" value={pos} max={dur} onCommit={(v) => player().seek(v)} thick={!!big} />
-      <span className={cn("w-10 tabular-nums text-muted-foreground", big ? "text-[12px]" : "text-[11px]")}>{formatTime(dur)}</span>
+      <span
+        className={cn(
+          "w-9 text-right tabular-nums text-white/35",
+          big ? "text-[12px]" : "text-[10.5px]",
+        )}
+      >
+        {formatTime(pos)}
+      </span>
+      <Scrubber
+        label="Progreso"
+        value={pos}
+        max={dur}
+        onCommit={(value) => player().seek(value)}
+        thick={!!big}
+      />
+      <span
+        className={cn(
+          "w-9 tabular-nums text-white/35",
+          big ? "text-[12px]" : "text-[10.5px]",
+        )}
+      >
+        {formatTime(dur)}
+      </span>
     </div>
   );
 }
 
 export function VolumeControl({ className }: { className?: string }) {
-  const { volume, muted } = usePlayer((s) => ({ volume: s.volume, muted: s.muted }));
+  const { volume, muted } = usePlayer((state) => ({
+    volume: state.volume,
+    muted: state.muted,
+  }));
   const Icon = muted || volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2;
   return (
-    <div className={cn("flex items-center gap-1.5", className)}>
-      <button type="button" aria-label={muted ? "Activar sonido" : "Silenciar"} onClick={() => player().toggleMute()} className="flex size-8 items-center justify-center rounded-full text-muted-foreground hover:text-foreground">
-        <Icon className="size-[18px]" />
+    <div className={cn("flex items-center gap-1", className)}>
+      <button
+        type="button"
+        aria-label={muted ? "Activar sonido" : "Silenciar"}
+        onClick={() => player().toggleMute()}
+        className="flex size-8 items-center justify-center rounded-[7px] text-white/45 transition-colors hover:bg-white/[0.06] hover:text-white"
+      >
+        <Icon className="size-[17px]" />
       </button>
-      <Scrubber label="Volumen" value={muted ? 0 : volume} max={1} onCommit={(v) => player().setVolume(v)} className="w-24" />
+      <Scrubber
+        label="Volumen"
+        value={muted ? 0 : volume}
+        max={1}
+        onCommit={(value) => player().setVolume(value)}
+        className="w-20"
+      />
     </div>
   );
 }

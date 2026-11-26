@@ -1,19 +1,33 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { Play, Search } from "lucide-react";
-import { Cover } from "@/components/app/Cover";
+import { createFileRoute } from "@tanstack/react-router";
+import { Play, Shuffle } from "lucide-react";
 import { MediaCard, Section, Shelf } from "@/components/app/Shelf";
+import { MixCard } from "@/components/app/MixCard";
+import { ListeningNow } from "@/components/app/ListeningNow";
+import { HalftoneCover } from "@/components/app/HalftoneCover";
 import { TrackList } from "@/components/app/TrackList";
 import { useBackdrop } from "@/components/app/Backdrop";
-import { usePopularAlbums, usePopularTracks, useRecentTracks, useSaved } from "@/lib/liner/queries";
+import {
+  usePopularAlbums,
+  usePopularTracks,
+  useRecentTracks,
+  useSaved,
+} from "@/lib/liner/queries";
 import { useMixes } from "@/lib/liner/weekly";
 import { player } from "@/lib/player/engine";
+import { getPlayerState, setPlayerState } from "@/lib/player/store";
 import { pageHead } from "@/lib/head";
 
 export const Route = createFileRoute("/")({ head: pageHead("Inicio"), component: Home });
 
 function greeting() {
-  const h = new Date().getHours();
-  return h < 6 ? "Buenas noches" : h < 13 ? "Buenos días" : h < 20 ? "Buenas tardes" : "Buenas noches";
+  const hour = new Date().getHours();
+  return hour < 6
+    ? "Buenas noches"
+    : hour < 13
+      ? "Buenos días"
+      : hour < 20
+        ? "Buenas tardes"
+        : "Buenas noches";
 }
 
 function Home() {
@@ -23,109 +37,143 @@ function Home() {
   const albums = usePopularAlbums();
   const artists = useSaved("artists");
   const quickTracks = popular.data?.length ? popular.data : (mixes[0]?.tracks ?? []);
-  const featured = quickTracks[0];
-  useBackdrop(mixes[0]?.coverUrl ?? featured?.coverUrl);
-  return (
-    <div className="pb-6">
-      <section className="relative mx-4 mt-4 overflow-hidden rounded-[24px] border border-white/[0.08] bg-gradient-to-br from-accent/20 via-white/[0.045] to-[#0b0c10] p-5 shadow-[0_30px_80px_-45px_rgba(0,0,0,0.95)] md:mx-8 md:min-h-[214px] md:p-8">
-        {featured?.coverUrl && (
-          <img
-            aria-hidden
-            src={featured.coverUrl}
-            alt=""
-            draggable={false}
-            className="pointer-events-none absolute inset-y-0 right-0 h-full w-3/4 scale-110 object-cover opacity-30 saturate-125 blur-2xl [mask-image:linear-gradient(to_left,black,transparent)]"
-          />
-        )}
-        <div aria-hidden className="pointer-events-none absolute -right-16 -top-20 size-64 rounded-full bg-accent/20 blur-[70px]" />
-        <div aria-hidden className="pointer-events-none absolute -bottom-24 left-1/3 size-64 rounded-full bg-[oklch(0.5_0.16_300)]/15 blur-[80px]" />
-        <img src="/liner-icon.png" alt="" className="pointer-events-none absolute -right-5 -top-7 size-36 rotate-12 opacity-[0.06] md:size-52" />
-        <div className="relative flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-          <div className="min-w-0">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/45">Tu música en Liner Web</p>
-            <h1 className="mt-2 max-w-xl text-[34px] font-bold leading-[1.02] tracking-[-0.04em] md:text-[52px]">{greeting()}</h1>
-            <p className="mt-2 max-w-md text-[14px] leading-relaxed text-white/55">
-              Tu biblioteca, tus mixes y letras que siguen cada palabra. Sin ruido.
-            </p>
-            <div className="mt-5 flex flex-wrap gap-2">
-              <button
-                type="button"
-                disabled={!quickTracks.length}
-                onClick={() => player().playTracks(quickTracks, 0, "home:quick")}
-                className="inline-flex h-11 items-center gap-2 rounded-[12px] bg-foreground px-4 text-[14px] font-semibold text-background transition-transform active:scale-[0.98] disabled:opacity-40"
-              >
-                <Play className="size-4 fill-current" /> Reproducir
-              </button>
-              <Link
-                to="/search"
-                className="inline-flex h-11 items-center gap-2 rounded-[12px] border border-white/10 bg-white/[0.06] px-4 text-[14px] font-semibold text-foreground backdrop-blur-xl transition-colors hover:bg-white/[0.1]"
-              >
-                <Search className="size-4" /> Buscar música
-              </Link>
-            </div>
-          </div>
+  const heroCover = mixes[0]?.coverUrl ?? quickTracks[0]?.coverUrl;
+  const listening = (recent.tracks.length ? recent.tracks : (popular.data ?? [])).slice(0, 3);
+  useBackdrop(heroCover);
 
-          {featured && (
+  const play = (shuffle: boolean) => {
+    if (!quickTracks.length) return;
+    if (shuffle) {
+      if (!getPlayerState().shuffle) setPlayerState({ shuffle: true });
+      player().playTracks(quickTracks, Math.floor(Math.random() * quickTracks.length), "home:quick");
+      return;
+    }
+    player().playTracks(quickTracks, 0, "home:quick");
+  };
+
+  return (
+    <div className="pb-8">
+      <section className="relative overflow-hidden px-5 pb-2 pt-7 md:px-8 md:pb-1 md:pt-10">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -top-52 left-1/2 h-[560px] w-[900px] -translate-x-1/2 rounded-full opacity-60 blur-[130px]"
+          style={{
+            background:
+              "radial-gradient(closest-side, color-mix(in oklab, var(--ambient-a, #dcefa6) 24%, transparent), transparent)",
+          }}
+        />
+        <div aria-hidden className="pointer-events-none absolute right-0 top-0 hidden h-[330px] w-[380px] md:block">
+          <HalftoneCover
+            src={heroCover}
+            background={false}
+            className="absolute right-2 top-0 size-[320px] opacity-95 [mask-image:radial-gradient(circle_at_50%_50%,black_28%,rgba(0,0,0,0.6)_57%,transparent_73%)]"
+          />
+        </div>
+
+        <div className="relative z-10">
+          <p className="flex items-center gap-2 text-[9.5px] font-semibold uppercase tracking-[0.22em] text-white/40">
+            <span className="size-1.5 rounded-full bg-headline" />
+            Liner Web
+          </p>
+          <h1 className="mt-4 font-display font-extrabold leading-[0.74] tracking-[-0.07em] text-headline">
+            <span className="block text-[clamp(48px,6.4vw,78px)]">Mi</span>
+            <span className="block text-[clamp(72px,10vw,124px)]">Wave</span>
+          </h1>
+          <p className="mt-5 max-w-[330px] text-[13px] leading-relaxed text-white/45">
+            {greeting()}. Tus mixes, tus favoritos y cada palabra de tus canciones.
+          </p>
+          <div className="mt-5 flex items-center gap-2">
             <button
               type="button"
-              onClick={() => player().playTracks(quickTracks, 0, "home:featured")}
-              className="group relative hidden w-full max-w-[370px] shrink-0 items-center gap-4 overflow-hidden rounded-[20px] border border-white/[0.12] bg-white/[0.055] p-3 text-left backdrop-blur-xl transition-all hover:border-white/20 hover:bg-white/[0.09] md:flex"
-              aria-label={`Reproducir ${featured.title}`}
+              disabled={!quickTracks.length}
+              onClick={() => play(false)}
+              className="inline-flex h-9 items-center gap-2 rounded-[9px] bg-headline px-3.5 text-[12.5px] font-semibold text-[#111308] transition-transform active:scale-[0.97] disabled:opacity-40"
             >
-              <div className="relative size-[112px] shrink-0">
-                <Cover src={featured.coverUrl} alt={featured.title} className="size-full rounded-[14px] shadow-[0_16px_35px_-15px_rgba(0,0,0,0.9)]" />
-                <span className="absolute inset-0 flex items-center justify-center rounded-[14px] bg-gradient-to-t from-black/45 via-black/5 to-transparent">
-                  <span className="absolute bottom-2 left-2 flex size-8 items-center justify-center rounded-full bg-white text-black shadow-xl transition-transform group-hover:scale-105">
-                    <Play className="size-4 fill-current" />
-                  </span>
-                </span>
-              </div>
-              <span className="min-w-0 flex-1 pb-1">
-                <span className="block text-[9px] font-bold uppercase tracking-[0.18em] text-white/45">Destacado</span>
-                <span className="mt-1.5 block line-clamp-2 text-[17px] font-semibold leading-tight tracking-[-0.015em]">{featured.title}</span>
-                <span className="mt-1 block truncate text-[12.5px] text-white/55">{featured.artists}</span>
-                <span className="mt-3 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-white/45">
-                  <span className="size-1 rounded-full bg-white/55" /> Escuchar ahora
-                </span>
-              </span>
+              <Play className="size-3.5 fill-current" />
+              Reproducir
             </button>
-          )}
+            <button
+              type="button"
+              aria-label="Reproducir en aleatorio"
+              disabled={!quickTracks.length}
+              onClick={() => play(true)}
+              className="flex size-9 items-center justify-center rounded-[9px] bg-white/[0.09] text-white/80 transition-colors hover:bg-white/[0.14] hover:text-white disabled:opacity-40"
+            >
+              <Shuffle className="size-4" />
+            </button>
+          </div>
         </div>
       </section>
+
       {mixes.length > 0 && (
-        <Section title="Hechos para ti">
+        <Section title="Tus mixes" className="mt-8">
           <Shelf>
-            {mixes.map((m) => (
-              <MediaCard key={m.id} size="lg" link={{ to: "/mix/$id", params: { id: m.id } }} cover={m.coverUrl} title={m.title}
-                subtitle={m.artists?.join(", ") || m.description || ""} onPlay={() => player().playTracks(m.tracks, 0, `mix:${m.id}`)} />
+            {mixes.map((mix, index) => (
+              <MixCard key={mix.id} mix={mix} index={index} />
             ))}
           </Shelf>
         </Section>
       )}
+
+      {listening.length > 0 && (
+        <Section title="Escuchando ahora" className="mt-9">
+          <ListeningNow tracks={listening} context="home:listening" />
+        </Section>
+      )}
+
       {!!artists.data?.length && (
-        <Section title="Tus artistas favoritos">
+        <Section title="Tus artistas" className="mt-10">
           <Shelf>
-            {artists.data.map((a) => (
-              <MediaCard key={a.id} round link={{ to: "/artist/$id", params: { id: a.id } }} cover={a.coverUrl} title={a.title} subtitle="Artista" />
+            {artists.data.map((artist) => (
+              <MediaCard
+                key={artist.id}
+                round
+                link={{ to: "/artist/$id", params: { id: artist.id } }}
+                cover={artist.coverUrl}
+                title={artist.title}
+                subtitle="Artista"
+              />
             ))}
           </Shelf>
         </Section>
       )}
+
       {recent.tracks.length > 0 && (
-        <Section title="Escuchado hace poco">
-          <div className="px-3 md:px-6"><TrackList tracks={recent.tracks.slice(0, 8)} context="recent" showAlbum={false} /></div>
+        <Section title="Escuchado hace poco" className="mt-10">
+          <div className="px-3 md:px-6">
+            <TrackList
+              tracks={recent.tracks.slice(0, 7)}
+              context="recent"
+              showAlbum={false}
+            />
+          </div>
         </Section>
       )}
+
       {!!popular.data?.length && (
-        <Section title="Popular esta semana">
-          <div className="px-3 md:px-6"><TrackList tracks={popular.data.slice(0, 10)} context="popular" numbered showAlbum={false} /></div>
+        <Section title="Popular esta semana" className="mt-10">
+          <div className="px-3 md:px-6">
+            <TrackList
+              tracks={popular.data.slice(0, 8)}
+              context="popular"
+              numbered
+              showAlbum={false}
+            />
+          </div>
         </Section>
       )}
+
       {!!albums.data?.length && (
-        <Section title="Álbumes populares">
+        <Section title="Álbumes populares" className="mt-10">
           <Shelf>
-            {albums.data.map((a) => (
-              <MediaCard key={a.id} link={{ to: "/album/$id", params: { id: a.id } }} cover={a.coverUrl ?? undefined} title={a.title} subtitle={a.artist} />
+            {albums.data.map((album) => (
+              <MediaCard
+                key={album.id}
+                link={{ to: "/album/$id", params: { id: album.id } }}
+                cover={album.coverUrl ?? undefined}
+                title={album.title}
+                subtitle={album.artist}
+              />
             ))}
           </Shelf>
         </Section>

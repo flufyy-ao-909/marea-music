@@ -112,17 +112,17 @@ export function EqualizerPanel() {
         ))}
       </div>
       <div className="flex flex-wrap gap-1.5">
-        <button type="button" onClick={() => setGains(FLAT_EQ)} className={cn(chip, eqGains.every((g) => g === 0) ? "bg-foreground text-background" : "bg-fill text-muted-foreground hover:text-foreground")}>Plano</button>
+        <button type="button" onClick={() => setGains(FLAT_EQ)} className={cn(chip, eqGains.every((g) => g === 0) ? "bg-headline text-[#111308]" : "bg-fill text-muted-foreground hover:text-foreground")}>Plano</button>
         {tab !== "custom" &&
           EQ_PRESETS.filter((p) => p.category === tab).map((p) => (
-            <button key={p.id} type="button" title={EQ_PRESET_LABELS[p.id]?.hint} onClick={() => setGains(p.gains)} className={cn(chip, preset?.id === p.id ? "bg-foreground text-background" : "bg-fill text-muted-foreground hover:text-foreground")}>
+            <button key={p.id} type="button" title={EQ_PRESET_LABELS[p.id]?.hint} onClick={() => setGains(p.gains)} className={cn(chip, preset?.id === p.id ? "bg-headline text-[#111308]" : "bg-fill text-muted-foreground hover:text-foreground")}>
               {EQ_PRESET_LABELS[p.id]?.name ?? p.id}
             </button>
           ))}
         {tab === "custom" && (
           <>
             {eqCustom.map((p) => (
-              <span key={p.id} className={cn(chip, "gap-1.5 pr-1.5", custom?.id === p.id ? "bg-foreground text-background" : "bg-fill text-muted-foreground")}>
+              <span key={p.id} className={cn(chip, "gap-1.5 pr-1.5", custom?.id === p.id ? "bg-headline text-[#111308]" : "bg-fill text-muted-foreground")}>
                 <button type="button" onClick={() => setGains(p.gains)}>{p.name}</button>
                 <button type="button" aria-label="Eliminar ajuste" onClick={() => setPlayerState({ eqCustom: eqCustom.filter((c) => c.id !== p.id) })} className="rounded-full p-0.5 hover:bg-foreground/15"><X className="size-3" /></button>
               </span>

@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { Music } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 function coverGradient(seed: string): string {
@@ -65,10 +64,14 @@ export function Cover({
           />
         </>
       ) : (
-        <div className="flex size-full items-center justify-center text-white/65">
-          <span className="flex size-[42%] items-center justify-center rounded-full border border-white/15 bg-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]">
-            <Music className="size-[45%] drop-shadow-sm" />
-          </span>
+        <div className="flex size-full items-center justify-center">
+          <img
+            src="/liner-icon.png"
+            alt=""
+            aria-hidden
+            draggable={false}
+            className="size-[46%] opacity-90 mix-blend-screen"
+          />
         </div>
       )}
       <div
