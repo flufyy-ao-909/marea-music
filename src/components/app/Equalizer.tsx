@@ -18,6 +18,9 @@ const fmt = (db: number) => `${db > 0 ? "+" : ""}${Number.isInteger(db) ? db : d
 const ratio = (db: number) => (db - EQ_MIN_DB) / (EQ_MAX_DB - EQ_MIN_DB);
 
 function setGains(gains: number[]) {
+  if (player().isMobilePlayback() && !getPlayerState().eqMobile) {
+    player().activateMobileEqualizer();
+  }
   setPlayerState({ eqGains: gains, eqEnabled: true });
   player().applyEq();
 }
@@ -44,7 +47,7 @@ function Band({ hz, value, dimmed, onChange }: { hz: number; value: number; dimm
         aria-valuemin={EQ_MIN_DB}
         aria-valuemax={EQ_MAX_DB}
         aria-valuenow={value}
-        className={cn("relative h-36 w-6 cursor-ns-resize touch-none outline-none", dimmed && "opacity-45")}
+        className={cn("relative h-40 w-7 cursor-ns-resize touch-none outline-none sm:h-36 sm:w-8", dimmed && "opacity-45")}
         onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); fromY(e.clientY); }}
         onPointerMove={(e) => { if (e.currentTarget.hasPointerCapture(e.pointerId)) fromY(e.clientY); }}
         onDoubleClick={() => onChange(0)}
@@ -63,8 +66,10 @@ function Band({ hz, value, dimmed, onChange }: { hz: number; value: number; dimm
 }
 
 export function EqualizerPanel() {
-  const { eqEnabled, eqGains, eqCustom, source } = usePlayer((s) => ({ eqEnabled: s.eqEnabled, eqGains: s.eqGains, eqCustom: s.eqCustom, source: s.source }));
+  const { eqEnabled, eqMobile, eqGains, eqCustom, source } = usePlayer((s) => ({ eqEnabled: s.eqEnabled, eqMobile: s.eqMobile, eqGains: s.eqGains, eqCustom: s.eqCustom, source: s.source }));
   const eqAvailable = player().canEqualize();
+  const mobile = player().isMobilePlayback();
+  const eqOn = eqEnabled && (!mobile || eqMobile);
   const preset = findEqPreset(eqGains);
   const custom = findEqCustomPreset(eqCustom, eqGains);
   const [tab, setTab] = useState<Tab>(preset?.category ?? (custom ? "custom" : "enhance"));
@@ -87,12 +92,53 @@ export function EqualizerPanel() {
           <p className="text-[15px] font-semibold">Ecualizador</p>
           <p className="text-[13px] text-muted-foreground">Modela el sonido banda por banda</p>
         </div>
-        <Switch aria-label="Activar ecualizador" checked={eqEnabled && eqAvailable} disabled={!eqAvailable} onCheckedChange={(v) => { setPlayerState({ eqEnabled: v }); player().applyEq(); }} />
+        <Switch
+          aria-label="Activar ecualizador"
+          checked={eqOn && eqAvailable}
+          disabled={!eqAvailable}
+          onCheckedChange={(v) => {
+            if (v && mobile && !eqMobile) {
+              player().activateMobileEqualizer();
+              return;
+            }
+            setPlayerState({ eqEnabled: v });
+            player().applyEq();
+          }}
+        />
       </div>
       {!eqAvailable && (
         <p className="rounded-[10px] bg-fill px-3 py-2 text-[12px] leading-relaxed text-muted-foreground">
-          En móviles y tablets el audio se reproduce directamente para seguir sonando con la pantalla bloqueada. El ecualizador no se aplica en este dispositivo.
+          Este navegador no puede procesar el ecualizador. El audio seguirá reproduciéndose sin cambios.
         </p>
+      )}
+      {eqAvailable && mobile && !eqMobile && (
+        <div className="rounded-[10px] bg-fill px-3 py-2 text-[12px] leading-relaxed text-muted-foreground">
+          <p>
+            El audio directo es el que mejor sigue sonando con la pantalla bloqueada. Activa el ecualizador para procesar el sonido en este dispositivo.
+          </p>
+          <button
+            type="button"
+            onClick={() => player().activateMobileEqualizer()}
+            className="mt-2 inline-flex h-8 items-center rounded-[7px] bg-headline px-2.5 text-[12px] font-semibold text-[#111308] transition-transform active:scale-[0.97]"
+          >
+            Activar en este móvil
+          </button>
+        </div>
+      )}
+      {eqAvailable && mobile && eqMobile && (
+        <div className="rounded-[10px] bg-fill px-3 py-2 text-[12px] leading-relaxed text-muted-foreground">
+          <p>Ecualizador procesado en este dispositivo. El modo directo es el más estable con la pantalla bloqueada.</p>
+          <button
+            type="button"
+            onClick={() => {
+              setPlayerState({ eqEnabled: false, eqMobile: false });
+              window.location.reload();
+            }}
+            className="mt-1 font-semibold text-foreground underline underline-offset-2"
+          >
+            Volver al modo directo
+          </button>
+        </div>
       )}
       {source === "youtube" && (
         <p className="rounded-[10px] bg-fill px-3 py-2 text-[12px] text-muted-foreground">
@@ -101,7 +147,7 @@ export function EqualizerPanel() {
       )}
       <div className="no-scrollbar -mx-1 flex justify-between gap-0.5 overflow-x-auto px-1">
         {EQ_BANDS.map((hz, i) => (
-          <Band key={hz} hz={hz} value={eqGains[i] ?? 0} dimmed={!eqEnabled} onChange={(db) => setGains(eqGains.map((g, j) => (j === i ? db : g)))} />
+          <Band key={hz} hz={hz} value={eqGains[i] ?? 0} dimmed={!eqOn} onChange={(db) => setGains(eqGains.map((g, j) => (j === i ? db : g)))} />
         ))}
       </div>
       <div className="flex gap-1 rounded-[10px] bg-fill p-1">
@@ -149,7 +195,7 @@ export function EqualizerDialog() {
   const open = useUi((s) => s.equalizerOpen);
   return (
     <Dialog open={open} onOpenChange={(v) => setUi({ equalizerOpen: v })}>
-      <DialogContent className="max-w-[440px] rounded-[20px] border-border bg-popover/90 backdrop-blur-2xl max-sm:bottom-0 max-sm:top-auto max-sm:translate-y-0 max-sm:rounded-b-none">
+      <DialogContent className="max-w-[440px] rounded-[20px] border-border bg-popover/90 backdrop-blur-2xl max-sm:bottom-0 max-sm:top-auto max-sm:max-h-[calc(100dvh-16px)] max-sm:translate-y-0 max-sm:overflow-y-auto max-sm:rounded-b-none">
         <DialogTitle className="sr-only">Ecualizador</DialogTitle>
         <DialogDescription className="sr-only">Ajusta las frecuencias del sonido</DialogDescription>
         <EqualizerPanel />

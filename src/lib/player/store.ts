@@ -22,6 +22,7 @@ export interface PlayerState {
   volume: number;
   muted: boolean;
   eqEnabled: boolean;
+  eqMobile: boolean;
   eqGains: number[];
   eqCustom: EqCustomPreset[];
   fullscreen: boolean;
@@ -45,6 +46,7 @@ const initial: PlayerState = {
   volume: 0.8,
   muted: false,
   eqEnabled: true,
+  eqMobile: false,
   eqGains: FLAT_EQ,
   eqCustom: [],
   fullscreen: false,
@@ -63,8 +65,9 @@ export function setPlayerState(patch: Partial<PlayerState>): void {
   state = { ...state, ...patch };
   listeners.forEach((l) => l());
   if (
-    "volume" in patch || "muted" in patch || "eqEnabled" in patch || "eqGains" in patch ||
-    "eqCustom" in patch || "shuffle" in patch || "repeat" in patch || "autoplay" in patch
+    "volume" in patch || "muted" in patch || "eqEnabled" in patch || "eqMobile" in patch ||
+    "eqGains" in patch || "eqCustom" in patch || "shuffle" in patch || "repeat" in patch ||
+    "autoplay" in patch
   ) savePrefs();
 }
 
@@ -108,9 +111,11 @@ export function currentTrack(s: PlayerState = state): Track | null {
 
 function savePrefs() {
   try {
-    const { volume, muted, eqEnabled, eqGains, eqCustom, shuffle, repeat, autoplay } = state;
-    localStorage.setItem(PREFS_KEY, JSON.stringify({ volume, muted, eqEnabled, eqGains, eqCustom, shuffle, repeat, autoplay }));
-  } catch {}
+    const { volume, muted, eqEnabled, eqMobile, eqGains, eqCustom, shuffle, repeat, autoplay } = state;
+    localStorage.setItem(PREFS_KEY, JSON.stringify({ volume, muted, eqEnabled, eqMobile, eqGains, eqCustom, shuffle, repeat, autoplay }));
+  } catch {
+    // Storage can be unavailable in private or embedded browsers.
+  }
 }
 
 // Call from an effect: localStorage is browser-only.
@@ -124,6 +129,7 @@ export function loadPlayerPrefs(): void {
       volume: typeof p["volume"] === "number" ? Math.min(1, Math.max(0, p["volume"])) : state.volume,
       muted: p["muted"] === true,
       eqEnabled: p["eqEnabled"] !== false,
+      eqMobile: p["eqMobile"] === true,
       eqGains: normalizeEqGains(p["eqGains"]),
       eqCustom: normalizeEqCustomPresets(p["eqCustom"]),
       shuffle: p["shuffle"] === true,
@@ -131,5 +137,7 @@ export function loadPlayerPrefs(): void {
       autoplay: p["autoplay"] !== false,
     };
     listeners.forEach((l) => l());
-  } catch {}
+  } catch {
+    // Ignore malformed or unavailable stored preferences.
+  }
 }

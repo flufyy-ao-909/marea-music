@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
+import { CoverMark } from "./CoverMark";
 
 function coverGradient(seed: string): string {
   let hash = 0;
@@ -64,15 +65,16 @@ export function Cover({
           />
         </>
       ) : (
-        <div className="flex size-full items-center justify-center">
-          <img
-            src="/liner-icon.png"
-            alt=""
+        <>
+          <div aria-hidden className="cover-fallback-grid absolute inset-0 opacity-70" />
+          <div
             aria-hidden
-            draggable={false}
-            className="size-[46%] opacity-90 mix-blend-screen"
+            className="absolute inset-0 bg-[radial-gradient(circle_at_30%_16%,rgba(255,255,255,0.16),transparent_58%)]"
           />
-        </div>
+          <div className="relative flex size-full items-center justify-center">
+            <CoverMark className="size-[42%] shadow-[0_14px_34px_rgba(0,0,0,0.4)]" />
+          </div>
+        </>
       )}
       <div
         aria-hidden

@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Play } from "lucide-react";
+import { CoverMark } from "./CoverMark";
 import { HalftoneCover } from "./HalftoneCover";
 import { player } from "@/lib/player/engine";
 import type { DailyMix } from "@/lib/liner/queries";
@@ -18,13 +19,7 @@ export function MixCard({ mix, index }: { mix: DailyMix; index: number }) {
           className="relative block aspect-square overflow-hidden rounded-[9px] bg-[#0c0e0a] outline-none ring-offset-2 ring-offset-background focus-visible:ring-2 focus-visible:ring-headline"
         >
           <HalftoneCover src={mix.coverUrl} className="absolute inset-0" />
-          <img
-            src="/liner-icon.png"
-            alt=""
-            aria-hidden
-            draggable={false}
-            className="pointer-events-none absolute left-2.5 top-2.5 size-7 rounded-[7px] shadow-[0_4px_14px_rgba(0,0,0,0.5)] ring-1 ring-white/25 md:left-3 md:top-3 md:size-8"
-          />
+          <CoverMark className="pointer-events-none absolute left-2.5 top-2.5 size-8 md:left-3 md:top-3 md:size-9" />
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/45 via-black/5 to-transparent" />
           <span className="pointer-events-none absolute inset-x-0 bottom-1.5 inline-flex items-baseline gap-x-2 px-3 font-display text-[34px] font-extrabold leading-none tracking-[-0.06em] text-white [text-shadow:0_2px_18px_rgba(0,0,0,0.35)] sm:text-[38px] md:bottom-2 md:px-3.5 md:text-[42px]">
             <span>MIX</span>

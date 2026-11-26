@@ -9,21 +9,48 @@
       <stop offset="0" stop-color="#e4f5b7" stop-opacity="0.5" />
       <stop offset="1" stop-color="#e4f5b7" stop-opacity="0" />
     </radialGradient>
-    <pattern id="liked-dots" width="6" height="6" patternUnits="userSpaceOnUse">
-      <circle cx="3" cy="3" r="1.35" fill="#e4f5b7" fill-opacity="0.28" />
-      <circle cx="0" cy="0" r="0.9" fill="#e4f5b7" fill-opacity="0.12" />
+    <linearGradient id="liked-heart" x1="0.15" y1="0" x2="0.85" y2="1">
+      <stop offset="0" stop-color="#f7ffe6" />
+      <stop offset="0.55" stop-color="#dcf5a8" />
+      <stop offset="1" stop-color="#a9d267" />
+    </linearGradient>
+    <filter id="liked-soft" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="18" />
+    </filter>
+    <pattern id="liked-dots" width="7" height="7" patternUnits="userSpaceOnUse">
+      <circle cx="3.5" cy="3.5" r="1.2" fill="#e4f5b7" fill-opacity="0.24" />
+      <circle cx="0" cy="0" r="0.8" fill="#e4f5b7" fill-opacity="0.1" />
     </pattern>
   </defs>
   <rect width="640" height="640" fill="url(#liked-bg)" />
   <circle cx="320" cy="300" r="280" fill="url(#liked-glow)" />
+  <g fill="none" stroke="#e4f5b7">
+    <circle cx="320" cy="300" r="238" stroke-opacity="0.12" />
+    <circle cx="320" cy="300" r="266" stroke-opacity="0.06" />
+  </g>
   <rect width="640" height="640" fill="url(#liked-dots)" />
   <g transform="translate(160 158) scale(13.4)">
     <path
       d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.29 1.51 4.04 3 5.5l7 7Z"
-      fill="#e4f5b7"
-      stroke="#e4f5b7"
-      stroke-width="0.8"
+      fill="#dff5b0"
+      opacity="0.28"
+      filter="url(#liked-soft)"
+    />
+    <path
+      d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.29 1.51 4.04 3 5.5l7 7Z"
+      fill="url(#liked-heart)"
+      stroke="#f4ffd8"
+      stroke-opacity="0.5"
+      stroke-width="0.55"
       stroke-linejoin="round"
+    />
+    <path
+      d="M8.4 6.2c-.7.7-1 1.5-1 2.4"
+      fill="none"
+      stroke="#ffffff"
+      stroke-opacity="0.45"
+      stroke-width="0.7"
+      stroke-linecap="round"
     />
   </g>
 </svg>

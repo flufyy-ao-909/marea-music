@@ -37,10 +37,10 @@ class PlayerEngine {
   constructor() {
     this.audio = new Audio();
     this.audio.preload = "auto";
-    // The equalizer graph needs CORS on desktop. On mobile the element owns
-    // playback directly, so CORS mode is unnecessary and can interfere with
-    // background media sessions on iOS.
-    if (!this.mobilePlayback) this.audio.crossOrigin = "anonymous";
+    // Direct mobile playback must not opt into CORS: the element owns the
+    // stream and background sessions are more reliable without it. When the
+    // mobile equalizer is enabled we switch back to the relayed/CORS path.
+    this.applyCrossOrigin();
     this.audio.setAttribute("playsinline", "true");
     this.audio.setAttribute("webkit-playsinline", "true");
     // On phones and tablets the element must own the audio output. A Web Audio
@@ -116,6 +116,7 @@ class PlayerEngine {
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) {
         this.enablePlaybackAudioSession();
+        if (this.ctx?.state === "suspended") void this.ctx.resume();
         if (getPlayerState().isPlaying) this.startKeepAlive();
         return;
       }
@@ -167,11 +168,53 @@ class PlayerEngine {
 
   // ---- audio graph -------------------------------------------------------
   canEqualize() {
-    return !this.mobilePlayback;
+    if (typeof window === "undefined") return false;
+    return Boolean(
+      window.AudioContext ??
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext,
+    );
+  }
+
+  // Direct audio is the default on phones because it is the path that survives
+  // the lock screen most reliably. The equalizer opts into the processed path.
+  isMobilePlayback() {
+    return this.mobilePlayback;
+  }
+
+  private usesProcessedAudio() {
+    return !this.mobilePlayback || getPlayerState().eqMobile;
+  }
+
+  private applyCrossOrigin() {
+    if (this.usesProcessedAudio()) {
+      if (this.audio.crossOrigin !== "anonymous") this.audio.crossOrigin = "anonymous";
+    } else if (this.audio.hasAttribute("crossorigin")) {
+      this.audio.removeAttribute("crossorigin");
+    }
+  }
+
+  // The processed path needs the same-origin relay: Web Audio would receive
+  // silence from a cross-origin media element that has no CORS approval.
+  activateMobileEqualizer() {
+    if (!this.mobilePlayback) return;
+    setPlayerState({ eqMobile: true, eqEnabled: true });
+    this.applyCrossOrigin();
+    this.applyEq();
+    if (!this.nativeUrl || !this.isNative() || this.nativeProxied) return;
+    const source = this.src();
+    if (source !== "liner" && source !== "stream") return;
+    void this.startNative(
+      this.nativeUrl,
+      source,
+      this.token,
+      true,
+      this.audio.currentTime,
+      !this.audio.paused,
+    );
   }
 
   private ensureGraph() {
-    if (this.ctx || !this.canEqualize()) return;
+    if (this.ctx || !this.canEqualize() || !this.usesProcessedAudio()) return;
     try {
       const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       const ctx = new Ctx();
@@ -191,6 +234,7 @@ class PlayerEngine {
       node.connect(ctx.destination);
       this.ctx = ctx;
       this.preamp = preamp;
+      if (ctx.state === "suspended") void ctx.resume();
       this.applyEq();
     } catch {
       this.ctx = null;
@@ -199,6 +243,8 @@ class PlayerEngine {
 
   applyEq() {
     if (!this.canEqualize()) return;
+    if (!this.ctx && !this.usesProcessedAudio()) return;
+    this.ensureGraph();
     const { eqEnabled, eqGains } = getPlayerState();
     const active = isEqActive(eqEnabled, eqGains);
     const t = this.ctx?.currentTime ?? 0;
@@ -217,6 +263,7 @@ class PlayerEngine {
   private unlock() {
     this.enablePlaybackAudioSession();
     this.primeMobileAudio();
+    this.applyCrossOrigin();
     this.ensureGraph();
     if (this.ctx?.state === "suspended") void this.ctx.resume();
   }
@@ -352,6 +399,8 @@ class PlayerEngine {
     source: "liner" | "stream",
     token: number,
     forceProxy = false,
+    startAt = 0,
+    autoplay = true,
   ) {
     setPlayerState({ source });
     this.lastNativeTime = 0;
@@ -359,13 +408,34 @@ class PlayerEngine {
     this.nativeUrl = url;
     this.nativeToken = token;
     // Liner's R2 object can be played directly by the media element on phones.
-    // YouTube's signed URLs need the relay headers, and desktop needs the
-    // same-origin CORS path for the equalizer, so those stay proxied.
-    this.nativeProxied = forceProxy || !this.mobilePlayback || source === "stream";
+    // YouTube's signed URLs need the relay headers, and any processed/equalized
+    // path needs the same-origin relay for CORS, so those stay proxied.
+    this.nativeProxied =
+      forceProxy ||
+      !this.mobilePlayback ||
+      source === "stream" ||
+      (this.mobilePlayback && getPlayerState().eqMobile);
     this.enablePlaybackAudioSession();
+    this.applyCrossOrigin();
     this.audio.loop = this.mobilePlayback;
     this.audio.src = this.nativeProxied ? audioProxyUrl(url) : url;
+    if (startAt > 0) {
+      const seek = () => {
+        if (token !== this.token) return;
+        try {
+          this.audio.currentTime = startAt;
+        } catch {
+          // Seeking is best-effort while the new stream is loading.
+        }
+      };
+      if (this.audio.readyState >= 1) seek();
+      else this.audio.addEventListener("loadedmetadata", seek, { once: true });
+    }
     this.applyEq();
+    if (!autoplay) {
+      setPlayerState({ buffering: false, isPlaying: false });
+      return;
+    }
     try {
       await this.audio.play();
     } catch {
@@ -453,6 +523,7 @@ class PlayerEngine {
   // ---- events ------------------------------------------------------------
   private onPlaying() {
     this.enablePlaybackAudioSession();
+    if (this.ctx?.state === "suspended") void this.ctx.resume();
     setPlayerState({ isPlaying: true, buffering: false, error: null });
     this.tracker.playing();
     this.syncMediaSessionState("playing");
