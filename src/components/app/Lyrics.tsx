@@ -6,6 +6,7 @@ import type { Track } from "@/lib/liner/model";
 import { player } from "@/lib/player/engine";
 import { activeLine, isSynced, parseLyrics, type LyricLine } from "@/lib/player/lyrics";
 import { useLyricsStyle, type LyricsMode } from "@/lib/player/lyrics-style";
+import { useCoverPalette } from "@/lib/cover-palette";
 import { usePlayer } from "@/lib/player/store";
 import { cn } from "@/lib/utils";
 import { LyricsStyleButton } from "./LyricsStyleMenu";
@@ -105,6 +106,7 @@ async function fetchLyrics(track: Track): Promise<LyricLine[]> {
 export function LyricsView({ track, immersive = false }: { track: Track; immersive?: boolean }) {
   const positionMs = usePlayer((s) => s.positionMs);
   const style = useLyricsStyle();
+  const palette = useCoverPalette(track.coverUrl);
   const [following, setFollowing] = useState(true);
   const scrollRef = useRef<HTMLDivElement>(null);
   const lineRefs = useRef<Array<HTMLDivElement | null>>([]);
@@ -166,6 +168,9 @@ export function LyricsView({ track, immersive = false }: { track: Track; immersi
 
   const rootStyle = {
     "--lyric-scale": style.fontScale,
+    "--ambient-a": palette.primary,
+    "--ambient-b": palette.secondary,
+    "--ambient-c": palette.accent,
     "--lyric-enter-blur": style.blur
       ? style.mode === "effects"
         ? "12px"

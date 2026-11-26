@@ -29,12 +29,18 @@ class PlayerEngine {
   private mediaPrimed = false;
   private keepAlive: HTMLAudioElement | null = null;
   private retryArmed = false;
+  private nativeUrl: string | null = null;
+  private nativeProxied = false;
+  private nativeToken = 0;
   private readonly silenceUrl = "/audio/silence.wav";
 
   constructor() {
     this.audio = new Audio();
     this.audio.preload = "auto";
-    this.audio.crossOrigin = "anonymous";
+    // The equalizer graph needs CORS on desktop. On mobile the element owns
+    // playback directly, so CORS mode is unnecessary and can interfere with
+    // background media sessions on iOS.
+    if (!this.mobilePlayback) this.audio.crossOrigin = "anonymous";
     this.audio.setAttribute("playsinline", "true");
     this.audio.setAttribute("webkit-playsinline", "true");
     // On phones and tablets the element must own the audio output. A Web Audio
@@ -108,15 +114,27 @@ class PlayerEngine {
       this.lastNativeTime = a.currentTime;
     });
     document.addEventListener("visibilitychange", () => {
-      if (document.hidden) return;
+      if (document.hidden) {
+        this.enablePlaybackAudioSession();
+        if (getPlayerState().isPlaying) this.startKeepAlive();
+        return;
+      }
       if (this.ctx?.state === "suspended") void this.ctx.resume();
       this.syncMediaSessionPosition();
     });
     a.addEventListener("ended", () => { if (this.isNative()) this.onEnded(); });
     a.addEventListener("error", () => {
       if (!this.isNative() || !a.getAttribute("src")) return;
+      if (this.nativeToken !== this.token) return;
       const track = currentTrack();
       if (!track) return;
+      // Mobile Liner audio is loaded straight from R2 so the stream is not tied
+      // to the page or the worker while iOS is suspended. If that direct URL is
+      // rejected, retry the same object through the same-origin relay.
+      if (this.nativeUrl && !this.nativeProxied) {
+        void this.startNative(this.nativeUrl, "liner", this.token, true);
+        return;
+      }
       // Liner's signed URL can expire or be missing for a track: try direct
       // audio before falling back to the YouTube iframe. If direct audio was
       // already the source, the iframe is the last stop.
@@ -329,12 +347,24 @@ class PlayerEngine {
 
   // Liner R2 first, then direct YouTube audio through the same-origin relay,
   // and only then the YouTube iframe.
-  private async startNative(url: string, source: "liner" | "stream", token: number) {
+  private async startNative(
+    url: string,
+    source: "liner" | "stream",
+    token: number,
+    forceProxy = false,
+  ) {
     setPlayerState({ source });
     this.lastNativeTime = 0;
     this.loading = false;
+    this.nativeUrl = url;
+    this.nativeToken = token;
+    // Liner's R2 object can be played directly by the media element on phones.
+    // YouTube's signed URLs need the relay headers, and desktop needs the
+    // same-origin CORS path for the equalizer, so those stay proxied.
+    this.nativeProxied = forceProxy || !this.mobilePlayback || source === "stream";
+    this.enablePlaybackAudioSession();
     this.audio.loop = this.mobilePlayback;
-    this.audio.src = audioProxyUrl(url);
+    this.audio.src = this.nativeProxied ? audioProxyUrl(url) : url;
     this.applyEq();
     try {
       await this.audio.play();
@@ -422,6 +452,7 @@ class PlayerEngine {
 
   // ---- events ------------------------------------------------------------
   private onPlaying() {
+    this.enablePlaybackAudioSession();
     setPlayerState({ isPlaying: true, buffering: false, error: null });
     this.tracker.playing();
     this.syncMediaSessionState("playing");
@@ -594,6 +625,8 @@ class PlayerEngine {
     this.stopBackends();
     this.stopKeepAlive();
     this.audio.removeAttribute("src");
+    this.nativeUrl = null;
+    this.nativeToken = this.token;
     this.loading = false;
     // A fresh session needs a fresh gesture prime, otherwise the next async
     // track would start behind the lock screen without an audio session.

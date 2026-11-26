@@ -365,12 +365,84 @@
 }
 
 .lyrics-mode-effects .lyrics-line.is-active {
+  position: relative;
   letter-spacing: -0.022em;
 }
 
+.lyrics-mode-effects .lyrics-line.is-active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -0.14em;
+  width: clamp(32px, 2.8ch, 76px);
+  height: 2px;
+  pointer-events: none;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--ambient-a, var(--accent)) 88%, white),
+    color-mix(in oklab, var(--ambient-b, var(--accent)) 76%, white),
+    color-mix(in oklab, var(--ambient-c, var(--accent)) 68%, white)
+  );
+  box-shadow: 0 0 16px color-mix(in oklab, var(--ambient-a, var(--accent)) 28%, transparent);
+  transform-origin: left center;
+  animation: lyric-effects-underline 7s ease-in-out infinite;
+}
+
+/* Effects mode keeps the two-column composition intact and only paints the
+   words that have already been sung. The palette comes from the cover; the
+   slow background-position drift is the movement, never another layer over
+   the text. */
 .lyrics-mode-effects .lyrics-word-sung,
 .lyrics-mode-effects .lyrics-line.is-active > span:not(.lyrics-word) {
-  color: var(--foreground);
+  background-image: linear-gradient(
+    100deg,
+    color-mix(in oklab, var(--foreground) 94%, white) 0%,
+    color-mix(in oklab, var(--ambient-a, var(--accent)) 42%, white) 25%,
+    color-mix(in oklab, var(--ambient-b, var(--accent)) 38%, white) 50%,
+    color-mix(in oklab, var(--ambient-c, var(--accent)) 34%, white) 76%,
+    color-mix(in oklab, var(--foreground) 94%, white) 100%
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: lyric-effects-shimmer 9s ease-in-out infinite alternate;
+}
+
+@keyframes lyric-effects-shimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes lyric-effects-underline {
+  0%,
+  100% {
+    opacity: 0.48;
+    transform: scaleX(0.72);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lyrics-mode-effects .lyrics-word-sung,
+  .lyrics-mode-effects .lyrics-line.is-active > span:not(.lyrics-word) {
+    animation: none;
+    background-position: 35% 50%;
+  }
+
+  .lyrics-mode-effects .lyrics-line.is-active::after {
+    animation: none;
+    opacity: 0.8;
+    transform: none;
+  }
 }
 
 @keyframes lyric-dust-drift {

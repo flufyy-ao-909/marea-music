@@ -16,9 +16,9 @@ export const LYRICS_MODE_LABELS: Record<
   LyricsMode,
   { name: string; hint: string }
 > = {
-  effects: { name: "Efectos", hint: "Transición suave, color y movimiento" },
-  default: { name: "Default", hint: "Equilibrado y legible" },
-  minimal: { name: "Minimal", hint: "Solo tipografía limpia" },
+  effects: { name: "Efectos", hint: "Color de portada y pulso" },
+  default: { name: "Default", hint: "Blanco limpio, sin color" },
+  minimal: { name: "Minimal", hint: "Solo tipografía, sin efectos" },
 };
 
 const STORAGE_KEY = "liner_lyrics_style";
