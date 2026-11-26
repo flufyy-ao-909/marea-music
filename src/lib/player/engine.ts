@@ -10,7 +10,7 @@ import { currentTrack, getPlayerState, setPlayerState, type PlayerState } from "
 import { isYoutubeId, nextIndex, previousIndex, shuffleAround } from "./queue";
 import { YoutubeBackend } from "./youtube";
 import { PlayTracker } from "./telemetry";
-import { isMobilePlaybackDevice } from "./platform";
+import { isIOSDevice, isMobilePlaybackDevice } from "./platform";
 
 class PlayerEngine {
   private audio: HTMLAudioElement;
@@ -27,6 +27,8 @@ class PlayerEngine {
   private lastNativeTime = 0;
   private loading = false;
   private mediaPrimed = false;
+  private keepAlive: HTMLAudioElement | null = null;
+  private retryArmed = false;
   private readonly silenceUrl = "/audio/silence.wav";
 
   constructor() {
@@ -48,7 +50,23 @@ class PlayerEngine {
     this.audio.style.cssText =
       "position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;";
     if (typeof document !== "undefined") {
-      const mount = () => document.body?.appendChild(this.audio);
+      const mount = () => {
+        document.body?.appendChild(this.audio);
+        if (!isIOSDevice()) return;
+        // A second, permanently silent element keeps WebKit's audio session
+        // active while the real element swaps streams (WebKit bug 261554). It
+        // also makes hardware/lock-screen transport actions survive suspension.
+        const keepAlive = new Audio(this.silenceUrl);
+        keepAlive.id = "liner-audio-keepalive";
+        keepAlive.loop = true;
+        keepAlive.preload = "auto";
+        keepAlive.setAttribute("playsinline", "true");
+        keepAlive.setAttribute("aria-hidden", "true");
+        keepAlive.style.cssText =
+          "position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;";
+        document.body?.appendChild(keepAlive);
+        this.keepAlive = keepAlive;
+      };
       if (document.body) mount();
       else document.addEventListener("DOMContentLoaded", mount, { once: true });
     }
@@ -205,7 +223,9 @@ class PlayerEngine {
   // the real URL is ready; the same element keeps the audio session alive when
   // the screen locks.
   private primeMobileAudio() {
-    if (!this.mobilePlayback || this.mediaPrimed) return;
+    if (!this.mobilePlayback) return;
+    this.startKeepAlive();
+    if (this.mediaPrimed) return;
     if (this.audio.getAttribute("src")) {
       this.mediaPrimed = true;
       return;
@@ -220,6 +240,32 @@ class PlayerEngine {
     } catch {
       this.mediaPrimed = false;
     }
+  }
+
+  private startKeepAlive() {
+    const keepAlive = this.keepAlive;
+    if (!keepAlive || !keepAlive.paused) return;
+    void keepAlive.play().catch(() => undefined);
+  }
+
+  private stopKeepAlive() {
+    this.keepAlive?.pause();
+  }
+
+  // If iOS refuses the first stream that arrives after the async lookup, the
+  // next tap anywhere retries it inside a fresh user gesture instead of leaving
+  // the player silently stuck.
+  private armPlayRetry(token: number) {
+    if (this.retryArmed) return;
+    this.retryArmed = true;
+    const retry = () => {
+      window.removeEventListener("pointerdown", retry, true);
+      window.removeEventListener("touchstart", retry, true);
+      this.retryArmed = false;
+      if (token === this.token) void this.audio.play().catch(() => undefined);
+    };
+    window.addEventListener("pointerdown", retry, { capture: true, once: true });
+    window.addEventListener("touchstart", retry, { capture: true, once: true });
   }
 
   // Keep the element running through an async track change while the page is
@@ -293,7 +339,10 @@ class PlayerEngine {
     try {
       await this.audio.play();
     } catch {
-      if (token === this.token) setPlayerState({ isPlaying: false, buffering: false });
+      if (token === this.token) {
+        setPlayerState({ isPlaying: false, buffering: false });
+        this.armPlayRetry(token);
+      }
     }
   }
 
@@ -307,6 +356,9 @@ class PlayerEngine {
   // there so the native path keeps working instead of immediately hitting the
   // iframe fallback.
   private preferredCodec(): "opus" | "aac" {
+    // iOS can advertise partial WebM support while failing to decode Opus in a
+    // media element, so always ask YouTube for the AAC/MP4 stream there.
+    if (isIOSDevice()) return "aac";
     try {
       const probe = document.createElement("audio");
       return probe.canPlayType('audio/webm; codecs="opus"') ? "opus" : "aac";
@@ -402,6 +454,7 @@ class PlayerEngine {
   }
 
   pause() {
+    this.stopKeepAlive();
     if (this.src() === "youtube") this.yt.pause();
     else this.audio.pause();
   }
@@ -429,6 +482,7 @@ class PlayerEngine {
     }
     this.tracker.flush();
     this.stopBackends();
+    this.stopKeepAlive();
     setPlayerState({ isPlaying: false, positionMs: 0 });
   }
 
@@ -538,6 +592,7 @@ class PlayerEngine {
   stopAll() {
     this.tracker.flush();
     this.stopBackends();
+    this.stopKeepAlive();
     this.audio.removeAttribute("src");
     this.loading = false;
     // A fresh session needs a fresh gesture prime, otherwise the next async

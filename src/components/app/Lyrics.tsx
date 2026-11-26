@@ -6,7 +6,6 @@ import type { Track } from "@/lib/liner/model";
 import { player } from "@/lib/player/engine";
 import { activeLine, isSynced, parseLyrics, type LyricLine } from "@/lib/player/lyrics";
 import { useLyricsStyle, type LyricsMode } from "@/lib/player/lyrics-style";
-import { useCoverPalette } from "@/lib/cover-palette";
 import { usePlayer } from "@/lib/player/store";
 import { cn } from "@/lib/utils";
 import { LyricsStyleButton } from "./LyricsStyleMenu";
@@ -106,7 +105,6 @@ async function fetchLyrics(track: Track): Promise<LyricLine[]> {
 export function LyricsView({ track, immersive = false }: { track: Track; immersive?: boolean }) {
   const positionMs = usePlayer((s) => s.positionMs);
   const style = useLyricsStyle();
-  const palette = useCoverPalette(track.coverUrl);
   const [following, setFollowing] = useState(true);
   const scrollRef = useRef<HTMLDivElement>(null);
   const lineRefs = useRef<Array<HTMLDivElement | null>>([]);
@@ -138,7 +136,7 @@ export function LyricsView({ track, immersive = false }: { track: Track; immersi
     const target =
       container.scrollTop +
       (lineRect.top - containerRect.top) -
-      container.clientHeight * (immersive ? 0.44 : 0.4) +
+      container.clientHeight * (immersive ? 0.48 : 0.4) +
       lineRect.height / 2;
     container.scrollTo({ top: Math.max(0, target), behavior: "smooth" });
   }, [current, following, lines.length, immersive]);
@@ -168,14 +166,11 @@ export function LyricsView({ track, immersive = false }: { track: Track; immersi
 
   const rootStyle = {
     "--lyric-scale": style.fontScale,
-    "--ambient-a": palette.primary,
-    "--ambient-b": palette.secondary,
-    "--ambient-c": palette.accent,
     "--lyric-enter-blur": style.blur
       ? style.mode === "effects"
-        ? "18px"
+        ? "12px"
         : style.mode === "default"
-          ? "10px"
+          ? "8px"
           : "0px"
       : "0px",
   } as CSSProperties;
@@ -190,15 +185,6 @@ export function LyricsView({ track, immersive = false }: { track: Track; immersi
       data-mode={style.mode}
       data-blur={style.blur ? "true" : "false"}
     >
-      {style.mode === "effects" && style.animatedBackground && (
-        <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-          <div className="lyrics-aurora absolute left-1/2 top-1/2 size-[min(90vw,620px)] -translate-x-1/2 -translate-y-1/2 animate-float-b opacity-70" />
-          <div className="ambient-orb ambient-orb-a opacity-30 animate-float-a" />
-          <div className="ambient-orb ambient-orb-b opacity-25 animate-float-b" />
-          <div className="lyrics-dust absolute inset-0" />
-        </div>
-      )}
-
       {!immersive && (
         <div className="relative flex shrink-0 items-center justify-between gap-3 px-1 pb-3">
           <span className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground/60">
@@ -223,7 +209,7 @@ export function LyricsView({ track, immersive = false }: { track: Track; immersi
           <div
             className={cn(
               "space-y-6 px-1 pt-8",
-              immersive && "mx-auto w-full max-w-[min(92vw,980px)] pt-[18vh]",
+              immersive && "mx-auto w-full max-w-[720px] pt-[18vh]",
             )}
             aria-label="Buscando la letra"
           >
@@ -231,7 +217,7 @@ export function LyricsView({ track, immersive = false }: { track: Track; immersi
               <div
                 key={index}
                 className="h-[1.05em] animate-pulse rounded-full bg-foreground/[0.07]"
-                style={{ width, fontFamily: "var(--font-lyrics)", fontSize: "calc(clamp(27px, 3.6vw, 52px) * var(--lyric-scale))" }}
+                style={{ width, fontFamily: "var(--font-lyrics)", fontSize: "calc(clamp(26px, 2.5vw, 34px) * var(--lyric-scale))" }}
               />
             ))}
           </div>
@@ -264,19 +250,18 @@ export function LyricsView({ track, immersive = false }: { track: Track; immersi
               className={cn(
                   "no-scrollbar lyrics-mask h-full overflow-y-auto overscroll-contain px-1",
                   immersive
-                    ? "pb-[42%] pt-[26%] md:pb-[36%] md:pt-[24%]"
+                    ? "pb-[42%] pt-[30%] md:pb-[38%] md:pt-[26%]"
                     : "pb-[38%] pt-[24%]",
                 )}
             >
               <div
                 className={cn(
-                  "space-y-4 md:space-y-5",
-                  immersive && "mx-auto w-full max-w-[min(92vw,980px)] space-y-5 md:space-y-6",
+                  "space-y-5 md:space-y-6",
+                  immersive && "mx-auto w-full max-w-[720px] space-y-5 md:space-y-7",
                 )}
               >
                 {lines.map((line, index) => {
                   const active = index === current;
-                  const past = current >= 0 && index < current;
                   const background = line.background || line.words?.every((word) => word.background);
                   return (
                     <div
@@ -295,23 +280,19 @@ export function LyricsView({ track, immersive = false }: { track: Track; immersi
                       }}
                       className={cn(
                         "lyrics-line max-w-[40ch] whitespace-pre-wrap",
-                        immersive && "max-w-[min(92vw,980px)]",
+                        immersive && "max-w-[720px]",
                         line.timeMs !== null &&
                           "cursor-pointer rounded-[6px] outline-none focus-visible:ring-2 focus-visible:ring-white/20",
-                        background
-                          ? "pl-3 font-medium text-foreground/35"
-                          : "",
+                        background && "pl-3 font-medium",
                         active
                           ? "is-active text-foreground"
-                          : past
-                            ? "text-foreground/20 hover:text-foreground/45"
-                            : "text-foreground/35 hover:text-foreground/60",
+                          : "hover:opacity-60",
                       )}
                       data-active={active ? "true" : "false"}
                       data-background={background ? "true" : "false"}
                     >
                       {line.text === "♪" ? (
-                        <span className="inline-flex items-center gap-2 text-[0.55em] font-medium text-foreground/35">
+                        <span className="inline-flex items-center gap-2 text-[0.55em] font-medium text-foreground/45">
                           <span className="inline-block size-1.5 rounded-full bg-current" />
                           <span className="inline-block size-1.5 rounded-full bg-current" />
                           <span className="inline-block size-1.5 rounded-full bg-current" />

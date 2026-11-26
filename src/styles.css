@@ -302,12 +302,11 @@
 
 .lyrics-line {
   font-family: var(--font-lyrics);
-  font-size: calc(clamp(27px, 3.6vw, 52px) * var(--lyric-scale));
-  line-height: 1.16;
-  letter-spacing: -0.028em;
+  font-size: calc(clamp(26px, 2.5vw, 34px) * var(--lyric-scale));
+  line-height: 1.38;
+  letter-spacing: -0.022em;
   font-weight: 600;
-  text-wrap: balance;
-  opacity: 0.38;
+  opacity: 0.34;
   transform: translateY(0);
   transition:
     color 760ms var(--lyric-ease),
@@ -316,15 +315,15 @@
     transform 900ms var(--lyric-ease);
 }
 
-.lyrics-stage[data-blur="true"] .lyrics-line:not(.is-active) {
-  filter: blur(1.2px);
-}
-
 .lyrics-line[data-background="true"] {
-  font-size: calc(clamp(17px, 2.1vw, 29px) * var(--lyric-scale));
+  font-size: calc(clamp(20px, 1.9vw, 26px) * var(--lyric-scale));
   font-weight: 500;
   letter-spacing: -0.01em;
-  opacity: 0.26;
+  opacity: 0.3;
+}
+
+.lyrics-line.is-active[data-background="true"] {
+  opacity: 1;
 }
 
 .lyrics-line.is-active {
@@ -371,15 +370,7 @@
 
 .lyrics-mode-effects .lyrics-word-sung,
 .lyrics-mode-effects .lyrics-line.is-active > span:not(.lyrics-word) {
-  background: linear-gradient(
-    100deg,
-    #ffffff 4%,
-    color-mix(in oklab, var(--ambient-a, var(--accent)) 66%, white) 54%,
-    #ffffff 100%
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--foreground);
 }
 
 @keyframes lyric-dust-drift {
@@ -399,7 +390,7 @@
 }
 
 .lyrics-mode-default .lyrics-line.is-active {
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .lyrics-mode-minimal .lyrics-line {

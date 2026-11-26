@@ -112,7 +112,7 @@ function ControlsDock({
       style={{ paddingBottom: "max(env(safe-area-inset-bottom), 14px)" }}
       className="relative z-10 mx-auto w-full max-w-[780px] shrink-0 px-3 pt-2 md:px-6 md:pb-6"
     >
-      <div className="liner-glass rounded-[24px] border-white/[0.09] px-3.5 py-3 shadow-[0_24px_70px_-28px_rgba(0,0,0,0.95)] md:rounded-[28px] md:px-5 md:py-4">
+      <div className="rounded-[24px] border border-white/[0.09] bg-[#090a08]/92 px-3.5 py-3 shadow-[0_24px_70px_-28px_rgba(0,0,0,0.95)] backdrop-blur-2xl md:rounded-[28px] md:px-5 md:py-4">
         {panel === "queue" && (
           <div className="mb-3 flex items-center gap-3 md:hidden">
             <Cover src={track.coverUrl} className="size-10 rounded-[8px]" />
@@ -175,6 +175,48 @@ function ControlsDock({
             </button>
           </div>
         </div>
+      </div>
+    </div>
+  );
+}
+
+function LyricsNowPlaying({ track, error }: { track: Track; error: string | null }) {
+  const big = largeCover(track.coverUrl);
+  return (
+    <div className="mx-auto flex w-full max-w-[340px] flex-col">
+      <Cover
+        src={big}
+        priority
+        sizes="(min-width: 1024px) 30vw, 320px"
+        className="aspect-square w-full max-w-[min(100%,40vh)] rounded-[16px] shadow-[0_30px_90px_-25px_rgba(0,0,0,0.9)]"
+      />
+      <div className="mt-5 flex w-full items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="truncate text-[23px] font-bold tracking-[-0.02em]">{track.title}</h2>
+          <ArtistLinks track={track} className="mt-0.5 block truncate text-[14px] text-muted-foreground" />
+        </div>
+        <LikeButton
+          track={track}
+          className="size-10 shrink-0 border border-white/10 bg-black/20 backdrop-blur-xl"
+          size="size-[18px]"
+        />
+      </div>
+      {error && <p className="mt-3 text-[12px] leading-relaxed text-destructive">{error}</p>}
+      <Timeline big className="mt-5" />
+      <div className="mt-4 flex items-center justify-between">
+        <ShuffleButton className="size-9" />
+        <div className="flex items-center gap-3">
+          <SkipButton dir="prev" className="size-11" iconClass="size-5" />
+          <PlayPauseButton
+            className="size-[56px] shadow-[0_14px_38px_-14px_rgba(0,0,0,0.9)]"
+            iconClass="size-6"
+          />
+          <SkipButton dir="next" className="size-11" iconClass="size-5" />
+        </div>
+        <RepeatButton className="size-9" />
+      </div>
+      <div className="mt-4 flex justify-center">
+        <VolumeControl className="w-[180px] justify-center" />
       </div>
     </div>
   );
@@ -254,16 +296,33 @@ export function FullscreenPlayer() {
         </div>
         <div className="flex shrink-0 items-center gap-2">
           {lyricsStage && <LyricsStyleButton compact />}
+          {lyricsStage && (
+            <button
+              type="button"
+              aria-label="Cola"
+              onClick={() => toggle("queue")}
+              className="hidden size-10 items-center justify-center rounded-full border border-white/10 bg-black/20 text-muted-foreground backdrop-blur-xl transition-colors hover:bg-white/10 hover:text-foreground lg:flex"
+            >
+              <ListMusic className="size-[18px]" />
+            </button>
+          )}
           <TrackMenu track={track} className="size-10 border border-white/10 bg-black/20 backdrop-blur-xl" />
         </div>
       </header>
 
       {lyricsStage ? (
         <>
-          <div className="relative z-10 flex min-h-0 flex-1 flex-col px-3 pt-1 md:px-10">
-            <LyricsView track={track} immersive />
+          <div className="relative z-10 flex min-h-0 flex-1 flex-col px-3 pt-1 md:px-10 lg:grid lg:grid-cols-[minmax(300px,0.85fr)_minmax(0,1.15fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-10 lg:px-12 lg:py-3">
+            <div className="hidden min-h-0 flex-col items-center justify-center lg:flex">
+              <LyricsNowPlaying track={track} error={error} />
+            </div>
+            <div className="relative flex min-h-0 flex-1 flex-col">
+              <LyricsView track={track} immersive />
+            </div>
           </div>
-          <ControlsDock track={track} panel={panel} error={error} onToggle={toggle} />
+          <div className="lg:hidden">
+            <ControlsDock track={track} panel={panel} error={error} onToggle={toggle} />
+          </div>
         </>
       ) : (
         <>
