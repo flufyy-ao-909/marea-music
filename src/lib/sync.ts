@@ -3,11 +3,23 @@ import { useQueryClient } from "@tanstack/react-query";
 import { getSupabase } from "@/lib/auth/client";
 import { useAuth } from "@/lib/auth/use-auth";
 
-/**
- * Keeps every open device in step: Supabase Realtime invalidates the library
- * and social caches whenever a row this account can see changes. Without it a
- * playlist edited on the phone only appeared on the laptop after a reload.
- */
+// Anything that changes what the library or the community screens show.
+const TABLES = [
+  "playlists",
+  "playlist_tracks",
+  "playlist_members",
+  "library_likes",
+  "library_saved",
+  "stories",
+  "messages",
+  "feed_posts",
+  "feed_likes",
+] as const;
+
+// A single action can touch several rows (add a track also bumps the playlist),
+// and importing a library writes dozens, so refetching per row would be waste.
+const DEBOUNCE_MS = 300;
+
 export function useCloudSync() {
   const userId = useAuth().user?.id ?? null;
   const qc = useQueryClient();
@@ -15,28 +27,26 @@ export function useCloudSync() {
   useEffect(() => {
     if (!userId) return;
     const supabase = getSupabase();
-    const library = () => void qc.invalidateQueries({ queryKey: ["library"] });
-    const social = () => void qc.invalidateQueries({ queryKey: ["social"] });
+    let pending: ReturnType<typeof setTimeout> | null = null;
 
-    const channel = supabase
-      .channel(`marea-sync-${userId}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "playlists" }, library)
-      .on("postgres_changes", { event: "*", schema: "public", table: "playlist_tracks" }, library)
-      .on("postgres_changes", { event: "*", schema: "public", table: "playlist_members" }, library)
-      .on("postgres_changes", { event: "*", schema: "public", table: "library_likes" }, library)
-      .on("postgres_changes", { event: "*", schema: "public", table: "library_saved" }, library)
-      .on("postgres_changes", { event: "*", schema: "public", table: "stories" }, social)
-      .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, social)
-      .on("postgres_changes", { event: "*", schema: "public", table: "feed_posts" }, social)
-      .on("postgres_changes", { event: "*", schema: "public", table: "feed_likes" }, social)
-      .subscribe();
-
-    // Realtime can be asleep on a locked phone, so returning to the app always
-    // pulls a fresh copy as well.
     const refresh = () => {
-      library();
-      social();
+      if (pending) clearTimeout(pending);
+      pending = setTimeout(() => {
+        pending = null;
+        void qc.invalidateQueries({ queryKey: ["library"] });
+        void qc.invalidateQueries({ queryKey: ["social"] });
+      }, DEBOUNCE_MS);
     };
+
+    let channel = supabase.channel("marea-sync");
+    for (const table of TABLES) {
+      channel = channel.on("postgres_changes", { event: "*", schema: "public", table }, refresh);
+    }
+    channel.subscribe((status) => {
+      if (import.meta.env.DEV) console.info("[marea] realtime:", status);
+    });
+
+    // A phone that slept loses the socket, so coming back always refetches.
     const onVisible = () => {
       if (document.visibilityState === "visible") refresh();
     };
@@ -44,6 +54,7 @@ export function useCloudSync() {
     document.addEventListener("visibilitychange", onVisible);
 
     return () => {
+      if (pending) clearTimeout(pending);
       window.removeEventListener("focus", refresh);
       document.removeEventListener("visibilitychange", onVisible);
       void supabase.removeChannel(channel);
