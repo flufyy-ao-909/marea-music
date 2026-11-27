@@ -3,6 +3,7 @@ import { ChevronDown, ListMusic, MicVocal, SlidersHorizontal, X } from "lucide-r
 import { Cover } from "./Cover";
 import { ArtistLinks } from "./ArtistLinks";
 import { LikeButton } from "./LikeButton";
+import { DislikeButton } from "./DislikeButton";
 import { TrackMenu } from "./TrackMenu";
 import { LyricsView } from "./Lyrics";
 import { LyricsStyleButton } from "./LyricsStyleMenu";
@@ -132,7 +133,10 @@ function ControlsDock({
               <p className="truncate text-[14px] font-semibold">{track.title}</p>
               <p className="truncate text-[12px] text-muted-foreground">{track.artists}</p>
             </div>
-            <LikeButton track={track} className="size-9" size="size-4" />
+            <div className="flex shrink-0 items-center gap-1">
+              <LikeButton track={track} className="size-9" size="size-4" />
+              <DislikeButton track={track} className="size-9" size="size-4" />
+            </div>
           </div>
         )}
         {error && <p className="mb-2 text-[13px] text-destructive">{error}</p>}
@@ -376,11 +380,18 @@ export function FullscreenPlayer() {
                     className="mt-0.5 block truncate text-[14px] text-muted-foreground md:text-[15px]"
                   />
                 </div>
-                <LikeButton
-                  track={track}
-                  className="size-10 shrink-0 border border-white/10 bg-black/20 backdrop-blur-xl"
-                  size="size-[18px]"
-                />
+                <div className="flex shrink-0 items-center gap-1">
+                  <LikeButton
+                    track={track}
+                    className="size-10 border border-white/10 bg-black/20 backdrop-blur-xl"
+                    size="size-[18px]"
+                  />
+                  <DislikeButton
+                    track={track}
+                    className="size-10 border border-white/10 bg-black/20 backdrop-blur-xl"
+                    size="size-[18px]"
+                  />
+                </div>
               </div>
             </div>
 

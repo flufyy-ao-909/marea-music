@@ -102,7 +102,7 @@ Tablas principales:
 | --- | --- |
 | `profiles` | Perfil público, `@usuario` y rol (`user` / `admin`) |
 | `playlists`, `playlist_tracks`, `playlist_members` | Listas personales (`kind = personal`) y compartidas (`kind = shared`) |
-| `library_likes`, `library_saved` | Me gusta y elementos guardados de la biblioteca |
+| `library_likes`, `library_saved`, `library_dislikes` | Me gusta, elementos guardados y canciones vetadas de los mixes |
 | `feed_posts`, `feed_likes` | Publicaciones del feed y sus me gusta |
 | `stories`, `messages` | Historias de 24 h y mensajes directos |
 

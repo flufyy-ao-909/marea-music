@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import { Disc3, ListEnd, ListPlus, ListStart, MoreHorizontal, Radio, Trash2, User } from "lucide-react";
+import { Disc3, ListEnd, ListPlus, ListStart, MoreHorizontal, Radio, ThumbsDown, Trash2, User } from "lucide-react";
+import { useIsDisliked, useToggleDislike } from "@/lib/library/queries";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -10,6 +11,8 @@ import { cn } from "@/lib/utils";
 
 export function TrackMenu({ track, onRemove, className }: { track: Track; onRemove?: (() => void) | undefined; className?: string }) {
   const artist = track.artistList?.find((a) => a.id && a.id !== "unknown");
+  const disliked = useIsDisliked(track.id);
+  const dislike = useToggleDislike();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -24,6 +27,10 @@ export function TrackMenu({ track, onRemove, className }: { track: Track; onRemo
         <DropdownMenuItem onSelect={() => player().addToQueue(track)}><ListEnd /> Añadir a la cola</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => void player().startRadio(track)}><Radio /> Iniciar radio</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => setUi({ addToPlaylist: track })}><ListPlus /> Añadir a una lista</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => dislike.mutate({ track, disliked })}>
+          <ThumbsDown className={disliked ? "fill-current" : undefined} />
+          {disliked ? "Quitar de No me gusta" : "No me gusta"}
+        </DropdownMenuItem>
         {(artist || track.album?.id) && <DropdownMenuSeparator />}
         {artist?.id && (
           <DropdownMenuItem asChild>

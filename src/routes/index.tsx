@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Play, Shuffle } from "lucide-react";
+import { Play, RefreshCw, Shuffle } from "lucide-react";
 import { MediaCard, Section, Shelf } from "@/components/app/Shelf";
 import { MixCard } from "@/components/app/MixCard";
 import { ListeningNow } from "@/components/app/ListeningNow";
@@ -34,7 +34,7 @@ function greeting() {
 }
 
 function Home() {
-  const { mixes } = useMixes();
+  const { mixes, rotate } = useMixes();
   const recent = useRecentTracks();
   const popular = useDiscoveryTracks();
   const albums = useDiscoveryAlbums();
@@ -116,7 +116,21 @@ function Home() {
       </section>
 
       {mixes.length > 0 && (
-        <Section title="Tus mixes" className="mt-8">
+        <Section
+          title="Tus mixes"
+          className="mt-8"
+          action={
+            <button
+              type="button"
+              onClick={rotate}
+              title="Generar otros mixes"
+              className="inline-flex items-center gap-1.5 rounded-[8px] px-2.5 py-1.5 text-[12px] font-medium text-white/50 transition-colors hover:bg-white/[0.07] hover:text-white"
+            >
+              <RefreshCw className="size-3.5" />
+              Cambiar
+            </button>
+          }
+        >
           <Shelf>
             {mixes.map((mix, index) => (
               <MixCard key={mix.id} mix={mix} index={index} />

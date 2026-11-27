@@ -142,6 +142,41 @@ export async function setCloudLike(track: Track, liked: boolean): Promise<void> 
       { onConflict: "user_id,track_id" },
     );
   if (error) throw error;
+  // Liking a song removes it from the dislikes: the two are exclusive.
+  await db().from("library_dislikes").delete().eq("user_id", userId).eq("track_id", track.id);
+}
+
+// ---- disliked songs ---------------------------------------------------------
+
+export async function listCloudDislikes(): Promise<Track[]> {
+  const { data, error } = await db()
+    .from("library_dislikes")
+    .select("track")
+    .order("disliked_at", { ascending: false });
+  if (error) throw error;
+  return (data ?? []).map((row) => (row as { track: Track }).track);
+}
+
+export async function setCloudDislike(track: Track, disliked: boolean): Promise<void> {
+  const userId = await currentUserId();
+  if (disliked) {
+    const { error } = await db()
+      .from("library_dislikes")
+      .delete()
+      .eq("user_id", userId)
+      .eq("track_id", track.id);
+    if (error) throw error;
+    return;
+  }
+  const { error } = await db()
+    .from("library_dislikes")
+    .upsert(
+      { user_id: userId, track_id: track.id, track, disliked_at: new Date().toISOString() },
+      { onConflict: "user_id,track_id" },
+    );
+  if (error) throw error;
+  // A song cannot be liked and disliked at the same time.
+  await db().from("library_likes").delete().eq("user_id", userId).eq("track_id", track.id);
 }
 
 // ---- saved albums, artists and playlists ------------------------------------

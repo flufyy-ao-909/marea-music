@@ -13,10 +13,12 @@ import {
   getCloudPlaylist,
   importDeviceItems,
   importDevicePlaylists,
+  listCloudDislikes,
   listCloudLikes,
   listCloudPlaylists,
   listCloudSaved,
   removeCloudTrack,
+  setCloudDislike,
   setCloudLike,
   setCloudSaved,
 } from "./cloud";
@@ -29,6 +31,7 @@ export const qk = {
   discoveryAlbums: ["catalog", "discovery-albums"] as const,
   library: ["library"] as const,
   liked: ["library", "liked"] as const,
+  disliked: ["library", "disliked"] as const,
   history: ["library", "history"] as const,
   playlists: ["library", "playlists"] as const,
   playlist: (id: string) => ["library", "playlist", id] as const,
@@ -74,9 +77,15 @@ const DISCOVERY_SEEDS = [
   "hip hop",
 ];
 
-function discoverySeed(): string {
-  const index = new Date().getUTCDate() % DISCOVERY_SEEDS.length;
+function discoverySeed(offset = 0): string {
+  const index = (new Date().getUTCDate() + offset) % DISCOVERY_SEEDS.length;
   return DISCOVERY_SEEDS[index] ?? DISCOVERY_SEEDS[0]!;
+}
+
+function shift<T>(items: T[], by: number): T[] {
+  if (!items.length) return items;
+  const offset = by % items.length;
+  return offset ? [...items.slice(offset), ...items.slice(0, offset)] : items;
 }
 
 function tracksFromResults(items: SearchResult[]): Track[] {
@@ -90,8 +99,8 @@ async function searchTracks(query: string): Promise<Track[]> {
   return tracksFromResults((await catalog.search("top hits", "track")).items);
 }
 
-export function useDiscoveryTracks() {
-  const seed = discoverySeed();
+export function useDiscoveryTracks(rotation = 0) {
+  const seed = discoverySeed(rotation);
   return useQuery({
     queryKey: [...qk.discovery, seed],
     staleTime: 30 * MIN,
@@ -117,12 +126,14 @@ export function useDiscoveryAlbums() {
 
 // A local first set of mixes: discovery from today's search plus the user's
 // saved songs. The account-backed recommendation service can replace this later.
-export function useDailyMixes() {
-  const popular = useDiscoveryTracks();
+export function useDailyMixes(rotation = 0) {
+  const popular = useDiscoveryTracks(rotation);
   const liked = useLikedTracks();
+  const disliked = useDislikedTracks();
   const data = useMemo<DailyMix[]>(() => {
-    const base = popular.data ?? [];
-    const favorites = liked.data ?? [];
+    const blocked = new Set((disliked.data ?? []).map((track) => track.id));
+    const base = shift(popular.data ?? [], rotation * 5).filter((track) => !blocked.has(track.id));
+    const favorites = (liked.data ?? []).filter((track) => !blocked.has(track.id));
     const chunks: Array<{ title: string; description: string; tracks: Track[] }> = [];
     if (base.length) {
       chunks.push({
@@ -160,7 +171,7 @@ export function useDailyMixes() {
         artists: uniqueArtists(mix.tracks),
         coverUrl: mix.tracks[0]?.coverUrl ?? "",
       }));
-  }, [popular.data, liked.data]);
+  }, [popular.data, liked.data, disliked.data, rotation]);
 
   return {
     data,
@@ -204,6 +215,39 @@ export function useToggleLike() {
       void qc.invalidateQueries({ queryKey: ["social"] });
     },
     onError: () => toast.error("No se pudo actualizar Me gusta."),
+  });
+}
+
+export function useDislikedTracks() {
+  const userId = useUserId();
+  return useQuery({
+    queryKey: [...qk.disliked, userId],
+    enabled: Boolean(userId),
+    staleTime: 0,
+    queryFn: async (): Promise<Track[]> => (userId ? listCloudDislikes() : []),
+  });
+}
+
+export function useIsDisliked(id: string | undefined): boolean {
+  const { data } = useDislikedTracks();
+  return Boolean(id && data?.some((track) => track.id === id));
+}
+
+export function useToggleDislike() {
+  const userId = useUserId();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ track, disliked }: { track: Track; disliked: boolean }) => {
+      if (!userId) throw new Error("Inicia sesión para personalizar tus mixes.");
+      await setCloudDislike(track, disliked);
+    },
+    onSuccess: (_data, { disliked }) => {
+      toast.success(
+        disliked ? "Volverá a aparecer en tus mixes" : "No volverá a aparecer en tus mixes",
+      );
+      void qc.invalidateQueries({ queryKey: qk.library });
+    },
+    onError: () => toast.error("No se pudo actualizar No me gusta."),
   });
 }
 
