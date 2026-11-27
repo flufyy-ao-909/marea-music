@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import {
+  Download,
   ExternalLink,
   LockKeyhole,
   LogOut,
@@ -22,6 +23,7 @@ import { discordIdentity, userFromSupabase, userInitials } from "@/lib/auth/user
 import { setPlayerState, usePlayer } from "@/lib/player/store";
 import { setUi } from "@/lib/ui-state";
 import { pageHead } from "@/lib/head";
+import { isAppInstalled, promptInstall } from "@/lib/pwa-install";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/settings")({
@@ -83,6 +85,20 @@ function Settings() {
       toast.error(error instanceof Error ? error.message : "No se pudo conectar Discord.");
       setLinkingDiscord(false);
     }
+  };
+
+  const installApp = async () => {
+    if (isAppInstalled()) {
+      toast.success("Marea ya está instalada en este dispositivo.");
+      return;
+    }
+    const outcome = await promptInstall();
+    if (outcome === "accepted") {
+      toast.success("Instalando Marea…");
+      return;
+    }
+    if (outcome === "dismissed") return;
+    toast.info("Abre el menú del navegador y elige «Añadir a pantalla de inicio».");
   };
 
   const leave = async () => {
@@ -183,7 +199,7 @@ function Settings() {
       </Group>
 
       <Group title="Aplicación">
-        <div className={row}>
+        <button type="button" onClick={() => void installApp()} className={row}>
           <span className="flex min-w-0 items-center gap-3">
             <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-white/[0.06]">
               <Smartphone className="size-4 text-muted-foreground" />
@@ -191,11 +207,14 @@ function Settings() {
             <span>
               <span className="block text-[14px] font-medium">Instálala en tu móvil</span>
               <span className="block text-[12px] text-muted-foreground">
-                Añádela a la pantalla de inicio desde el menú del navegador.
+                {isAppInstalled()
+                  ? "Ya está instalada en este dispositivo."
+                  : "Añádela a la pantalla de inicio desde el menú del navegador."}
               </span>
             </span>
           </span>
-        </div>
+          <Download className="size-4 shrink-0 text-muted-foreground" />
+        </button>
       </Group>
 
       <Group title="Comunidad">
