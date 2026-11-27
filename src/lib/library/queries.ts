@@ -5,21 +5,17 @@ import { catalog } from "@/lib/catalog/catalog";
 import { toClientTrack, type Track } from "@/lib/music/model";
 import type { SearchResult } from "@/lib/music/contracts";
 import { useAuth } from "@/lib/auth/use-auth";
+import { readLibrary, type LibraryPlaylist, type SavedItem, type SavedType } from "./store";
 import {
-  readLibrary,
-  playlistView,
-  type LibraryPlaylist,
-  type SavedItem,
-  type SavedType,
-} from "./store";
-import {
-  addToPlaylist,
-  createPlaylist,
-  deletePlaylist,
-  removeFromPlaylist,
-  toggleLike,
-  toggleSaved,
-} from "./actions";
+  addCloudTrack,
+  createCloudPlaylist,
+  deleteCloudPlaylist,
+  getCloudPlaylist,
+  importDevicePlaylists,
+  listCloudPlaylists,
+  removeCloudTrack,
+} from "./cloud";
+import { toggleLike, toggleSaved } from "./actions";
 
 const MIN = 60_000;
 
@@ -229,9 +225,12 @@ export function usePlaylists() {
   return useQuery({
     queryKey: [...qk.playlists, userId],
     enabled: Boolean(userId),
-    staleTime: Infinity,
-    queryFn: async (): Promise<LibraryPlaylist[]> =>
-      userId ? readLibrary(userId).playlists.map(playlistView) : [],
+    staleTime: 0,
+    queryFn: async (): Promise<LibraryPlaylist[]> => {
+      if (!userId) return [];
+      await importDevicePlaylists(userId);
+      return listCloudPlaylists();
+    },
   });
 }
 
@@ -240,16 +239,10 @@ export function usePlaylist(id: string) {
   return useQuery({
     queryKey: [...qk.playlist(id), userId],
     enabled: Boolean(userId),
-    staleTime: Infinity,
+    staleTime: 0,
     queryFn: async () => {
       if (!userId) return undefined;
-      const playlist = readLibrary(userId).playlists.find((item) => item.id === id);
-      if (!playlist) return undefined;
-      const view = playlistView(playlist);
-      return {
-        playlist: view,
-        tracks: view.items.map((item) => ({ ...item.track, playlistItemId: item.id })),
-      };
+      return getCloudPlaylist(id);
     },
   });
 }
@@ -294,9 +287,9 @@ export function useCreatePlaylist() {
   const userId = useUserId();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (title: string) => {
+    mutationFn: async (title: string): Promise<LibraryPlaylist> => {
       if (!userId) throw new Error("Inicia sesión para crear listas.");
-      return createPlaylist(userId, title);
+      return createCloudPlaylist(title);
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: qk.library });
@@ -318,7 +311,7 @@ export function useAddToPlaylist() {
       title: string;
     }) => {
       if (!userId) throw new Error("Inicia sesión para añadir canciones.");
-      addToPlaylist(userId, playlistId, track);
+      await addCloudTrack(playlistId, track);
     },
     onSuccess: (_data, { title }) => {
       toast.success(`Añadida a ${title}`);
@@ -336,7 +329,7 @@ export function useRemoveFromPlaylist(playlistId: string) {
   return useMutation({
     mutationFn: async (itemId: string) => {
       if (!userId) throw new Error("Inicia sesión para editar listas.");
-      removeFromPlaylist(userId, playlistId, itemId);
+      await removeCloudTrack(itemId);
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: qk.library });
@@ -351,7 +344,7 @@ export function useDeletePlaylist() {
   return useMutation({
     mutationFn: async (playlistId: string) => {
       if (!userId) throw new Error("Inicia sesión para editar listas.");
-      deletePlaylist(userId, playlistId);
+      await deleteCloudPlaylist(playlistId);
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: qk.library });

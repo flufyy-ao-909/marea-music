@@ -20,6 +20,7 @@ export interface SharedPlaylist {
   created_at: string;
   updated_at: string;
   viewer_is_admin: boolean;
+  kind: "personal" | "shared";
 }
 
 export interface SharedTrackRow {
@@ -61,6 +62,7 @@ export async function listSharedPlaylists(): Promise<SharedPlaylist[]> {
   const { data, error } = await db()
     .from("playlist_overview")
     .select("*")
+    .eq("kind", "shared")
     .order("updated_at", { ascending: false });
   if (error) throw error;
   return (data ?? []) as SharedPlaylist[];
@@ -99,11 +101,12 @@ export async function getSharedMembers(id: string): Promise<SharedMember[]> {
 export async function createSharedPlaylist(
   title: string,
   isPublic = false,
+  kind: "personal" | "shared" = "shared",
 ): Promise<SharedPlaylist> {
   const owner = await currentUserId();
   const { data, error } = await db()
     .from("playlists")
-    .insert({ owner_id: owner, title: title.trim(), is_public: isPublic })
+    .insert({ owner_id: owner, title: title.trim(), is_public: isPublic, kind })
     .select("id")
     .single();
   if (error) throw error;
