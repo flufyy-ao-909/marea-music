@@ -78,7 +78,8 @@ function SharedPlaylistPage() {
     );
   }
 
-  const canEdit = playlist.is_owner || playlist.my_role === "editor";
+  const canManage = playlist.is_owner || playlist.viewer_is_admin;
+  const canEdit = canManage || playlist.my_role === "editor";
   const tracks = q.data.tracks;
   const listTracks: Track[] = tracks.map((row) => ({ ...row.track, playlistItemId: row.id }));
   const results = (search.data?.items ?? [])
@@ -103,7 +104,7 @@ function SharedPlaylistPage() {
         tracks={listTracks}
         context={`shared:${id}`}
         actions={
-          playlist.is_owner ? (
+          canManage ? (
             <HeroIconButton label="Eliminar lista" onClick={confirmDelete}>
               <Trash2 className="size-4" />
             </HeroIconButton>
@@ -182,7 +183,7 @@ function SharedPlaylistPage() {
           <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground/60">
             Personas con acceso
           </p>
-          {playlist.is_owner && (
+          {canManage && (
             <button
               type="button"
               onClick={() => update.mutate({ is_public: !playlist.is_public })}
@@ -228,7 +229,7 @@ function SharedPlaylistPage() {
                   @{member.username} · {member.role === "editor" ? "puede editar" : "solo escucha"}
                 </span>
               </span>
-              {playlist.is_owner && (
+              {canManage && (
                 <button
                   type="button"
                   onClick={() => removeMember.mutate(member.user_id)}
@@ -242,7 +243,7 @@ function SharedPlaylistPage() {
           ))}
         </ul>
 
-        {playlist.is_owner && (
+        {canManage && (
           <form
             className="mt-4 flex flex-col gap-2 sm:flex-row"
             onSubmit={(event) => {

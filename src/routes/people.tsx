@@ -50,6 +50,11 @@ function People() {
                     @{person.username}
                   </span>
                 </span>
+                {person.role === "admin" && (
+                  <span className="rounded-full bg-accent/15 px-2.5 py-1 text-[11px] font-semibold text-accent">
+                    Admin
+                  </span>
+                )}
                 {person.id === user?.id && (
                   <span className="rounded-full bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
                     Tú

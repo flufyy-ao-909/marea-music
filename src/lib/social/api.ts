@@ -19,6 +19,7 @@ export interface SharedPlaylist {
   cover_url: string | null;
   created_at: string;
   updated_at: string;
+  viewer_is_admin: boolean;
 }
 
 export interface SharedTrackRow {
@@ -42,6 +43,7 @@ export interface Person {
   username: string;
   display_name: string;
   avatar_url: string | null;
+  role: "user" | "admin";
 }
 
 function db() {
@@ -174,7 +176,7 @@ export async function removePlaylistMember(id: string, userId: string): Promise<
 export async function listPeople(): Promise<Person[]> {
   const { data, error } = await db()
     .from("profiles")
-    .select("id, username, display_name, avatar_url")
+    .select("id, username, display_name, avatar_url, role")
     .order("username", { ascending: true });
   if (error) throw error;
   return (data ?? []) as Person[];
