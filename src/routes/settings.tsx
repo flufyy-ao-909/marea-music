@@ -51,7 +51,14 @@ function Settings() {
   const [signingOut, setSigningOut] = useState(false);
   const [newPassword, setNewPassword] = useState("");
   const [savingPassword, setSavingPassword] = useState(false);
-  const [inDiscord, setInDiscord] = useState(false);
+  const [inDiscord, setInDiscord] = useState(() => {
+    if (typeof window === "undefined") return false;
+    try {
+      return window.localStorage.getItem("marea:discord-member") === "1";
+    } catch {
+      return false;
+    }
+  });
   const discord = discordIdentity(user);
 
   // The Worker finishes the Discord OAuth and reports back on /settings.
@@ -63,9 +70,19 @@ function Settings() {
     if (result === "joined") {
       toast.success("El bot te ha añadido al Discord de Marea");
       setInDiscord(true);
+      try {
+        window.localStorage.setItem("marea:discord-member", "1");
+      } catch {
+        // Private mode can reject storage; the row still updates this session.
+      }
     } else if (result === "already") {
       toast.info("Ya estabas en el Discord de Marea");
       setInDiscord(true);
+      try {
+        window.localStorage.setItem("marea:discord-member", "1");
+      } catch {
+        // Private mode can reject storage; the row still updates this session.
+      }
     } else if (result === "unconfigured") {
       toast.error("El bot de Discord todavía no está configurado.");
     } else {
