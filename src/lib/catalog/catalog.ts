@@ -11,6 +11,7 @@ import type {
   TrackDetails,
 } from "@/lib/music/contracts";
 import type { ResolvedMusicLink } from "./links";
+import type { DiscoveryResult } from "./discovery";
 
 export interface CatalogAudioStream {
   url: string;
@@ -46,6 +47,21 @@ export async function resolveLink(url: string): Promise<ResolvedMusicLink> {
   const res = await catalogCall({ data: { op: "link", url } });
   if (!res.ok) throw new LinkError(res.status);
   return JSON.parse(res.json) as ResolvedMusicLink;
+}
+
+export async function discovery(
+  input: {
+    artists?: string[];
+    seeds?: string[];
+    limit?: number;
+  } = {},
+): Promise<DiscoveryResult> {
+  return call<DiscoveryResult>({
+    op: "discovery",
+    artists: input.artists ?? [],
+    seeds: input.seeds ?? [],
+    limit: input.limit ?? 10,
+  });
 }
 
 export const catalog = {

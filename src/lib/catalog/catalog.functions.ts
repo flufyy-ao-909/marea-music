@@ -5,6 +5,7 @@ import { innertubeCatalog } from "./innertube/innertubeCatalog";
 import { InnertubeError } from "./innertube/innertubeClient";
 import { resolveDirectAudioStream, YouTubeAudioError } from "./innertube/innertubeAudio";
 import { MusicLinkError, resolveMusicLink } from "./links";
+import { discoveryTracks } from "./discovery";
 
 // Public music catalog (search, tracks, albums, artists, playlists, radio), read
 // from YouTube Music. Holds no user data.
@@ -43,6 +44,14 @@ export const catalogCall = createServerFn({ method: "POST" })
             break;
           case "link":
             result = await resolveMusicLink(data.url, AbortSignal.timeout(10_000));
+            break;
+          case "discovery":
+            result = await discoveryTracks({
+              artists: data.artists,
+              seeds: data.seeds,
+              limit: data.limit,
+              signal: AbortSignal.timeout(20_000),
+            });
             break;
         }
         return { ok: true, json: JSON.stringify(result) };

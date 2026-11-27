@@ -1,7 +1,9 @@
 import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { catalog } from "@/lib/catalog/catalog";
+import { catalog, discovery as catalogDiscovery } from "@/lib/catalog/catalog";
+import { isLowQualityTrack } from "@/lib/music/quality";
+import type { SearchAlbumItem } from "@/lib/music/contracts";
 import { toClientTrack, type Track } from "@/lib/music/model";
 import type { SearchResult } from "@/lib/music/contracts";
 import { useAuth } from "@/lib/auth/use-auth";
@@ -66,23 +68,10 @@ function useUserId(): string | null {
 
 // ---- discovery ---------------------------------------------------------------
 
-// Marea has no recommendation backend yet. The home page rotates a small set of
-// editorial searches against YouTube Music; the result is cached for a while and
-// no third-party account is involved.
-const DISCOVERY_SEEDS = [
-  "éxitos pop",
-  "nuevos lanzamientos",
-  "indie alternativo",
-  "electrónica",
-  "latin hits",
-  "hip hop",
-];
-
-function discoverySeed(offset = 0): string {
-  const index = (new Date().getUTCDate() + offset) % DISCOVERY_SEEDS.length;
-  return DISCOVERY_SEEDS[index] ?? DISCOVERY_SEEDS[0]!;
-}
-
+// Discovery is built from real releases (Deezer charts and the artists related to
+// what the listener plays) instead of YouTube Music's editorial results, then
+// matched to the playable catalog. Everything is filtered for compilations, DJ
+// sets and AI uploads.
 function shift<T>(items: T[], by: number): T[] {
   if (!items.length) return items;
   const offset = by % items.length;
@@ -95,34 +84,115 @@ function tracksFromResults(items: SearchResult[]): Track[] {
 
 async function searchTracks(query: string): Promise<Track[]> {
   const first = await catalog.search(query, "track");
-  const tracks = tracksFromResults(first.items);
+  const tracks = tracksFromResults(first.items).filter((track) => !isLowQualityTrack(track));
   if (tracks.length) return tracks;
-  return tracksFromResults((await catalog.search("top hits", "track")).items);
+  return tracksFromResults((await catalog.search("top hits", "track")).items).filter(
+    (track) => !isLowQualityTrack(track),
+  );
+}
+
+export interface TasteProfile {
+  artists: string[];
+  seedIds: string[];
+  blocked: Set<string>;
+  liked: Set<string>;
+}
+
+// The listener's own music decides what discovery suggests: the artists they
+// play and save most, minus everything they banned.
+export function useTasteProfile(): TasteProfile {
+  const history = useHistory();
+  const liked = useLikedTracks();
+  const disliked = useDislikedTracks();
+  return useMemo<TasteProfile>(() => {
+    const blocked = new Set((disliked.data ?? []).map((track) => track.id));
+    const saved = new Set((liked.data ?? []).map((track) => track.id));
+    const weights = new Map<string, number>();
+    const consider = (track: Track, weight: number) => {
+      if (!track.id || blocked.has(track.id) || isLowQualityTrack(track)) return;
+      for (const name of track.artistList?.map((artist) => artist.name) ??
+        track.artists.split(",")) {
+        const value = name.trim();
+        if (!value || value.toLowerCase() === "unknown artist") continue;
+        weights.set(value, (weights.get(value) ?? 0) + weight);
+      }
+    };
+    const recent = (history.data ?? []).filter(
+      (entry) => entry.track.id && !blocked.has(entry.track.id),
+    );
+    recent
+      .slice(0, 15)
+      .forEach((entry, index) => consider(entry.track, Math.max(0.5, 1 - index * 0.05)));
+    for (const track of liked.data ?? []) consider(track, 1.2);
+    const artists = [...weights.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 2)
+      .map(([name]) => name);
+    const seedIds = recent.slice(0, 2).map((entry) => entry.track.id);
+    return { artists, seedIds, blocked, liked: saved };
+  }, [history.data, liked.data, disliked.data]);
 }
 
 export function useDiscoveryTracks(rotation = 0) {
-  const seed = discoverySeed(rotation);
-  return useQuery({
-    queryKey: [...qk.discovery, seed],
+  const taste = useTasteProfile();
+  const key = `${taste.artists.join("~")}|${taste.seedIds.join(",")}`;
+  const query = useQuery({
+    queryKey: [...qk.discovery, key],
     staleTime: 30 * MIN,
-    queryFn: () => searchTracks(seed),
-  });
-}
-
-export function useDiscoveryAlbums() {
-  const seed = discoverySeed();
-  return useQuery({
-    queryKey: [...qk.discoveryAlbums, seed],
-    staleTime: 30 * MIN,
-    queryFn: async () => {
-      const first = await catalog.search(seed, "album");
-      const albums = first.items.filter((item) => item.type === "album");
-      if (albums.length) return albums;
-      return (await catalog.search("nuevos álbumes", "album")).items.filter(
-        (item) => item.type === "album",
-      );
+    queryFn: async (): Promise<Track[]> => {
+      try {
+        const result = await catalogDiscovery({
+          artists: taste.artists,
+          seeds: taste.seedIds,
+          limit: 12,
+        });
+        const tracks = result.items.map(toClientTrack).filter((track) => track.id);
+        if (tracks.length) return tracks;
+      } catch {
+        // The external catalog can be unreachable; fall back to a plain search.
+      }
+      return searchTracks(taste.artists[0] ?? "top hits");
     },
   });
+  const data = useMemo(() => {
+    const items = (query.data ?? []).filter((track) => !taste.blocked.has(track.id));
+    const fresh = items.filter((track) => !taste.liked.has(track.id));
+    return shift(fresh.length ? fresh : items, rotation * 3).slice(0, 10);
+  }, [query.data, taste, rotation]);
+  return {
+    data,
+    isLoading: query.isLoading && !data.length,
+    isError: query.isError,
+    refetch: query.refetch,
+  };
+}
+
+// Album shelf taken from the discovery tracks themselves, so it reflects the
+// listener's taste instead of editorial compilation albums.
+export function useDiscoveryAlbums() {
+  const discovery = useDiscoveryTracks();
+  const data = useMemo<SearchAlbumItem[]>(() => {
+    const seen = new Set<string>();
+    const albums: SearchAlbumItem[] = [];
+    for (const track of discovery.data) {
+      const album = track.album;
+      if (!album?.id || !album.title || seen.has(album.id)) continue;
+      seen.add(album.id);
+      const item: SearchAlbumItem = {
+        type: "album",
+        id: album.id,
+        title: album.title,
+        artists: (track.artistList ?? []).map((artist) => ({
+          id: artist.id ?? "",
+          name: artist.name,
+        })),
+      };
+      if (track.coverUrl) item.cover = { url: track.coverUrl, width: 500, height: 500 };
+      albums.push(item);
+    }
+    return albums.slice(0, 8);
+  }, [discovery.data]);
+  return { data, isLoading: discovery.isLoading, isError: discovery.isError };
 }
 
 // A local first set of mixes: discovery from today's search plus the user's
@@ -276,14 +346,19 @@ export function useHistory() {
 
 export function useRecentTracks() {
   const query = useHistory();
-  const tracks: Track[] = [];
-  const seen = new Set<string>();
-  for (const entry of query.data ?? []) {
-    if (!entry.track.id || seen.has(entry.track.id)) continue;
-    seen.add(entry.track.id);
-    tracks.push(entry.track);
-    if (tracks.length >= 30) break;
-  }
+  const disliked = useDislikedTracks();
+  const tracks = useMemo<Track[]>(() => {
+    const blocked = new Set((disliked.data ?? []).map((track) => track.id));
+    const out: Track[] = [];
+    const seen = new Set<string>();
+    for (const entry of query.data ?? []) {
+      if (!entry.track.id || seen.has(entry.track.id) || blocked.has(entry.track.id)) continue;
+      seen.add(entry.track.id);
+      out.push(entry.track);
+      if (out.length >= 30) break;
+    }
+    return out;
+  }, [query.data, disliked.data]);
   return { ...query, tracks };
 }
 
