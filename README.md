@@ -1,40 +1,63 @@
 # Marea
 
-Reproductor de música para el navegador: catálogo de YouTube Music, cuentas propias, biblioteca en la nube, listas compartidas, perfiles con feed e historias, mensajes y letras sincronizadas. Funciona como web y se instala como app en el móvil.
+Reproductor de música para el navegador con catálogo de YouTube Music, cuentas propias, biblioteca en la nube, listas compartidas, perfiles con feed e historias, mensajes y letras sincronizadas. Se usa como web y se instala como app en el móvil.
 
-- **App:** <https://marea.flufyy.workers.dev>
-- **Stack:** TanStack Start + Vite · Cloudflare Workers (Nitro) · Supabase · TypeScript
+**App:** <https://marea.flufyy.workers.dev> · **Stack:** TanStack Start + Vite · Cloudflare Workers · Supabase · TypeScript
+
+> **Licencia:** uso personal y privado únicamente. Puedes copiar el código para un proyecto tuyo que no sea público, pero no puedes publicarlo, desplegarlo, compartirlo ni usarlo comercialmente. Lee [Licencia](#licencia) y [LICENSE](LICENSE).
+
+## Contenido
+
+- [Qué incluye](#qué-incluye)
+- [Empezar en local](#empezar-en-local)
+- [Variables de entorno](#variables-de-entorno)
+- [Base de datos](#base-de-datos)
+- [Discord](#discord)
+- [Rutas](#rutas)
+- [Estructura](#estructura)
+- [Despliegue](#despliegue)
+- [Scripts](#scripts)
+- [Problemas típicos](#problemas-típicos)
+- [Licencia](#licencia)
 
 ## Qué incluye
 
 | Área | Detalle |
 | --- | --- |
 | Música | Catálogo público de YouTube Music, búsqueda, álbumes, artistas, mixes diarios, cola, aleatorio, repetir y ecualizador de 10 bandas |
-| Audio | Reproductor propio con proxy de audio en `/api/audio`, sesión persistente en iOS y controles en pantalla completa |
+| Audio | Reproductor propio con proxy en `/api/audio`, sesión persistente en iOS y controles en pantalla completa |
 | Letras | LRCLIB con lyrics.ovh como respaldo; letras sincronizadas palabra a palabra y varios estilos visuales |
-| Cuenta | Supabase Auth: correo/contraseña y Discord. Google está preparado pero necesita credenciales propias |
+| Cuenta | Supabase Auth: correo/contraseña y Discord. Google está preparado, pero necesita credenciales propias |
 | Biblioteca | Me gusta, listas, álbumes, artistas y listas guardadas **en la cuenta** (Supabase), sincronizadas entre dispositivos con Realtime. El historial de escucha sigue siendo local |
-| Listas compartidas | Listas colaborativas con miembros `viewer`/`editor`, invitación por `@usuario` o correo, visibilidad pública o privada y RPCs con `security definer` |
-| Perfiles | Nombre, `@usuario`, estado, bio, color de acento, avatar y portada (subida a Supabase Storage) y página pública en `/u/<usuario>` |
-| Comunidad | Feed con publicaciones, listas adjuntas y me gusta; historias de 24 h; mensajes directos en `/messages`; directorio en `/people` |
-| Moderación | Rol `admin` en `profiles` con acceso a todas las listas y borrado de contenido; el rol está protegido por un trigger |
-| App | PWA instalable (con instrucciones por navegador), diseño móvil/escritorio y pantalla de ajustes completa |
+| Listas compartidas | Listas colaborativas con miembros `viewer`/`editor`, invitación por `@usuario` o correo, visibilidad pública o privada y RPCs `security definer` |
+| Perfiles | Nombre, `@usuario`, estado, bio, color de acento, avatar y portada (Supabase Storage) con página pública en `/u/<usuario>` |
+| Comunidad | Feed con publicaciones, listas adjuntas y me gusta; historias de 24 h; mensajes directos; directorio en `/people` |
+| Moderación | Rol `admin` en `profiles` con acceso a todas las listas y borrado de contenido, protegido por un trigger |
+| App | PWA instalable con instrucciones por navegador, diseño móvil/escritorio y ajustes completos |
+
+Lo que se guarda en la cuenta viaja entre dispositivos: al abrir la app se refresca la sesión y Realtime avisa de los cambios hechos en otro dispositivo. La reproducción, la cola y el historial no se sincronizan.
 
 ## Empezar en local
 
 ```bash
 npm install
-cp .env.example .env   # rellena las variables públicas
+cp .env.example .env    # rellena las variables públicas
 npm run dev
 ```
 
-`npm run dev` sirve en <http://127.0.0.1:3000> (o el puerto que indique Vite).
+La app queda en <http://127.0.0.1:3000> (o el puerto que indique Vite).
 
-Requisitos: Node 20+ y una cuenta de Supabase. Para desplegar, Wrangler autenticado con `npx wrangler login`.
+Requisitos:
+
+- Node 20 o superior.
+- Un proyecto de Supabase con el esquema aplicado (siguiente apartado).
+- Opcional: Wrangler autenticado (`npx wrangler login`) para desplegar y para guardar los secretos de Discord.
+
+Sin las variables de Supabase la app arranca, pero no hay sesión ni biblioteca en la nube.
 
 ## Variables de entorno
 
-Las `VITE_*` se compilan en el cliente: **nunca** pongas secretos ahí.
+Las variables `VITE_*` se compilan en el cliente: **nunca** pongas secretos ahí.
 
 | Variable | Dónde | Para qué |
 | --- | --- | --- |
@@ -55,33 +78,80 @@ npx wrangler secret put DISCORD_GUILD_ID
 npx wrangler secret put DISCORD_MEMBER_ROLE_ID   # opcional
 ```
 
-## Supabase
+Los secretos solo existen en Cloudflare; `.env` es para desarrollo local y no se versiona.
 
-1. Crea el proyecto y copia `Project URL` y la `publishable key` en `.env`.
+## Base de datos
+
+1. Crea el proyecto en Supabase y copia `Project URL` y la `publishable key` en `.env`.
 2. Aplica el esquema (las migraciones están en `supabase/migrations`):
 
    ```bash
-   npx supabase db push --db-url "postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres" --include-all --yes
+   npx supabase db push \
+     --db-url "postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres" \
+     --include-all --yes
    ```
 
-   La CLI pide un access token para `supabase link`; con `--db-url` no hace falta.
-3. En **Authentication → URL Configuration** pon la Site URL y añade `https://<tu-dominio>/**` a las Redirect URLs.
-4. En **Authentication → Providers** activa Email y Discord; activa *Allow manual linking* si quieres vincular proveedores.
-5. La migración crea el bucket público `profile` con políticas por carpeta de usuario, y publica las tablas en Realtime.
+   Con `--db-url` no hace falta `supabase link` ni access token.
+3. En **Authentication → URL Configuration** pon la Site URL y añade `https://<tu-dominio>/**` a las Redirect URLs. Sin esto el login vuelve a la URL equivocada.
+4. En **Authentication → Providers** activa Email y Discord. Activa *Allow manual linking* si quieres vincular proveedores a una misma cuenta.
+5. Las migraciones crean el bucket público `profile` con políticas por carpeta de usuario y publican las tablas en `supabase_realtime`.
 
-Tablas principales: `profiles`, `playlists` (`kind`: `personal` | `shared`), `playlist_tracks`, `playlist_members`, `library_likes`, `library_saved`, `feed_posts`, `feed_likes`, `stories`, `messages`. Las vistas `playlist_overview`, `playlist_member_overview`, `feed_overview` y `story_overview` ya resuelven autor, contadores y permisos del observador.
+Tablas principales:
 
-Todo el acceso pasa por RLS: cada usuario lee y escribe lo suyo, y las funciones `can_read_playlist`, `can_edit_playlist`, `share_playlist` y `remove_playlist_member` centralizan los permisos.
+| Tabla | Contenido |
+| --- | --- |
+| `profiles` | Perfil público, `@usuario` y rol (`user` / `admin`) |
+| `playlists`, `playlist_tracks`, `playlist_members` | Listas personales (`kind = personal`) y compartidas (`kind = shared`) |
+| `library_likes`, `library_saved` | Me gusta y elementos guardados de la biblioteca |
+| `feed_posts`, `feed_likes` | Publicaciones del feed y sus me gusta |
+| `stories`, `messages` | Historias de 24 h y mensajes directos |
+
+Las vistas `playlist_overview`, `playlist_member_overview`, `feed_overview` y `story_overview` ya resuelven autor, contadores y permisos del observador. Todo el acceso pasa por RLS: cada usuario lee y escribe lo suyo, y `can_read_playlist`, `can_edit_playlist`, `share_playlist` y `remove_playlist_member` centralizan los permisos de las listas compartidas.
 
 ## Discord
 
-1. Crea una aplicación en el Discord Developer Portal; la misma aplicación es cliente OAuth y bot.
-2. **OAuth2 → Redirects**: añade `https://<ref>.supabase.co/auth/v1/callback` y `https://<tu-dominio>/api/discord/join`.
-3. Scopes: `identify`, `email`, `guilds`, `guilds.join`.
-4. Invita el bot al servidor con `CREATE_INSTANT_INVITE` y `MANAGE_GUILD` si quieres gestionar roles.
-5. Copia el Client ID/Secret (OAuth2) y el token del bot (Bot) como secretos del Worker.
+La misma aplicación del Discord Developer Portal es cliente OAuth y bot.
 
-El token de Discord del usuario no se conserva en Supabase, así que la incorporación automática al servidor ocurre en `/api/discord/join`, un callback propio del Worker que llama a `guilds.join` con el token del bot. Devuelve a `/settings?discord=joined|already|error|unconfigured`.
+1. **OAuth2 → Redirects**: añade `https://<ref>.supabase.co/auth/v1/callback` y `https://<tu-dominio>/api/discord/join`.
+2. Scopes: `identify`, `email`, `guilds`, `guilds.join`.
+3. Invita el bot con `CREATE_INSTANT_INVITE` y `MANAGE_GUILD` si quieres gestionar roles.
+4. Copia el Client ID/Secret (OAuth2) y el token del bot (Bot) como secretos del Worker.
+
+Supabase no conserva el token de Discord del usuario, así que la incorporación automática al servidor ocurre en `/api/discord/join`: un callback del Worker que llama a `guilds.join` con el token del bot y vuelve a `/settings?discord=joined|already|error|unconfigured`. Sin los secretos, el botón queda desactivado y el resto de la app funciona igual.
+
+## Rutas
+
+| Ruta | Página |
+| --- | --- |
+| `/` | Inicio, mixes y recomendaciones |
+| `/search` | Búsqueda de canciones, álbumes y artistas |
+| `/album/$id`, `/artist/$id`, `/mix/$id` | Detalle del catálogo |
+| `/playlist/$id`, `/collection/$id`, `/shared/$id` | Listas propias, colecciones y listas compartidas |
+| `/library`, `/library/liked` | Biblioteca y me gusta |
+| `/feed`, `/messages`, `/people` | Comunidad |
+| `/u/$username` | Perfil público |
+| `/settings` | Ajustes, cuenta, perfil, instalación y biblioteca en la nube |
+| `/api/audio` | Proxy de audio |
+| `/api/discord/join` | Callback de incorporación al servidor |
+
+## Estructura
+
+```
+src/
+  routes/            páginas y rutas de API (TanStack Router, basado en archivos)
+  components/        UI de la app, reproductor, ajustes, feed y biblioteca
+  lib/
+    auth/            cliente de Supabase, sesión y utilidades de usuario
+    catalog/         cliente de YouTube Music (innertube)
+    library/         biblioteca: store local, capa cloud y hooks
+    social/          listas compartidas, perfiles, feed, historias y mensajes
+    player/          motor de audio, cola, ecualizador y letras
+    sync.ts          hook de sincronía con Realtime
+  styles.css
+supabase/migrations/  esquema, RLS, RPCs y Realtime
+promo/               página animada y clips para publicitar la app
+public/              manifest, iconos y assets estáticos
+```
 
 ## Despliegue
 
@@ -90,7 +160,9 @@ npm run build
 npx wrangler deploy
 ```
 
-El build genera el Worker y los assets en `.output/`. `wrangler.jsonc` apunta a `.output/server/index.mjs`, con `nodejs_compat` y los assets servidos desde `ASSETS`. El script `npm run deploy` hace lo mismo usando la configuración que genera Nitro.
+El build genera el Worker y los assets en `.output/`; `wrangler.jsonc` apunta a `.output/server/index.mjs` con `nodejs_compat` y sirve los assets desde `ASSETS`. `npm run deploy` hace lo mismo usando la configuración que genera Nitro.
+
+Para un dominio propio, añade la zona a Cloudflare, apunta los nameservers del dominio al proveedor y crea el Custom Domain en **Workers & Pages → marea → Settings → Domains & Routes**. Después actualiza la Site URL y las Redirect URLs de Supabase y el redirect `/api/discord/join` en Discord.
 
 ## Scripts
 
@@ -104,35 +176,23 @@ El build genera el Worker y los assets en `.output/`. `wrangler.jsonc` apunta a 
 | `npm test` | Tests con Vitest |
 | `npm run deploy` | Build + deploy a Cloudflare |
 
-## Estructura
-
-```
-src/
-  routes/          páginas y rutas de API (TanStack Router, file based)
-  components/      UI de la app, player, ajustes, feed
-  lib/
-    auth/          Supabase, sesión y utilidades de usuario
-    catalog/       cliente de YouTube Music (innertube)
-    library/       biblioteca: store local, capa cloud y hooks
-    social/        listas compartidas, perfiles, feed, historias, mensajes
-    player/        motor de audio, cola, ecualizador, letras
-  styles.css
-supabase/migrations/   esquema, RLS, RPCs, Realtime
-promo/                 página animada y clips para publicitar la app
-public/                manifest, iconos y assets estáticos
-```
-
-## Dominio propio
-
-El Worker acepta un Custom Domain sobre cualquier zona activa en Cloudflare: añade el sitio, apunta los nameservers al proveedor del dominio y en **Workers & Pages → marea → Settings → Domains & Routes** añade el hostname. Después actualiza la Site URL y las Redirect URLs de Supabase.
-
 ## Problemas típicos
 
-- **El botón de instalar no hace nada**: usa Chrome/Edge en Android o Safari en iOS; el diálogo nativo solo existe cuando el navegador lo ofrece y la app no está ya instalada.
-- **No llegan los cambios a otro dispositivo**: revisa en DevTools → Network → WS que existe la conexión `wss://<ref>.supabase.co/realtime/v1/websocket`, y que las tablas están en la publicación `supabase_realtime`.
-- **El bot no añade al servidor**: el bot debe estar en el servidor con `CREATE_INSTANT_INVITE`/`MANAGE_GUILD`, y el redirect `/api/discord/join` debe estar registrado en el portal.
-- **Error de CORS o de sesión tras cambiar de dominio**: faltan las Redirect URLs nuevas en Supabase.
+- **El botón de instalar no hace nada**: usa Chrome/Edge en Android o Safari en iOS; el diálogo nativo solo aparece cuando el navegador lo ofrece y la app no está instalada.
+- **Un cambio no llega a otro dispositivo**: en DevTools → Network → WS debe existir `wss://<ref>.supabase.co/realtime/v1/websocket`, y las tablas deben estar en la publicación `supabase_realtime`.
+- **El bot no añade al servidor**: el bot necesita estar en el servidor con `CREATE_INSTANT_INVITE` (y `MANAGE_GUILD` para roles), y el redirect `/api/discord/join` debe estar registrado en el portal.
+- **Error de CORS o sesión tras cambiar de dominio**: faltan las Redirect URLs nuevas en Supabase.
+- **No hay biblioteca en la nube**: revisa `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY`; sin ellas la app usa solo almacenamiento local.
 
 ## Licencia
 
-MIT. Consulta [LICENSE](LICENSE).
+**Marea Personal Use License 1.0** — ver [LICENSE](LICENSE). Resumen, no sustituye al texto legal:
+
+| Puedes | No puedes |
+| --- | --- |
+| Leer, descargar y copiar el código | Publicar, desplegar o alojar la app (o una versión modificada) en internet |
+| Ejecutarlo en tus dispositivos o en una red privada | Compartirlo, redistribuirlo, venderlo o sublicenciarlo |
+| Modificarlo para tu uso privado | Publicar forks, parches o derivados, o meterlo en un proyecto público |
+| Guardar tu versión modificada en un repositorio privado | Usarlo con fines comerciales |
+
+La licencia termina sola si la incumples: en ese caso debes dejar de usarlo y borrar las copias. Las dependencias de `package.json` mantienen sus propias licencias.

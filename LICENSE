@@ -1,21 +1,70 @@
-MIT License
+Marea Personal Use License
+Version 1.0 — 27 November 2026
 
-Copyright (c) 2026 flufyy-ao-909
+Copyright (c) 2026 flufyy-ao-909. All rights reserved.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+This is not an open source license. It grants a narrow permission to read and
+use the source code of Marea (the "Software") for personal, non-public
+projects. No right is granted beyond the ones listed below.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+1. What you may do
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+   For your own personal, non-commercial use, you may:
+
+   a) read, download and copy the Software;
+   b) run the Software, and modified versions of it, on devices you own or on a
+      private network that is not reachable from the internet;
+   c) modify the Software and keep those modifications for the same private
+      use;
+   d) keep a private copy of your modified version, including in a private
+      repository that you do not share with anyone else.
+
+2. What you may not do
+
+   a) Publish, deploy, host or otherwise make the Software, or any modified
+      version of it, available to the public — as a website, an installed app,
+      an API, a package or through any other channel — or let anyone outside
+      your own household use it.
+   b) Share, distribute, sublicense, sell, rent, lease, lend or otherwise
+      transfer the Software or a modified version, in source or compiled form.
+   c) Publish or distribute modifications, forks, patches or derivative works,
+      or include the Software in another project, product or repository that is
+      public or shared with third parties.
+   d) Use the Software, or any part of it, for commercial purposes, including
+      paid products, client work, advertising, or any activity that generates
+      revenue.
+   e) Remove, hide or alter this license or any copyright notice.
+   f) Use the Marea name, logo or promotional material for a public or
+      third-party deployment.
+
+3. No warranty
+
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   AUTHOR BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN
+   ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+   WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+4. Termination
+
+   Any breach of this license ends your permission immediately, and you must
+   stop using the Software and delete every copy you hold. Sections 3 and 5
+   survive termination.
+
+5. Contributions
+
+   If you send the author a change, patch, issue or pull request, you keep its
+   copyright and allow the author to use, modify and publish it without
+   restriction or payment. Nothing in this license obliges the author to accept
+   or include a contribution.
+
+6. Third-party components
+
+   Dependencies declared in package.json keep their own licenses. This license
+   covers only the code of this repository.
+
+7. Other uses
+
+   Any use outside these terms requires the author's prior written permission.
+   Ask through the repository where you found this code.
