@@ -4,11 +4,12 @@ import { Cover } from "@/components/app/Cover";
 import { EmptyState, Loading } from "@/components/app/Status";
 import { MediaCard, Section, Shelf } from "@/components/app/Shelf";
 import { useAuth } from "@/lib/auth/use-auth";
-import { pageHead } from "@/lib/head";
 import { useProfile, useUserPublicPlaylists } from "@/lib/social/feed-queries";
 
 export const Route = createFileRoute("/u/$username")({
-  head: pageHead("Perfil"),
+  head: ({ params }) => ({
+    meta: [{ title: `@${params.username} — Marea` }],
+  }),
   component: ProfilePage,
 });
 

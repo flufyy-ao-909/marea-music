@@ -1,14 +1,19 @@
 {
   "name": "Marea",
   "short_name": "Marea",
-  "description": "Tu música en el navegador, con letras sincronizadas.",
+  "description": "Reproductor de música en el navegador: catálogo, listas compartidas, letras sincronizadas y tu biblioteca en la nube.",
   "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
   "background_color": "#080908",
   "theme_color": "#080908",
   "lang": "es",
+  "dir": "ltr",
+  "categories": ["music", "entertainment"],
+  "prefer_related_applications": false,
   "icons": [
     {
       "src": "/icons/icon-192.png",
@@ -33,12 +38,23 @@
     {
       "name": "Buscar",
       "short_name": "Buscar",
-      "url": "/search"
+      "description": "Busca canciones, álbumes y artistas",
+      "url": "/search",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
     },
     {
       "name": "Biblioteca",
       "short_name": "Biblioteca",
-      "url": "/library"
+      "description": "Tus listas, álbumes y me gusta",
+      "url": "/library",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Feed",
+      "short_name": "Feed",
+      "description": "Novedades de la comunidad",
+      "url": "/feed",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
     }
   ]
 }

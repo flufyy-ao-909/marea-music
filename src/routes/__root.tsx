@@ -9,27 +9,31 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { AppShell } from "@/components/app/AppShell";
 import { signOut } from "@/lib/auth/actions";
 
 function NotFoundComponent() {
+  useEffect(() => {
+    document.title = "Página no encontrada — Marea";
+  }, []);
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
+        <h2 className="mt-4 text-xl font-semibold text-foreground">Página no encontrada</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
+          La página que buscas no existe o se ha movido.
         </p>
         <div className="mt-6">
           <Link
             to="/"
             className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            Go home
+            Volver al inicio
           </Link>
         </div>
       </div>
@@ -114,25 +118,30 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: "Marea" },
       {
         name: "description",
-        content: "Marea, tu música en el navegador, con letras sincronizadas.",
+        content:
+          "Marea, tu música en el navegador: catálogo, listas compartidas, letras sincronizadas y biblioteca en la nube.",
       },
       { name: "author", content: "Marea" },
+      { property: "og:site_name", content: "Marea" },
       { property: "og:title", content: "Marea" },
       {
         property: "og:description",
-        content: "Marea, tu música en el navegador, con letras sincronizadas.",
+        content:
+          "Marea, tu música en el navegador: catálogo, listas compartidas, letras sincronizadas y biblioteca en la nube.",
       },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Marea" },
+      { property: "og:locale", content: "es_ES" },
+      { name: "twitter:card", content: "summary" },
     ],
     links: [
       {
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
-      { rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png" },
+      { rel: "icon", href: "/favicon.ico", type: "image/x-icon", sizes: "16x16 32x32" },
+      { rel: "icon", href: "/icons/icon-192.png", type: "image/png", sizes: "192x192" },
+      { rel: "icon", href: "/icons/icon-512.png", type: "image/png", sizes: "512x512" },
+      { rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png", sizes: "180x180" },
       { rel: "manifest", href: "/manifest.webmanifest" },
     ],
   }),

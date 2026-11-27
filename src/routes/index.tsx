@@ -15,10 +15,12 @@ import {
 import { useMixes } from "@/lib/music/weekly";
 import { player } from "@/lib/player/engine";
 import { getPlayerState, setPlayerState } from "@/lib/player/store";
-import { pageHead } from "@/lib/head";
 import { coverOf } from "@/lib/music/model";
 
-export const Route = createFileRoute("/")({ head: pageHead("Inicio"), component: Home });
+export const Route = createFileRoute("/")({
+  head: () => ({ meta: [{ title: "Marea — música en el navegador" }] }),
+  component: Home,
+});
 
 function greeting() {
   const hour = new Date().getHours();
