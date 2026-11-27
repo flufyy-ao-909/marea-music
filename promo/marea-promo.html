@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Marea — promo</title>
+    <style>
+      :root {
+        --bg: #080908;
+        --accent: #c9dd93;
+        --soft: rgba(255, 255, 255, 0.55);
+        --font:
+          "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial,
+          sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: var(--bg);
+        color: #fff;
+        font-family: var(--font);
+        overflow: hidden;
+      }
+      .stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        display: grid;
+        place-items: center;
+        background:
+          radial-gradient(60% 55% at 18% 12%, rgba(201, 221, 147, 0.18), transparent 70%),
+          radial-gradient(55% 50% at 85% 88%, rgba(112, 134, 74, 0.24), transparent 72%),
+          var(--bg);
+      }
+      .waves {
+        position: absolute;
+        inset: auto -10% -18% -10%;
+        height: 55%;
+        background:
+          radial-gradient(50% 100% at 50% 100%, rgba(201, 221, 147, 0.16), transparent 70%),
+          repeating-linear-gradient(
+            100deg,
+            rgba(255, 255, 255, 0.03) 0 2px,
+            transparent 2px 26px
+          );
+        filter: blur(0.4px);
+        animation: drift 16s ease-in-out infinite alternate;
+      }
+      @keyframes drift {
+        from {
+          transform: translate3d(-2%, 2%, 0) scale(1.02);
+        }
+        to {
+          transform: translate3d(2%, -1%, 0) scale(1.06);
+        }
+      }
+      .grain {
+        position: absolute;
+        inset: 0;
+        opacity: 0.35;
+        background-image: radial-gradient(rgba(255, 255, 255, 0.06) 0.5px, transparent 0.5px);
+        background-size: 3px 3px;
+        pointer-events: none;
+      }
+      .scene {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        gap: 1.2rem;
+        padding: 8vh 8vw;
+        text-align: center;
+        opacity: 0;
+        transform: translateY(18px) scale(0.985);
+        transition:
+          opacity 0.7s ease,
+          transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+        pointer-events: none;
+      }
+      .scene.active {
+        opacity: 1;
+        transform: none;
+      }
+      .brand {
+        font-size: clamp(56px, 11vw, 148px);
+        font-weight: 800;
+        letter-spacing: -0.055em;
+        line-height: 0.92;
+        margin: 0;
+      }
+      .brand span {
+        color: var(--accent);
+      }
+      h2 {
+        font-size: clamp(30px, 5.2vw, 66px);
+        font-weight: 700;
+        letter-spacing: -0.04em;
+        line-height: 1.04;
+        margin: 0;
+      }
+      p {
+        margin: 0;
+        font-size: clamp(16px, 1.9vw, 26px);
+        color: var(--soft);
+        line-height: 1.45;
+      }
+      .kicker {
+        justify-self: center;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        padding: 0.5rem 1rem;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.04);
+        font-size: clamp(11px, 1.1vw, 15px);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--accent);
+      }
+      .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--accent);
+        box-shadow: 0 0 14px var(--accent);
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1rem;
+        width: min(100%, 1000px);
+        margin: 0 auto;
+      }
+      .card {
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 20px;
+        background: rgba(255, 255, 255, 0.035);
+        padding: 1.1rem;
+        text-align: left;
+        display: grid;
+        gap: 0.4rem;
+      }
+      .card strong {
+        font-size: clamp(13px, 1.35vw, 18px);
+      }
+      .card small {
+        color: var(--soft);
+        font-size: clamp(11px, 1.05vw, 14px);
+        line-height: 1.4;
+      }
+      .card .art {
+        height: clamp(46px, 6vw, 76px);
+        border-radius: 12px;
+        background: linear-gradient(135deg, rgba(201, 221, 147, 0.5), rgba(112, 134, 74, 0.18));
+      }
+      .url {
+        position: absolute;
+        bottom: 4.5vh;
+        left: 0;
+        right: 0;
+        text-align: center;
+        font-size: clamp(12px, 1.3vw, 18px);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: rgba(255, 255, 255, 0.42);
+      }
+      .story h2 {
+        font-size: 64px;
+      }
+      .story .brand {
+        font-size: 118px;
+      }
+      .story p {
+        font-size: 26px;
+      }
+      .story .cards {
+        grid-template-columns: 1fr;
+        gap: 14px;
+        width: 100%;
+      }
+      .story .card {
+        padding: 22px;
+      }
+      .story .card strong {
+        font-size: 24px;
+      }
+      .story .card small {
+        font-size: 18px;
+      }
+      .story .card .art {
+        height: 96px;
+      }
+      .story .url {
+        font-size: 16px;
+      }
+      .story .scene {
+        padding: 14vh 12vw;
+        gap: 28px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <div class="waves"></div>
+
+      <section class="scene">
+        <h1 class="brand">Mar<span>ea</span></h1>
+        <p>Tu música. En calma.</p>
+        <div class="url">marea.flufyy.workers.dev</div>
+      </section>
+
+      <section class="scene">
+        <span class="kicker"><span class="dot"></span> Sin interrupciones</span>
+        <h2>La música sigue<br />aunque salgas de la app</h2>
+        <p>Audio que no se corta. En iPhone, en Android, en tu portátil.</p>
+        <div class="url">marea.flufyy.workers.dev</div>
+      </section>
+
+      <section class="scene">
+        <span class="kicker"><span class="dot"></span> Listas compartidas</span>
+        <h2>Una lista,<br />todas vuestras voces</h2>
+        <p>Invita, añade canciones y deja que crezca con quien quieras.</p>
+        <div class="url">marea.flufyy.workers.dev</div>
+      </section>
+
+      <section class="scene">
+        <span class="kicker"><span class="dot"></span> Gente como tú</span>
+        <div class="cards">
+          <div class="card">
+            <div class="art"></div>
+            <strong>Perfiles con carácter</strong>
+            <small>Bio, color y portada propia.</small>
+          </div>
+          <div class="card">
+            <div class="art"></div>
+            <strong>Feed de descubrimientos</strong>
+            <small>Lo que escucha tu gente, al día.</small>
+          </div>
+          <div class="card">
+            <div class="art"></div>
+            <strong>Listas públicas</strong>
+            <small>Comparte, guarda y sigue.</small>
+          </div>
+        </div>
+        <div class="url">marea.flufyy.workers.dev</div>
+      </section>
+
+      <section class="scene">
+        <h1 class="brand">Entra en<br /><span>Marea</span></h1>
+        <p>Gratis. Con tu cuenta de siempre.</p>
+        <div class="url">marea.flufyy.workers.dev</div>
+      </section>
+
+      <div class="grain"></div>
+    </div>
+    <script>
+      const params = new URLSearchParams(location.search);
+      if (params.get("v") === "story") document.body.classList.add("story");
+      const scenes = [...document.querySelectorAll(".scene")];
+      let index = 0;
+      const tick = () => {
+        scenes.forEach((scene, i) => scene.classList.toggle("active", i === index));
+        index = (index + 1) % scenes.length;
+      };
+      tick();
+      setInterval(tick, 3600);
+    </script>
+  </body>
+</html>
