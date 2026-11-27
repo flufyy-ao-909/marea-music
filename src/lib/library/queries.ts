@@ -19,6 +19,7 @@ import {
   listCloudSaved,
   removeCloudTrack,
   setCloudDislike,
+  setCloudDislikesMany,
   setCloudLike,
   setCloudSaved,
 } from "./cloud";
@@ -134,39 +135,34 @@ export function useDailyMixes(rotation = 0) {
     const blocked = new Set((disliked.data ?? []).map((track) => track.id));
     const base = shift(popular.data ?? [], rotation * 5).filter((track) => !blocked.has(track.id));
     const favorites = (liked.data ?? []).filter((track) => !blocked.has(track.id));
-    const chunks: Array<{ title: string; description: string; tracks: Track[] }> = [];
+    const chunks: Array<{ id: string; title: string; description: string; tracks: Track[] }> = [];
     if (base.length) {
       chunks.push({
-        title: "Para ti",
-        description: "Lo que está sonando esta semana.",
-        tracks: base.slice(0, 16),
+        id: "daily",
+        title: "Daily Mix",
+        description: "Tu mezcla de hoy, renovada cada día.",
+        tracks: base.slice(0, 18),
       });
     }
-    if (base.length > 16) {
+    if (base.length > 18) {
       chunks.push({
+        id: "discovery",
         title: "Descubrimiento",
         description: "Un paso más allá de lo habitual.",
-        tracks: base.slice(16, 30),
+        tracks: base.slice(18, 32),
       });
     }
     if (favorites.length) {
       chunks.push({
+        id: "favorites",
         title: "Tus favoritas",
         description: "Las canciones que guardaste, en un solo sitio.",
         tracks: favorites.slice(0, 20),
       });
     }
-    if (!chunks.length && favorites.length) {
-      chunks.push({
-        title: "Tus favoritas",
-        description: "Tu biblioteca.",
-        tracks: favorites.slice(0, 20),
-      });
-    }
     return chunks
       .filter((mix) => mix.tracks.length)
-      .map((mix, index) => ({
-        id: `local-${index}-${mix.title.toLowerCase().replace(/\s+/g, "-")}`,
+      .map((mix) => ({
         ...mix,
         artists: uniqueArtists(mix.tracks),
         coverUrl: mix.tracks[0]?.coverUrl ?? "",
@@ -231,6 +227,23 @@ export function useDislikedTracks() {
 export function useIsDisliked(id: string | undefined): boolean {
   const { data } = useDislikedTracks();
   return Boolean(id && data?.some((track) => track.id === id));
+}
+
+export function useDislikeMany() {
+  const userId = useUserId();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ tracks, disliked }: { tracks: Track[]; disliked?: boolean }) => {
+      if (!userId) throw new Error("Inicia sesión para personalizar tus mixes.");
+      return setCloudDislikesMany(tracks, disliked ?? false);
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: qk.library });
+    },
+    onError: (error) => {
+      toast.error(error instanceof Error ? error.message : "No se pudo actualizar No me gusta.");
+    },
+  });
 }
 
 export function useToggleDislike() {

@@ -1,6 +1,7 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Sparkles } from "lucide-react";
 import { EntityHero } from "@/components/app/EntityHero";
+import { BanListButton } from "@/components/app/BanListButton";
 import { TrackList } from "@/components/app/TrackList";
 import { useBackdrop } from "@/components/app/Backdrop";
 import { EmptyState, Loading } from "@/components/app/Status";
@@ -12,6 +13,7 @@ export const Route = createFileRoute("/mix/$id")({ head: pageHead("Mix"), compon
 
 function Mix() {
   const { id } = Route.useParams();
+  const navigate = useNavigate();
   const { mixes, isLoading } = useMixes();
   const mix = mixes.find((m) => m.id === id);
   useBackdrop(mix?.coverUrl ? largeCover(mix.coverUrl) : undefined);
@@ -36,12 +38,20 @@ function Mix() {
     <>
       <EntityHero
         cover={mix.coverUrl}
-        kicker="Mix"
+        kicker="Mi Wave"
         title={mix.title}
         subtitle={mix.artists?.join(", ") || mix.description || ""}
         meta={formatTotal(mix.tracks)}
         tracks={mix.tracks}
         context={`mix:${mix.id}`}
+        actions={
+          <BanListButton
+            tracks={mix.tracks}
+            onBanned={() => {
+              void navigate({ to: "/" });
+            }}
+          />
+        }
       />
       <div className="px-3 pb-6 md:px-6">
         <TrackList tracks={mix.tracks} context={`mix:${mix.id}`} />

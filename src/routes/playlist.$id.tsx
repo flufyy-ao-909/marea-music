@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ListMusic, Trash2 } from "lucide-react";
 import { EntityHero, HeroIconButton } from "@/components/app/EntityHero";
+import { BanListButton } from "@/components/app/BanListButton";
 import { TrackList } from "@/components/app/TrackList";
 import { useBackdrop } from "@/components/app/Backdrop";
 import { EmptyState, Failed, Loading } from "@/components/app/Status";
@@ -47,9 +48,12 @@ function Playlist() {
         tracks={tracks}
         context={`playlist:${id}`}
         actions={
-          <HeroIconButton label="Eliminar lista" onClick={del}>
-            <Trash2 className="size-4" />
-          </HeroIconButton>
+          <>
+            <BanListButton tracks={tracks} />
+            <HeroIconButton label="Eliminar lista" onClick={del}>
+              <Trash2 className="size-4" />
+            </HeroIconButton>
+          </>
         }
       />
       <div className="px-3 pb-6 md:px-6">

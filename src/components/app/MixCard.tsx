@@ -20,9 +20,13 @@ export function MixCard({ mix, index }: { mix: DailyMix; index: number }) {
           <HalftoneCover src={mix.coverUrl} className="absolute inset-0" />
           <CoverMark className="pointer-events-none absolute left-2.5 top-2.5 size-8 md:left-3 md:top-3 md:size-9" />
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/45 via-black/5 to-transparent" />
-          <span className="pointer-events-none absolute inset-x-0 bottom-1.5 inline-flex items-baseline gap-x-2 px-3 font-display text-[34px] font-extrabold leading-none tracking-[-0.06em] text-white [text-shadow:0_2px_18px_rgba(0,0,0,0.35)] sm:text-[38px] md:bottom-2 md:px-3.5 md:text-[42px]">
-            <span>MIX</span>
-            <span>{index + 1}</span>
+          <span className="pointer-events-none absolute inset-x-0 bottom-2 flex flex-col px-3 md:bottom-2.5 md:px-3.5">
+            <span className="text-[8.5px] font-semibold uppercase tracking-[0.26em] text-white/70 [text-shadow:0_1px_10px_rgba(0,0,0,0.5)]">
+              Mi Wave
+            </span>
+            <span className="font-display text-[30px] font-extrabold leading-[0.82] tracking-[-0.06em] text-white [text-shadow:0_2px_18px_rgba(0,0,0,0.35)] sm:text-[34px] md:text-[38px]">
+              {String(index + 1).padStart(2, "0")}
+            </span>
           </span>
         </Link>
         <button

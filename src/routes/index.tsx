@@ -117,7 +117,8 @@ function Home() {
 
       {mixes.length > 0 && (
         <Section
-          title="Tus mixes"
+          title="Tu Mi Wave"
+          subtitle="Mezclas que cambian contigo, todos los días."
           className="mt-8"
           action={
             <button

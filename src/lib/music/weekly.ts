@@ -46,8 +46,8 @@ export function useWeeklyMix(blocked: Set<string>): DailyMix | null {
     ].slice(0, 4);
     return {
       id: "weekly",
-      title: "Weekly Mix",
-      description: "Lo más escuchado esta semana y tus favoritas.",
+      title: "Semanal",
+      description: "Lo más escuchado estos siete días y tus favoritas.",
       artists,
       coverUrl: tracks[0]?.coverUrl ?? "",
       tracks,

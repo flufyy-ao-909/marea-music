@@ -179,6 +179,44 @@ export async function setCloudDislike(track: Track, disliked: boolean): Promise<
   await db().from("library_likes").delete().eq("user_id", userId).eq("track_id", track.id);
 }
 
+export async function setCloudDislikesMany(tracks: Track[], disliked: boolean): Promise<number> {
+  const userId = await currentUserId();
+  const unique = new Map<string, Track>();
+  for (const track of tracks) if (track.id) unique.set(track.id, track);
+  const ids = [...unique.keys()];
+  if (!ids.length) return 0;
+  if (disliked) {
+    const { error } = await db()
+      .from("library_dislikes")
+      .delete()
+      .eq("user_id", userId)
+      .in("track_id", ids);
+    if (error) throw error;
+    return 0;
+  }
+  const dislikedAt = new Date().toISOString();
+  const { error } = await db()
+    .from("library_dislikes")
+    .upsert(
+      ids.map((id) => ({
+        user_id: userId,
+        track_id: id,
+        track: unique.get(id)!,
+        disliked_at: dislikedAt,
+      })),
+      { onConflict: "user_id,track_id" },
+    );
+  if (error) throw error;
+  // Banning a whole list also drops any likes inside it, as the two are exclusive.
+  const { error: likeError } = await db()
+    .from("library_likes")
+    .delete()
+    .eq("user_id", userId)
+    .in("track_id", ids);
+  if (likeError) throw likeError;
+  return ids.length;
+}
+
 // ---- saved albums, artists and playlists ------------------------------------
 
 export async function listCloudSaved(kind: SavedType): Promise<SavedItem[]> {
