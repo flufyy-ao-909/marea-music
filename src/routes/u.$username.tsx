@@ -89,6 +89,11 @@ function ProfilePage() {
           )}
         </div>
         <p className="mt-0.5 text-[13.5px] text-muted-foreground">@{profile.username}</p>
+        {profile.status && (
+          <p className="mt-1.5 text-[13px] font-medium" style={{ color: accent }}>
+            {profile.status}
+          </p>
+        )}
         {profile.bio && (
           <p className="mt-3 max-w-xl whitespace-pre-wrap text-[13.5px] leading-relaxed text-white/75">
             {profile.bio}

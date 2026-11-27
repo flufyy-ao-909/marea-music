@@ -8,6 +8,7 @@ export interface Profile {
   display_name: string;
   avatar_url: string | null;
   bio: string;
+  status: string;
   accent: string;
   banner_url: string | null;
   role: "user" | "admin";
@@ -34,6 +35,7 @@ export interface ProfilePatch {
   display_name?: string;
   username?: string;
   bio?: string;
+  status?: string;
   accent?: string;
   avatar_url?: string | null;
   banner_url?: string | null;
@@ -53,7 +55,9 @@ async function currentUserId(): Promise<string> {
 export async function getProfileByUsername(username: string): Promise<Profile | null> {
   const { data, error } = await db()
     .from("profiles")
-    .select("id, username, display_name, avatar_url, bio, accent, banner_url, role, created_at")
+    .select(
+      "id, username, display_name, avatar_url, bio, status, accent, banner_url, role, created_at",
+    )
     .eq("username", username.trim().toLowerCase())
     .maybeSingle();
   if (error) throw error;
@@ -72,6 +76,7 @@ export async function updateProfile(patch: ProfilePatch): Promise<void> {
     clean.username = username;
   }
   if (patch.bio !== undefined) clean.bio = patch.bio.trim().slice(0, 280);
+  if (patch.status !== undefined) clean.status = patch.status.trim().slice(0, 80);
   if (patch.accent !== undefined) clean.accent = patch.accent;
   if (patch.avatar_url !== undefined) clean.avatar_url = patch.avatar_url?.trim() || null;
   if (patch.banner_url !== undefined) clean.banner_url = patch.banner_url?.trim() || null;
@@ -135,6 +140,22 @@ export async function setPostLike(postId: string, liked: boolean): Promise<void>
     .eq("post_id", postId)
     .eq("user_id", userId);
   if (error) throw error;
+}
+
+// Uploads an avatar or banner into the public `profile` bucket, inside the
+// user's own folder, and returns its public URL.
+export async function uploadProfileImage(file: File, kind: "avatar" | "banner"): Promise<string> {
+  const id = await currentUserId();
+  if (file.size > 5 * 1024 * 1024) throw new Error("La imagen no puede pasar de 5 MB.");
+  const extension = file.name.split(".").pop()?.toLowerCase() || "jpg";
+  const path = `${id}/${kind}-${Date.now()}.${extension}`;
+  const storage = db().storage.from("profile");
+  const { error } = await storage.upload(path, file, {
+    upsert: true,
+    contentType: file.type || "image/jpeg",
+  });
+  if (error) throw error;
+  return storage.getPublicUrl(path).data.publicUrl;
 }
 
 export async function listUserPublicPlaylists(userId: string): Promise<SharedPlaylist[]> {

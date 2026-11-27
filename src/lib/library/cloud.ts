@@ -9,7 +9,14 @@ import {
   removeSharedTrack,
   updateSharedPlaylist,
 } from "@/lib/social/api";
-import { readLibrary, writeLibrary, type LibraryPlaylist, type PlaylistItem } from "./store";
+import {
+  readLibrary,
+  writeLibrary,
+  type LibraryPlaylist,
+  type PlaylistItem,
+  type SavedItem,
+  type SavedType,
+} from "./store";
 
 interface PlaylistRow {
   id: string;
@@ -26,6 +33,13 @@ function db() {
   return getSupabase();
 }
 
+async function currentUserId(): Promise<string> {
+  const { data } = await db().auth.getUser();
+  const id = data.user?.id;
+  if (!id) throw new Error("Inicia sesión para usar tu biblioteca.");
+  return id;
+}
+
 export function toLibraryPlaylist(row: PlaylistRow): LibraryPlaylist {
   return {
     id: row.id,
@@ -39,6 +53,8 @@ export function toLibraryPlaylist(row: PlaylistRow): LibraryPlaylist {
     ...(row.cover_url ? { coverUrls: [row.cover_url] } : {}),
   };
 }
+
+// ---- playlists --------------------------------------------------------------
 
 export async function listCloudPlaylists(): Promise<LibraryPlaylist[]> {
   const { data, error } = await db()
@@ -97,7 +113,101 @@ export async function getCloudPlaylist(id: string) {
   };
 }
 
-const IMPORT_FLAG = "marea:library:cloud-import:v1:";
+// ---- liked songs ------------------------------------------------------------
+
+export async function listCloudLikes(): Promise<Track[]> {
+  const { data, error } = await db()
+    .from("library_likes")
+    .select("track")
+    .order("liked_at", { ascending: false });
+  if (error) throw error;
+  return (data ?? []).map((row) => (row as { track: Track }).track);
+}
+
+export async function setCloudLike(track: Track, liked: boolean): Promise<void> {
+  const userId = await currentUserId();
+  if (liked) {
+    const { error } = await db()
+      .from("library_likes")
+      .delete()
+      .eq("user_id", userId)
+      .eq("track_id", track.id);
+    if (error) throw error;
+    return;
+  }
+  const { error } = await db()
+    .from("library_likes")
+    .upsert(
+      { user_id: userId, track_id: track.id, track, liked_at: new Date().toISOString() },
+      { onConflict: "user_id,track_id" },
+    );
+  if (error) throw error;
+}
+
+// ---- saved albums, artists and playlists ------------------------------------
+
+export async function listCloudSaved(kind: SavedType): Promise<SavedItem[]> {
+  const { data, error } = await db()
+    .from("library_saved")
+    .select("item_id, title, subtitle, cover_url, saved_at")
+    .eq("kind", kind)
+    .order("saved_at", { ascending: false });
+  if (error) throw error;
+  return (data ?? []).map((row) => {
+    const item = row as {
+      item_id: string;
+      title: string;
+      subtitle: string;
+      cover_url: string;
+      saved_at: string;
+    };
+    return {
+      id: item.item_id,
+      title: item.title,
+      subtitle: item.subtitle,
+      coverUrl: item.cover_url,
+      savedAt: item.saved_at,
+    };
+  });
+}
+
+export async function setCloudSaved(
+  kind: SavedType,
+  item: SavedItem,
+  saved: boolean,
+): Promise<void> {
+  const userId = await currentUserId();
+  if (saved) {
+    const { error } = await db()
+      .from("library_saved")
+      .delete()
+      .eq("user_id", userId)
+      .eq("kind", kind)
+      .eq("item_id", item.id);
+    if (error) throw error;
+    return;
+  }
+  const { error } = await db()
+    .from("library_saved")
+    .upsert(
+      {
+        user_id: userId,
+        kind,
+        item_id: item.id,
+        title: item.title,
+        subtitle: item.subtitle,
+        cover_url: item.coverUrl ?? "",
+        saved_at: new Date().toISOString(),
+      },
+      { onConflict: "user_id,kind,item_id" },
+    );
+  if (error) throw error;
+}
+
+// ---- moving the device library to the account -------------------------------
+
+const PLAYLIST_FLAG = "marea:library:cloud-import:v1:";
+const ITEMS_FLAG = "marea:library:items-import:v1:";
 
 /**
  * Moves the playlists that were stored on this device into the account once, so
@@ -105,7 +215,7 @@ const IMPORT_FLAG = "marea:library:cloud-import:v1:";
  */
 export async function importDevicePlaylists(userId: string): Promise<number> {
   if (typeof window === "undefined") return 0;
-  const key = `${IMPORT_FLAG}${userId}`;
+  const key = `${PLAYLIST_FLAG}${userId}`;
   if (window.localStorage.getItem(key)) return 0;
   const pending = readLibrary(userId).playlists;
   window.localStorage.setItem(key, "1");
@@ -127,4 +237,78 @@ export async function importDevicePlaylists(userId: string): Promise<number> {
   }
   writeLibrary(userId, { ...readLibrary(userId), playlists: [] });
   return imported;
+}
+
+export interface LibraryUploadResult {
+  likes: number;
+  albums: number;
+  artists: number;
+  playlists: number;
+}
+
+/**
+ * Pushes everything the device still holds (liked songs, saved albums and
+ * artists, playlists) into the account. Safe to call repeatedly: it upserts.
+ */
+export async function uploadDeviceLibrary(): Promise<LibraryUploadResult> {
+  const userId = await currentUserId();
+  const local = readLibrary(userId);
+  const result: LibraryUploadResult = { likes: 0, albums: 0, artists: 0, playlists: 0 };
+
+  for (const track of local.liked) {
+    try {
+      await setCloudLike(track, false);
+      result.likes += 1;
+    } catch {
+      // Keep going: one bad row should not stop the upload.
+    }
+  }
+
+  const kinds: SavedType[] = ["albums", "artists", "playlists"];
+  for (const kind of kinds) {
+    for (const item of local.saved[kind] ?? []) {
+      try {
+        await setCloudSaved(kind, item, false);
+        if (kind === "albums") result.albums += 1;
+        if (kind === "artists") result.artists += 1;
+      } catch {
+        // Same here.
+      }
+    }
+  }
+
+  for (const playlist of local.playlists) {
+    try {
+      const created = await createSharedPlaylist(
+        playlist.title || "Lista importada",
+        Boolean(playlist.isPublic),
+        "personal",
+      );
+      for (const item of playlist.items) await addSharedTrack(created.id, item.track);
+      result.playlists += 1;
+    } catch {
+      // Same here.
+    }
+  }
+
+  writeLibrary(userId, {
+    ...readLibrary(userId),
+    liked: [],
+    playlists: [],
+    saved: { albums: [], artists: [], playlists: [] },
+  });
+  try {
+    window.localStorage.setItem(`${ITEMS_FLAG}${userId}`, "1");
+    window.localStorage.setItem(`${PLAYLIST_FLAG}${userId}`, "1");
+  } catch {
+    // Private mode: nothing else to do.
+  }
+  return result;
+}
+
+/** One-time upload of the liked songs and saved items left on this device. */
+export async function importDeviceItems(userId: string): Promise<void> {
+  if (typeof window === "undefined") return;
+  if (window.localStorage.getItem(`${ITEMS_FLAG}${userId}`)) return;
+  await uploadDeviceLibrary();
 }

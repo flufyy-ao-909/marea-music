@@ -1,5 +1,14 @@
 import { Link } from "@tanstack/react-router";
-import { Heart, Home, Library, ListMusic, Rss, Search, Settings } from "lucide-react";
+import {
+  Heart,
+  Home,
+  Library,
+  ListMusic,
+  MessageSquare,
+  Rss,
+  Search,
+  Settings,
+} from "lucide-react";
 import { Cover } from "./Cover";
 import { usePlaylists } from "@/lib/library/queries";
 import { mediaUrl } from "@/lib/music/model";
@@ -11,6 +20,7 @@ const NAV = [
   { to: "/search", label: "Buscar", Icon: Search, exact: false },
   { to: "/library", label: "Biblioteca", Icon: Library, exact: false },
   { to: "/feed", label: "Feed", Icon: Rss, exact: false },
+  { to: "/messages", label: "Mensajes", Icon: MessageSquare, exact: false },
   { to: "/settings", label: "Ajustes", Icon: Settings, exact: false },
 ] as const;
 

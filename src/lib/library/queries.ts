@@ -11,11 +11,16 @@ import {
   createCloudPlaylist,
   deleteCloudPlaylist,
   getCloudPlaylist,
+  importDeviceItems,
   importDevicePlaylists,
+  listCloudLikes,
   listCloudPlaylists,
+  listCloudSaved,
   removeCloudTrack,
+  setCloudLike,
+  setCloudSaved,
 } from "./cloud";
-import { toggleLike, toggleSaved } from "./actions";
+import { savedItem } from "./actions";
 
 const MIN = 60_000;
 
@@ -172,8 +177,12 @@ export function useLikedTracks() {
   return useQuery({
     queryKey: [...qk.liked, userId],
     enabled: Boolean(userId),
-    staleTime: Infinity,
-    queryFn: async (): Promise<Track[]> => (userId ? readLibrary(userId).liked : []),
+    staleTime: 0,
+    queryFn: async (): Promise<Track[]> => {
+      if (!userId) return [];
+      await importDeviceItems(userId);
+      return listCloudLikes();
+    },
   });
 }
 
@@ -188,10 +197,11 @@ export function useToggleLike() {
   return useMutation({
     mutationFn: async ({ track, liked }: { track: Track; liked: boolean }) => {
       if (!userId) throw new Error("Inicia sesión para guardar canciones.");
-      toggleLike(userId, track, liked);
+      await setCloudLike(track, liked);
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: qk.library });
+      void qc.invalidateQueries({ queryKey: ["social"] });
     },
     onError: () => toast.error("No se pudo actualizar Me gusta."),
   });
@@ -252,8 +262,12 @@ export function useSaved(type: SavedType) {
   return useQuery({
     queryKey: [...qk.saved(type), userId],
     enabled: Boolean(userId),
-    staleTime: Infinity,
-    queryFn: async (): Promise<SavedItem[]> => (userId ? readLibrary(userId).saved[type] : []),
+    staleTime: 0,
+    queryFn: async (): Promise<SavedItem[]> => {
+      if (!userId) return [];
+      await importDeviceItems(userId);
+      return listCloudSaved(type);
+    },
   });
 }
 
@@ -271,7 +285,7 @@ export function useToggleSaved(type: SavedType) {
       snapshot: Record<string, unknown>;
     }) => {
       if (!userId) throw new Error("Inicia sesión para guardar en tu biblioteca.");
-      toggleSaved(userId, type, { id, saved, snapshot });
+      await setCloudSaved(type, savedItem(type, { ...snapshot, id }), saved);
     },
     onSuccess: (_data, { saved }) => {
       toast.success(saved ? "Quitado de tu biblioteca" : "Guardado en tu biblioteca");

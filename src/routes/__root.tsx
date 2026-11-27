@@ -1,3 +1,4 @@
+import "@/lib/pwa-install";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,

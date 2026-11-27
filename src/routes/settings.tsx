@@ -1,14 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import {
-  Download,
   ExternalLink,
   LockKeyhole,
   LogOut,
   MessageCircle,
   MicVocal,
   SlidersHorizontal,
-  Smartphone,
   Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -23,7 +21,8 @@ import { setPlayerState, usePlayer } from "@/lib/player/store";
 import { setUi } from "@/lib/ui-state";
 import { pageHead } from "@/lib/head";
 import { ProfileEditor } from "@/components/settings/ProfileEditor";
-import { isAppInstalled, promptInstall } from "@/lib/pwa-install";
+import { InstallRow } from "@/components/settings/InstallRow";
+import { LibraryUploadRow } from "@/components/settings/LibraryUploadRow";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/settings")({
@@ -123,20 +122,6 @@ function Settings() {
     // The Worker owns the OAuth callback so it can add the account to the guild
     // right after the user authorizes it, without an invite link.
     window.location.href = "/api/discord/join";
-  };
-
-  const installApp = async () => {
-    if (isAppInstalled()) {
-      toast.success("Marea ya está instalada en este dispositivo.");
-      return;
-    }
-    const outcome = await promptInstall();
-    if (outcome === "accepted") {
-      toast.success("Instalando Marea…");
-      return;
-    }
-    if (outcome === "dismissed") return;
-    toast.info("Abre el menú del navegador y elige «Añadir a pantalla de inicio».");
   };
 
   const leave = async () => {
@@ -241,22 +226,9 @@ function Settings() {
       </Group>
 
       <Group title="Aplicación">
-        <button type="button" onClick={() => void installApp()} className={row}>
-          <span className="flex min-w-0 items-center gap-3">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-white/[0.06]">
-              <Smartphone className="size-4 text-muted-foreground" />
-            </span>
-            <span>
-              <span className="block text-[14px] font-medium">Instálala en tu móvil</span>
-              <span className="block text-[12px] text-muted-foreground">
-                {isAppInstalled()
-                  ? "Ya está instalada en este dispositivo."
-                  : "Añádela a la pantalla de inicio desde el menú del navegador."}
-              </span>
-            </span>
-          </span>
-          <Download className="size-4 shrink-0 text-muted-foreground" />
-        </button>
+        <InstallRow />
+        <div className="mx-4 h-px bg-white/[0.05]" />
+        <LibraryUploadRow />
       </Group>
 
       <Group title="Comunidad">

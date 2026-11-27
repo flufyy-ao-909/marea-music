@@ -84,7 +84,7 @@ export function deletePlaylist(userId: string, playlistId: string): void {
   }));
 }
 
-function savedItem(type: SavedType, snapshot: Record<string, unknown>): SavedItem {
+export function savedItem(type: SavedType, snapshot: Record<string, unknown>): SavedItem {
   const singular = type === "albums" ? "album" : type === "artists" ? "artist" : "playlist";
   const nested = snapshot[singular];
   const value =

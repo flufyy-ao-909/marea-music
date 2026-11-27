@@ -7,12 +7,17 @@ import { useAuth } from "@/lib/auth/use-auth";
 import { pageHead } from "@/lib/head";
 import { cn } from "@/lib/utils";
 import { useSharedPlaylists } from "@/lib/social/queries";
+import { StoriesBar } from "@/components/feed/StoriesBar";
+import { player } from "@/lib/player/engine";
+import type { Track } from "@/lib/music/model";
 import {
   useDeletePost,
   useFeed,
   useMyProfile,
   usePublishPost,
+  useSimilarTracks,
   useTogglePostLike,
+  useTrendingTracks,
 } from "@/lib/social/feed-queries";
 
 export const Route = createFileRoute("/feed")({
@@ -60,6 +65,8 @@ function Feed() {
           <Users className="size-3.5" /> Ver personas
         </Link>
       </div>
+
+      <StoriesBar />
 
       <form
         className="mx-5 mt-5 rounded-[16px] border border-white/[0.07] bg-white/[0.02] p-4 md:mx-8"
@@ -112,6 +119,8 @@ function Feed() {
           </button>
         </div>
       </form>
+
+      <Suggestions />
 
       {feed.isLoading ? (
         <Loading />
@@ -206,5 +215,82 @@ function Feed() {
         </div>
       )}
     </div>
+  );
+}
+
+function Suggestions() {
+  const trending = useTrendingTracks();
+  const similar = useSimilarTracks();
+  return (
+    <>
+      <SuggestRow
+        title="Pegando ahora"
+        subtitle="Lo que más está sonando esta semana"
+        tracks={trending.data ?? []}
+        loading={trending.isLoading}
+      />
+      <SuggestRow
+        title="Parecido a lo que escuchas"
+        subtitle="Sacado de tus me gusta"
+        tracks={similar.data ?? []}
+        loading={similar.isLoading}
+      />
+    </>
+  );
+}
+
+function SuggestRow({
+  title,
+  subtitle,
+  tracks,
+  loading,
+}: {
+  title: string;
+  subtitle: string;
+  tracks: Track[];
+  loading?: boolean;
+}) {
+  if (!tracks.length) {
+    if (!loading) return null;
+    return (
+      <p className="px-5 pt-5 text-[12.5px] text-muted-foreground md:px-8">
+        Cargando {title.toLowerCase()}…
+      </p>
+    );
+  }
+  return (
+    <section className="mt-6">
+      <div className="flex items-end justify-between gap-3 px-5 md:px-8">
+        <div>
+          <h2 className="text-[15px] font-semibold tracking-[-0.01em]">{title}</h2>
+          <p className="text-[12px] text-muted-foreground">{subtitle}</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => player().playTracks(tracks, 0, `feed:${title}`)}
+          className="shrink-0 rounded-[8px] bg-white/[0.07] px-2.5 py-1 text-[11.5px] font-semibold text-white/80 transition-colors hover:text-white"
+        >
+          Reproducir
+        </button>
+      </div>
+      <div className="no-scrollbar mt-3 flex gap-3 overflow-x-auto px-5 md:px-8">
+        {tracks.map((track, index) => (
+          <button
+            key={track.id}
+            type="button"
+            onClick={() => player().playTracks(tracks, index, `feed:${title}`)}
+            className="w-[118px] shrink-0 text-left"
+          >
+            {track.coverUrl ? (
+              <Cover src={track.coverUrl} alt="" className="aspect-square w-full rounded-[10px]" />
+            ) : (
+              <div className="aspect-square w-full rounded-[10px] bg-white/[0.05]" />
+            )}
+            <p className="mt-1.5 truncate text-[12.5px] font-medium">{track.title}</p>
+            <p className="truncate text-[11.5px] text-muted-foreground">{track.artists}</p>
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }

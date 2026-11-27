@@ -1,7 +1,9 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/auth/use-auth";
-import type { Track } from "@/lib/music/model";
+import { catalog } from "@/lib/catalog/catalog";
+import { toClientTrack, type Track } from "@/lib/music/model";
+import { useLikedTracks } from "@/lib/library/queries";
 import { getSupabase } from "@/lib/auth/client";
 import { socialKeys } from "./queries";
 import {
@@ -50,7 +52,9 @@ export function useMyProfile() {
     queryFn: async (): Promise<Profile | null> => {
       const { data, error } = await getSupabase()
         .from("profiles")
-        .select("id, username, display_name, avatar_url, bio, accent, banner_url, role, created_at")
+        .select(
+          "id, username, display_name, avatar_url, bio, status, accent, banner_url, role, created_at",
+        )
         .eq("id", userId)
         .maybeSingle();
       if (error) throw error;
@@ -111,6 +115,63 @@ export function useTogglePostLike() {
       void qc.invalidateQueries({ queryKey: feedKeys.feed });
     },
     onError: () => toast.error("No se pudo actualizar el me gusta."),
+  });
+}
+
+export function useTrendingTracks() {
+  return useQuery({
+    queryKey: ["social", "trending"],
+    staleTime: 30 * 60_000,
+    queryFn: async (): Promise<Track[]> => {
+      const result = await catalog.search("los más escuchados esta semana", "track");
+      const tracks = result.items
+        .filter((item) => item.type === "track")
+        .map((item) => toClientTrack(item));
+      return tracks.slice(0, 12);
+    },
+  });
+}
+
+// Tracks from the artists the person already likes, minus the ones they know.
+export function useSimilarTracks() {
+  const liked = useLikedTracks();
+  const likedIds = (liked.data ?? []).map((track) => track.id);
+  return useQuery({
+    queryKey: ["social", "similar", likedIds.length],
+    enabled: likedIds.length > 0,
+    staleTime: 15 * 60_000,
+    queryFn: async (): Promise<Track[]> => {
+      const artists = new Set<string>();
+      for (const track of liked.data ?? []) {
+        const names = track.artistList?.map((artist) => artist.name) ?? track.artists.split(",");
+        for (const name of names) {
+          const clean = name.trim();
+          if (clean && clean.toLowerCase() !== "unknown") artists.add(clean);
+          if (artists.size >= 3) break;
+        }
+        if (artists.size >= 3) break;
+      }
+
+      const seen = new Set(likedIds);
+      const tracks: Track[] = [];
+      for (const artist of artists) {
+        try {
+          const result = await catalog.search(artist, "track");
+          for (const item of result.items) {
+            if (item.type !== "track") continue;
+            const track = toClientTrack(item);
+            if (seen.has(track.id)) continue;
+            seen.add(track.id);
+            tracks.push(track);
+            if (tracks.length >= 12) break;
+          }
+        } catch {
+          // One failing search should not empty the shelf.
+        }
+        if (tracks.length >= 12) break;
+      }
+      return tracks;
+    },
   });
 }
 
