@@ -20,6 +20,7 @@ import { Route as LibraryIndexRouteImport } from './routes/library.index'
 import { Route as LibraryLikedRouteImport } from './routes/library.liked'
 import { Route as MixIdRouteImport } from './routes/mix.$id'
 import { Route as PlaylistIdRouteImport } from './routes/playlist.$id'
+import { Route as ApiDiscordJoinRouteImport } from './routes/api/discord.join'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -76,6 +77,11 @@ const PlaylistIdRoute = PlaylistIdRouteImport.update({
   path: '/playlist/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiDiscordJoinRoute = ApiDiscordJoinRouteImport.update({
+  id: '/api/discord/join',
+  path: '/api/discord/join',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -89,6 +95,7 @@ export interface FileRoutesByFullPath {
   '/mix/$id': typeof MixIdRoute
   '/playlist/$id': typeof PlaylistIdRoute
   '/library/': typeof LibraryIndexRoute
+  '/api/discord/join': typeof ApiDiscordJoinRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -102,6 +109,7 @@ export interface FileRoutesByTo {
   '/mix/$id': typeof MixIdRoute
   '/playlist/$id': typeof PlaylistIdRoute
   '/library': typeof LibraryIndexRoute
+  '/api/discord/join': typeof ApiDiscordJoinRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -116,6 +124,7 @@ export interface FileRoutesById {
   '/mix/$id': typeof MixIdRoute
   '/playlist/$id': typeof PlaylistIdRoute
   '/library/': typeof LibraryIndexRoute
+  '/api/discord/join': typeof ApiDiscordJoinRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -131,6 +140,7 @@ export interface FileRouteTypes {
     | '/mix/$id'
     | '/playlist/$id'
     | '/library/'
+    | '/api/discord/join'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -144,6 +154,7 @@ export interface FileRouteTypes {
     | '/mix/$id'
     | '/playlist/$id'
     | '/library'
+    | '/api/discord/join'
   id:
     | '__root__'
     | '/'
@@ -157,6 +168,7 @@ export interface FileRouteTypes {
     | '/mix/$id'
     | '/playlist/$id'
     | '/library/'
+    | '/api/discord/join'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -171,6 +183,7 @@ export interface RootRouteChildren {
   MixIdRoute: typeof MixIdRoute
   PlaylistIdRoute: typeof PlaylistIdRoute
   LibraryIndexRoute: typeof LibraryIndexRoute
+  ApiDiscordJoinRoute: typeof ApiDiscordJoinRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -252,6 +265,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PlaylistIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/discord/join': {
+      id: '/api/discord/join'
+      path: '/api/discord/join'
+      fullPath: '/api/discord/join'
+      preLoaderRoute: typeof ApiDiscordJoinRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -267,6 +287,7 @@ const rootRouteChildren: RootRouteChildren = {
   MixIdRoute: MixIdRoute,
   PlaylistIdRoute: PlaylistIdRoute,
   LibraryIndexRoute: LibraryIndexRoute,
+  ApiDiscordJoinRoute: ApiDiscordJoinRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

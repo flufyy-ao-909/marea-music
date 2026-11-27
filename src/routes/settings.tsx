@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   Download,
   ExternalLink,
@@ -15,8 +15,7 @@ import { toast } from "sonner";
 import { Cover } from "@/components/app/Cover";
 import { LyricsStyleButton } from "@/components/app/LyricsStyleMenu";
 import { Switch } from "@/components/ui/switch";
-import { authConfig } from "@/lib/auth/config";
-import { linkDiscord, signOut } from "@/lib/auth/actions";
+import { signOut } from "@/lib/auth/actions";
 import { getSupabase } from "@/lib/auth/client";
 import { useAuth } from "@/lib/auth/use-auth";
 import { discordIdentity, userFromSupabase, userInitials } from "@/lib/auth/user";
@@ -52,8 +51,34 @@ function Settings() {
   const [signingOut, setSigningOut] = useState(false);
   const [newPassword, setNewPassword] = useState("");
   const [savingPassword, setSavingPassword] = useState(false);
-  const [linkingDiscord, setLinkingDiscord] = useState(false);
+  const [inDiscord, setInDiscord] = useState(false);
   const discord = discordIdentity(user);
+
+  // The Worker finishes the Discord OAuth and reports back on /settings.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const query = new URLSearchParams(window.location.search);
+    const result = query.get("discord");
+    if (!result) return;
+    if (result === "joined") {
+      toast.success("El bot te ha añadido al Discord de Marea");
+      setInDiscord(true);
+    } else if (result === "already") {
+      toast.info("Ya estabas en el Discord de Marea");
+      setInDiscord(true);
+    } else if (result === "unconfigured") {
+      toast.error("El bot de Discord todavía no está configurado.");
+    } else {
+      toast.error("No se pudo añadirte al Discord. Inténtalo de nuevo.");
+    }
+    query.delete("discord");
+    const search = query.toString();
+    window.history.replaceState(
+      null,
+      "",
+      `${window.location.pathname}${search ? `?${search}` : ""}`,
+    );
+  }, []);
 
   const name = account?.displayName || account?.username || account?.email || "Tu cuenta";
   const initials = userInitials(account);
@@ -76,15 +101,10 @@ function Settings() {
     }
   };
 
-  const connectDiscord = async () => {
-    if (linkingDiscord) return;
-    setLinkingDiscord(true);
-    try {
-      await linkDiscord();
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "No se pudo conectar Discord.");
-      setLinkingDiscord(false);
-    }
+  const connectDiscord = () => {
+    // The Worker owns the OAuth callback so it can add the account to the guild
+    // right after the user authorizes it, without an invite link.
+    window.location.href = "/api/discord/join";
   };
 
   const installApp = async () => {
@@ -218,7 +238,7 @@ function Settings() {
       </Group>
 
       <Group title="Comunidad">
-        {discord ? (
+        {discord || inDiscord ? (
           <div className={row}>
             <span className="flex min-w-0 items-center gap-3">
               <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-accent/10 text-accent">
@@ -227,20 +247,15 @@ function Settings() {
               <span>
                 <span className="block text-[14px] font-medium">Discord conectado</span>
                 <span className="block text-[12px] text-muted-foreground">
-                  {discord.username ? `@${discord.username} · ` : ""}El bot te añade al servidor
-                  cuando entras con Discord.
+                  {discord?.username ? `@${discord.username} · ` : ""}El bot te ha añadido al
+                  servidor de Marea.
                 </span>
               </span>
             </span>
             <span className="text-[11px] font-semibold text-accent">Conectado</span>
           </div>
         ) : (
-          <button
-            type="button"
-            onClick={() => void connectDiscord()}
-            disabled={linkingDiscord}
-            className={row}
-          >
+          <button type="button" onClick={() => connectDiscord()} className={row}>
             <span className="flex min-w-0 items-center gap-3">
               <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-white/[0.06]">
                 <MessageCircle className="size-4 text-accent" />
@@ -248,35 +263,12 @@ function Settings() {
               <span>
                 <span className="block text-[14px] font-medium">Vincular Discord</span>
                 <span className="block text-[12px] text-muted-foreground">
-                  {linkingDiscord
-                    ? "Abriendo Discord…"
-                    : "Vincula tu cuenta y vuelve a entrar con Discord para que el bot te añada."}
+                  Autoriza con Discord y el bot te añade al servidor automáticamente.
                 </span>
               </span>
             </span>
             <ExternalLink className="size-4 shrink-0 text-muted-foreground" />
           </button>
-        )}
-        {authConfig.discordInviteUrl && (
-          <a
-            href={authConfig.discordInviteUrl}
-            target="_blank"
-            rel="noreferrer"
-            className={cn(row, "border-t border-white/[0.05]")}
-          >
-            <span className="flex min-w-0 items-center gap-3">
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-white/[0.06]">
-                <MessageCircle className="size-4 text-muted-foreground" />
-              </span>
-              <span>
-                <span className="block text-[14px] font-medium">Abrir el Discord de Marea</span>
-                <span className="block text-[12px] text-muted-foreground">
-                  Comparte lo que escuchas y sigue las novedades.
-                </span>
-              </span>
-            </span>
-            <ExternalLink className="size-4 shrink-0 text-muted-foreground" />
-          </a>
         )}
       </Group>
 
