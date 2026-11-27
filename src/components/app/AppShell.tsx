@@ -15,6 +15,7 @@ import { discordIdentity, userFromSupabase } from "@/lib/auth/user";
 import { joinDiscord } from "@/lib/community/community";
 import { setActiveLibraryUser } from "@/lib/library/store";
 import { loadPlayerPrefs } from "@/lib/player/store";
+import { loadLocale } from "@/lib/i18n";
 import { loadLyricsStyle } from "@/lib/player/lyrics-style";
 import { player } from "@/lib/player/engine";
 import { useCloudSync } from "@/lib/sync";
@@ -46,6 +47,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [currentUserId, providerToken]);
 
   useEffect(() => {
+    loadLocale();
     loadPlayerPrefs();
     loadLyricsStyle();
     setReady(true);

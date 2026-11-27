@@ -5,7 +5,10 @@ import { useBackdrop } from "@/components/app/Backdrop";
 import { MediaCard, Section, Shelf } from "@/components/app/Shelf";
 import { TrackList } from "@/components/app/TrackList";
 import { Loading } from "@/components/app/Status";
+import { LinkImport } from "@/components/app/LinkImport";
+import { linkOf } from "@/lib/catalog/link-detect";
 import { useSearch } from "@/lib/library/queries";
+import { useT, type MessageKey } from "@/lib/i18n";
 import { coverOf, largeCover, toClientTrack } from "@/lib/music/model";
 import { pageHead } from "@/lib/head";
 import { cn } from "@/lib/utils";
@@ -14,17 +17,18 @@ export const Route = createFileRoute("/search")({ head: pageHead("Buscar"), comp
 
 type Filter = "all" | "track" | "artist" | "album" | "playlist";
 
-const FILTERS: { id: Filter; label: string }[] = [
-  { id: "all", label: "Todo" },
-  { id: "track", label: "Canciones" },
-  { id: "album", label: "Álbumes" },
-  { id: "artist", label: "Artistas" },
-  { id: "playlist", label: "Listas" },
+const FILTERS: { id: Filter; label: MessageKey }[] = [
+  { id: "all", label: "search.all" },
+  { id: "track", label: "search.tracks" },
+  { id: "album", label: "search.albums" },
+  { id: "artist", label: "search.artists" },
+  { id: "playlist", label: "search.playlists" },
 ];
 
 const SUGGESTIONS = ["Rosalía", "Daft Punk", "Bad Bunny", "Michael Jackson", "Dua Lipa"];
 
 function Search() {
+  const t = useT();
   const [q, setQ] = useState("");
   const [debounced, setDebounced] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
@@ -34,14 +38,15 @@ function Search() {
     return () => clearTimeout(timer);
   }, [q]);
 
-  const res = useSearch(debounced);
+  const link = linkOf(debounced);
+  const res = useSearch(link ? "" : debounced);
   const items = res.data?.items ?? [];
   const tracks = items.flatMap((item) => (item.type === "track" ? [toClientTrack(item)] : []));
   const artists = items.flatMap((item) => (item.type === "artist" ? [item] : []));
   const albums = items.flatMap((item) => (item.type === "album" ? [item] : []));
   const lists = items.flatMap((item) => (item.type === "playlist" ? [item] : []));
   const show = (type: Exclude<Filter, "all">) => filter === "all" || filter === type;
-  const empty = debounced && !res.isLoading && !res.isError && !items.length;
+  const empty = debounced && !link && !res.isLoading && !res.isError && !items.length;
   const visibleCount =
     filter === "all"
       ? items.length
@@ -63,7 +68,7 @@ function Search() {
     <div className="pb-6">
       <div className="sticky top-0 z-10 border-b border-white/[0.04] bg-[#090a08]/85 px-5 pb-3 pt-5 backdrop-blur-xl md:px-8 md:pt-8">
         <h1 className="font-display text-[32px] font-bold tracking-[-0.045em] md:text-[40px]">
-          Buscar
+          {t("search.title")}
         </h1>
         <label className="mt-3 flex h-11 max-w-2xl items-center gap-3 rounded-[9px] bg-white/[0.055] px-3.5 transition-colors focus-within:bg-white/[0.08]">
           <SearchIcon className="size-5 shrink-0 text-muted-foreground" />
@@ -71,7 +76,7 @@ function Search() {
             type="search"
             value={q}
             onChange={(event) => setQ(event.target.value)}
-            placeholder="Canciones, artistas, álbumes o listas"
+            placeholder={t("search.placeholder")}
             enterKeyHint="search"
             autoComplete="off"
             className="min-w-0 flex-1 appearance-none bg-transparent text-[16px] outline-none placeholder:text-muted-foreground/70 [&::-webkit-search-cancel-button]:hidden"
@@ -80,7 +85,7 @@ function Search() {
             <button
               type="button"
               onClick={() => setQ("")}
-              aria-label="Borrar búsqueda"
+              aria-label={t("search.clear")}
               className="flex size-7 items-center justify-center rounded-full bg-white/10 text-muted-foreground transition-colors hover:text-foreground"
             >
               <X className="size-3.5" />
@@ -101,7 +106,7 @@ function Search() {
                   : "bg-white/[0.05] text-muted-foreground hover:bg-white/[0.08] hover:text-foreground",
               )}
             >
-              {item.label}
+              {t(item.label)}
             </button>
           ))}
         </div>
@@ -110,7 +115,7 @@ function Search() {
       {!debounced && (
         <div className="px-5 pt-8 md:px-8">
           <div className="flex items-center gap-2 text-[13px] font-medium text-muted-foreground">
-            <SearchIcon className="size-4" /> Prueba con
+            <SearchIcon className="size-4" /> {t("search.tryWith")}
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
             {SUGGESTIONS.map((suggestion) => (
@@ -126,24 +131,25 @@ function Search() {
           </div>
           <div className="mt-10 rounded-[14px] bg-white/[0.025] px-6 py-10 text-center">
             <SearchIcon className="mx-auto size-6 text-muted-foreground/60" />
-            <p className="mt-3 text-[15px] font-medium">Encuentra cualquier cosa</p>
+            <p className="mt-3 text-[15px] font-medium">{t("search.emptyTitle")}</p>
             <p className="mx-auto mt-1 max-w-sm text-[13px] leading-relaxed text-muted-foreground">
-              Busca una canción, un artista o una lista y empieza a escuchar al momento.
+              {t("search.emptyText")}
             </p>
           </div>
         </div>
       )}
 
-      {debounced && res.isLoading && <Loading />}
-      {debounced && res.isError && (
+      {link && <LinkImport url={debounced} />}
+      {!link && debounced && res.isLoading && <Loading />}
+      {!link && debounced && res.isError && (
         <div className="px-5 pt-8 md:px-8">
-          <p className="text-muted-foreground">No se pudo buscar. Inténtalo de nuevo.</p>
+          <p className="text-muted-foreground">{t("search.failed")}</p>
           <button
             type="button"
             onClick={() => void res.refetch()}
             className="mt-4 h-10 rounded-[10px] bg-fill px-4 text-[14px] font-semibold hover:bg-fill-hover"
           >
-            Reintentar
+            {t("common.retry")}
           </button>
         </div>
       )}
@@ -152,22 +158,25 @@ function Search() {
           <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-fill text-muted-foreground">
             <SearchX className="size-5" />
           </span>
-          <p className="mt-4 text-[16px] font-semibold">Sin resultados para “{debounced}”</p>
-          <p className="mt-1 text-[13px] text-muted-foreground">
-            Prueba con otro título, artista o álbum.
+          <p className="mt-4 text-[16px] font-semibold">
+            {t("search.noResults", { query: debounced })}
           </p>
+          <p className="mt-1 text-[13px] text-muted-foreground">{t("search.noResultsText")}</p>
         </div>
       )}
 
       {show("track") && tracks.length > 0 && (
-        <Section title="Canciones" subtitle={`${tracks.length} resultados`}>
+        <Section
+          title={t("search.tracks")}
+          subtitle={t("search.results", { count: tracks.length })}
+        >
           <div className="px-3 md:px-6">
             <TrackList tracks={tracks.slice(0, 12)} context={`search:${debounced}`} />
           </div>
         </Section>
       )}
       {show("artist") && artists.length > 0 && (
-        <Section title="Artistas">
+        <Section title={t("search.artists")}>
           <Shelf>
             {artists.map((artist) => (
               <MediaCard
@@ -176,14 +185,14 @@ function Search() {
                 link={{ to: "/artist/$id", params: { id: artist.id } }}
                 cover={coverOf(artist.cover)}
                 title={artist.name}
-                subtitle="Artista"
+                subtitle={t("common.artist")}
               />
             ))}
           </Shelf>
         </Section>
       )}
       {show("album") && albums.length > 0 && (
-        <Section title="Álbumes">
+        <Section title={t("search.albums")}>
           <Shelf>
             {albums.map((album) => (
               <MediaCard
@@ -198,7 +207,7 @@ function Search() {
         </Section>
       )}
       {show("playlist") && lists.length > 0 && (
-        <Section title="Listas">
+        <Section title={t("search.playlists")}>
           <Shelf>
             {lists.map((playlist) => (
               <MediaCard
@@ -206,7 +215,7 @@ function Search() {
                 link={{ to: "/collection/$id", params: { id: playlist.id } }}
                 cover={coverOf(playlist.cover)}
                 title={playlist.title}
-                subtitle={playlist.author ?? "Lista"}
+                subtitle={playlist.author ?? t("search.playlists")}
               />
             ))}
           </Shelf>
@@ -214,10 +223,8 @@ function Search() {
       )}
       {debounced && !res.isLoading && !res.isError && items.length > 0 && visibleCount === 0 && (
         <div className="px-5 pt-10 text-center md:px-8">
-          <p className="text-[15px] font-medium">Nada en este filtro</p>
-          <p className="mt-1 text-[13px] text-muted-foreground">
-            Prueba con “Todo” o cambia el tipo de resultado.
-          </p>
+          <p className="text-[15px] font-medium">{t("search.filterEmpty")}</p>
+          <p className="mt-1 text-[13px] text-muted-foreground">{t("search.filterEmptyText")}</p>
         </div>
       )}
     </div>

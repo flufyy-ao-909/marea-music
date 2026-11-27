@@ -8,6 +8,7 @@ import { EmptyState, Failed, Loading } from "@/components/app/Status";
 import { useDeletePlaylist, usePlaylist, useRemoveFromPlaylist } from "@/lib/library/queries";
 import { formatTotal, largeCover, mediaUrl } from "@/lib/music/model";
 import { pageHead } from "@/lib/head";
+import { useT } from "@/lib/i18n";
 
 export const Route = createFileRoute("/playlist/$id")({
   head: pageHead("Lista"),
@@ -16,6 +17,7 @@ export const Route = createFileRoute("/playlist/$id")({
 
 function Playlist() {
   const { id } = Route.useParams();
+  const t = useT();
   const q = usePlaylist(id);
   const remove = useRemoveFromPlaylist(id);
   const deleteList = useDeletePlaylist();
@@ -30,7 +32,7 @@ function Playlist() {
   if (!q.data) return <Failed onRetry={() => void q.refetch()} />;
   const { playlist, tracks } = q.data;
   const del = () => {
-    if (!window.confirm(`¿Eliminar la lista “${playlist.title}”?`)) return;
+    if (!window.confirm(t("playlist.confirmDelete", { title: playlist.title }))) return;
     deleteList.mutate(id, {
       onSuccess: () => {
         void navigate({ to: "/library" });
@@ -41,7 +43,7 @@ function Playlist() {
     <>
       <EntityHero
         cover={cover}
-        kicker="Lista"
+        kicker={t("playlist.kicker")}
         title={playlist.title}
         {...(playlist.description ? { subtitle: playlist.description } : {})}
         meta={formatTotal(tracks)}
@@ -50,7 +52,7 @@ function Playlist() {
         actions={
           <>
             <BanListButton tracks={tracks} />
-            <HeroIconButton label="Eliminar lista" onClick={del}>
+            <HeroIconButton label={t("common.delete")} onClick={del}>
               <Trash2 className="size-4" />
             </HeroIconButton>
           </>
@@ -68,8 +70,8 @@ function Playlist() {
         ) : (
           <EmptyState
             icon={<ListMusic className="size-5" />}
-            title="Esta lista está vacía"
-            text="Añade canciones desde el menú ⋯ de cualquier canción."
+            title={t("playlist.empty")}
+            text={t("playlist.emptyText")}
           />
         )}
       </div>

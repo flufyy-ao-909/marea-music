@@ -4,6 +4,7 @@ import { catalogSchema } from "./catalog-schema";
 import { innertubeCatalog } from "./innertube/innertubeCatalog";
 import { InnertubeError } from "./innertube/innertubeClient";
 import { resolveDirectAudioStream, YouTubeAudioError } from "./innertube/innertubeAudio";
+import { MusicLinkError, resolveMusicLink } from "./links";
 
 // Public music catalog (search, tracks, albums, artists, playlists, radio), read
 // from YouTube Music. Holds no user data.
@@ -40,6 +41,9 @@ export const catalogCall = createServerFn({ method: "POST" })
           case "playlist":
             result = await innertubeCatalog.getPlaylist(data.id);
             break;
+          case "link":
+            result = await resolveMusicLink(data.url, AbortSignal.timeout(10_000));
+            break;
         }
         return { ok: true, json: JSON.stringify(result) };
       } catch (error) {
@@ -50,7 +54,11 @@ export const catalogCall = createServerFn({ method: "POST" })
               ? error.status
               : error instanceof YouTubeAudioError
                 ? 502
-                : 500,
+                : error instanceof MusicLinkError
+                  ? error.code === "unreachable"
+                    ? 502
+                    : 422
+                  : 500,
         };
       }
     },

@@ -8,11 +8,13 @@ import { EmptyState, Loading } from "@/components/app/Status";
 import { useMixes } from "@/lib/music/weekly";
 import { formatTotal, largeCover } from "@/lib/music/model";
 import { pageHead } from "@/lib/head";
+import { useT } from "@/lib/i18n";
 
 export const Route = createFileRoute("/mix/$id")({ head: pageHead("Mix"), component: Mix });
 
 function Mix() {
   const { id } = Route.useParams();
+  const t = useT();
   const navigate = useNavigate();
   const { mixes, isLoading } = useMixes();
   const mix = mixes.find((m) => m.id === id);
@@ -22,14 +24,14 @@ function Mix() {
     return (
       <EmptyState
         icon={<Sparkles className="size-5" />}
-        title="Este mix no está disponible"
-        text="Escucha algo de música y vuelve más tarde; Marea lo preparará para ti."
+        title={t("mix.unavailable")}
+        text={t("mix.unavailableText")}
         action={
           <Link
             to="/"
             className="inline-flex h-9 items-center rounded-[10px] bg-foreground px-4 text-[13px] font-semibold text-background"
           >
-            Volver al inicio
+            {t("mix.backHome")}
           </Link>
         }
       />
@@ -38,7 +40,7 @@ function Mix() {
     <>
       <EntityHero
         cover={mix.coverUrl}
-        kicker="Mi Wave"
+        kicker={t("mix.kicker")}
         title={mix.title}
         subtitle={mix.artists?.join(", ") || mix.description || ""}
         meta={formatTotal(mix.tracks)}

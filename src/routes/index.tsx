@@ -16,24 +16,26 @@ import { useMixes } from "@/lib/music/weekly";
 import { player } from "@/lib/player/engine";
 import { getPlayerState, setPlayerState } from "@/lib/player/store";
 import { coverOf } from "@/lib/music/model";
+import { useT, type MessageKey } from "@/lib/i18n";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [{ title: "Marea — música en el navegador" }] }),
   component: Home,
 });
 
-function greeting() {
+function greetingKey(): MessageKey {
   const hour = new Date().getHours();
   return hour < 6
-    ? "Buenas noches"
+    ? "home.greetingNight"
     : hour < 13
-      ? "Buenos días"
+      ? "home.greetingMorning"
       : hour < 20
-        ? "Buenas tardes"
-        : "Buenas noches";
+        ? "home.greetingAfternoon"
+        : "home.greetingNight";
 }
 
 function Home() {
+  const t = useT();
   const { mixes, rotate } = useMixes();
   const recent = useRecentTracks();
   const popular = useDiscoveryTracks();
@@ -90,7 +92,7 @@ function Home() {
             <span className="block text-[clamp(72px,10vw,124px)]">Wave</span>
           </h1>
           <p className="mt-5 max-w-[330px] text-[13px] leading-relaxed text-white/45">
-            {greeting()}. Tus mixes, tus favoritos y cada palabra de tus canciones.
+            {t("home.tagline", { greeting: t(greetingKey()) })}
           </p>
           <div className="mt-5 flex items-center gap-2">
             <button
@@ -100,11 +102,11 @@ function Home() {
               className="inline-flex h-9 items-center gap-2 rounded-[9px] bg-headline px-3.5 text-[12.5px] font-semibold text-[#111308] transition-transform active:scale-[0.97] disabled:opacity-40"
             >
               <Play className="size-3.5 fill-current" />
-              Reproducir
+              {t("home.play")}
             </button>
             <button
               type="button"
-              aria-label="Reproducir en aleatorio"
+              aria-label={t("home.shuffle")}
               disabled={!quickTracks.length}
               onClick={() => play(true)}
               className="flex size-9 items-center justify-center rounded-[9px] bg-white/[0.09] text-white/80 transition-colors hover:bg-white/[0.14] hover:text-white disabled:opacity-40"
@@ -117,18 +119,18 @@ function Home() {
 
       {mixes.length > 0 && (
         <Section
-          title="Tu Mi Wave"
-          subtitle="Mezclas que cambian contigo, todos los días."
+          title={t("home.mixTitle")}
+          subtitle={t("home.mixSubtitle")}
           className="mt-8"
           action={
             <button
               type="button"
               onClick={rotate}
-              title="Generar otros mixes"
+              title={t("home.changeHint")}
               className="inline-flex items-center gap-1.5 rounded-[8px] px-2.5 py-1.5 text-[12px] font-medium text-white/50 transition-colors hover:bg-white/[0.07] hover:text-white"
             >
               <RefreshCw className="size-3.5" />
-              Cambiar
+              {t("home.change")}
             </button>
           }
         >
@@ -141,13 +143,13 @@ function Home() {
       )}
 
       {listening.length > 0 && (
-        <Section title="Escuchando ahora" className="mt-9">
+        <Section title={t("home.listening")} className="mt-9">
           <ListeningNow tracks={listening} context="home:listening" />
         </Section>
       )}
 
       {!!artists.data?.length && (
-        <Section title="Tus artistas" className="mt-10">
+        <Section title={t("home.yourArtists")} className="mt-10">
           <Shelf>
             {artists.data.map((artist) => (
               <MediaCard
@@ -156,7 +158,7 @@ function Home() {
                 link={{ to: "/artist/$id", params: { id: artist.id } }}
                 cover={artist.coverUrl}
                 title={artist.title}
-                subtitle="Artista"
+                subtitle={t("common.artist")}
               />
             ))}
           </Shelf>
@@ -164,7 +166,7 @@ function Home() {
       )}
 
       {recent.tracks.length > 0 && (
-        <Section title="Escuchado hace poco" className="mt-10">
+        <Section title={t("home.recent")} className="mt-10">
           <div className="px-3 md:px-6">
             <TrackList tracks={recent.tracks.slice(0, 7)} context="recent" showAlbum={false} />
           </div>
@@ -172,7 +174,7 @@ function Home() {
       )}
 
       {!!popular.data?.length && (
-        <Section title="Descubrimiento de hoy" className="mt-10">
+        <Section title={t("home.discovery")} className="mt-10">
           <div className="px-3 md:px-6">
             <TrackList
               tracks={popular.data.slice(0, 8)}
@@ -185,7 +187,7 @@ function Home() {
       )}
 
       {!!albums.data?.length && (
-        <Section title="Álbumes para descubrir" className="mt-10">
+        <Section title={t("home.albums")} className="mt-10">
           <Shelf>
             {albums.data.map((album) => (
               <MediaCard

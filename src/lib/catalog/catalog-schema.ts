@@ -18,6 +18,7 @@ export const catalogSchema = z.discriminatedUnion("op", [
   z.object({ op: z.literal("album"), id }),
   z.object({ op: z.literal("artist"), id }),
   z.object({ op: z.literal("playlist"), id }),
+  z.object({ op: z.literal("link"), url: z.string().trim().min(5).max(600) }),
 ]);
 
 export type CatalogRequest = z.input<typeof catalogSchema>;

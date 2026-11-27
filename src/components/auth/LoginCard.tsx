@@ -15,6 +15,7 @@ import {
 import { getSupabase } from "@/lib/auth/client";
 import { authConfig, authSetupMessage, isAuthConfigured } from "@/lib/auth/config";
 import { signInWithSocial } from "@/lib/auth/actions";
+import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -70,6 +71,7 @@ function SocialIcon({ provider }: { provider: "google" | "discord" }) {
 }
 
 export function LoginCard() {
+  const t = useT();
   const configured = isAuthConfigured();
   const [mode, setMode] = useState<Mode>("login");
   const [email, setEmail] = useState("");
@@ -114,15 +116,15 @@ export function LoginCard() {
 
     const normalizedEmail = email.trim().toLowerCase();
     if (!EMAIL_RE.test(normalizedEmail)) {
-      setError("Escribe un correo electrónico válido.");
+      setError(t("login.invalidEmail"));
       return;
     }
     if (password.length < 8) {
-      setError("La contraseña necesita al menos 8 caracteres.");
+      setError(t("settings.passwordTooShort"));
       return;
     }
     if (mode === "register" && password !== confirm) {
-      setError("Las contraseñas no coinciden.");
+      setError(t("login.mismatch"));
       return;
     }
 
@@ -148,7 +150,7 @@ export function LoginCard() {
       });
       if (authError) throw authError;
       if (!data.session) {
-        setNotice("Te hemos enviado un correo para confirmar la cuenta. Después podrás entrar.");
+        setNotice(t("login.confirmSent"));
         setMode("login");
         setPassword("");
         setConfirm("");
@@ -177,7 +179,7 @@ export function LoginCard() {
     clearMessages();
     const normalizedEmail = email.trim().toLowerCase();
     if (!EMAIL_RE.test(normalizedEmail)) {
-      setError("Escribe tu correo para enviarte el enlace.");
+      setError(t("login.invalidEmail"));
       return;
     }
     setBusy("reset");
@@ -194,11 +196,8 @@ export function LoginCard() {
     }
   };
 
-  const heading = mode === "login" ? "Bienvenido de nuevo" : "Crea tu cuenta";
-  const subheading =
-    mode === "login"
-      ? "Entra en Marea y sigue donde lo dejaste."
-      : "Tu música, tus listas y tus letras en una sola cuenta.";
+  const heading = mode === "login" ? t("login.welcome") : t("login.create");
+  const subheading = mode === "login" ? t("login.welcomeText") : t("login.createText");
 
   return (
     <div className="relative w-full max-w-[980px] overflow-hidden rounded-[24px] border border-white/[0.08] bg-[#0b0c0a]/88 shadow-[0_40px_120px_-30px_rgba(0,0,0,0.9)] backdrop-blur-2xl md:grid md:grid-cols-[0.92fr_1.08fr]">
@@ -217,35 +216,35 @@ export function LoginCard() {
             <span className="text-[19px] font-semibold tracking-tight">Marea</span>
           </div>
           <p className="mt-12 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/45">
-            Tu música, sin ruido
+            {t("login.brandKicker")}
           </p>
           <h2 className="mt-3 max-w-[300px] text-[30px] font-bold leading-[1.08] tracking-[-0.03em]">
-            Toda tu música.
+            {t("login.brandTitle1")}
             <br />
-            En cualquier lugar.
+            {t("login.brandTitle2")}
           </h2>
           <p className="mt-4 max-w-[290px] text-[14px] leading-relaxed text-white/55">
-            Marea reúne tu biblioteca, tus listas y letras que siguen cada palabra.
+            {t("login.brandText")}
           </p>
         </div>
         <ul className="relative mt-10 space-y-5">
           <Feature
             icon={<Sparkles />}
-            title="Tu cuenta, tus reglas"
-            text="Una cuenta propia para tu música, sin depender de otra app."
+            title={t("login.feature1Title")}
+            text={t("login.feature1Text")}
           />
           <Feature
             icon={<AudioLines />}
-            title="Sonido a tu manera"
-            text="Ecualizador de 10 bandas con presets y ajustes propios."
+            title={t("login.feature2Title")}
+            text={t("login.feature2Text")}
           />
           <Feature
             icon={<Library />}
-            title="Tu biblioteca"
-            text="Me gusta, listas y artistas favoritos en un solo lugar."
+            title={t("login.feature3Title")}
+            text={t("login.feature3Text")}
           />
         </ul>
-        <p className="relative mt-10 text-[11px] text-white/35">Diseñado para escuchar mejor.</p>
+        <p className="relative mt-10 text-[11px] text-white/35">{t("login.footer")}</p>
       </aside>
 
       <section className="relative p-6 sm:p-9 md:p-10">
@@ -261,8 +260,8 @@ export function LoginCard() {
         >
           {(
             [
-              { id: "login", label: "Iniciar sesión" },
-              { id: "register", label: "Crear cuenta" },
+              { id: "login", label: t("login.tabLogin") },
+              { id: "register", label: t("login.tabRegister") },
             ] as const
           ).map((item) => (
             <button
@@ -297,7 +296,7 @@ export function LoginCard() {
         <form onSubmit={submit} noValidate className="mt-6">
           <div className="space-y-4">
             <label className="block">
-              <span className={labelClass}>Correo electrónico</span>
+              <span className={labelClass}>{t("login.email")}</span>
               <div className="relative">
                 <Mail className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                 <input
@@ -320,9 +319,11 @@ export function LoginCard() {
 
             <div>
               <div className="mb-2 flex items-center justify-between">
-                <span className="text-[13px] font-medium text-muted-foreground">Contraseña</span>
+                <span className="text-[13px] font-medium text-muted-foreground">
+                  {t("login.password")}
+                </span>
                 <span className="text-[11px] text-muted-foreground/60">
-                  {mode === "register" ? "Mínimo 8 caracteres" : ""}
+                  {mode === "register" ? t("login.min8") : ""}
                 </span>
               </div>
               <div className="relative">
@@ -330,7 +331,7 @@ export function LoginCard() {
                 <input
                   type={showPassword ? "text" : "password"}
                   autoComplete={mode === "login" ? "current-password" : "new-password"}
-                  placeholder={mode === "login" ? "Tu contraseña" : "Crea una contraseña"}
+                  placeholder={t("login.password")}
                   value={password}
                   disabled={Boolean(busy)}
                   onChange={(event) => {
@@ -342,7 +343,7 @@ export function LoginCard() {
                 <button
                   type="button"
                   onClick={() => setShowPassword((value) => !value)}
-                  aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                  aria-label={t("login.password")}
                   className="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
                 >
                   {showPassword ? (
@@ -357,11 +358,11 @@ export function LoginCard() {
             {mode === "register" && (
               <>
                 <label className="block">
-                  <span className={labelClass}>Repite la contraseña</span>
+                  <span className={labelClass}>{t("login.repeat")}</span>
                   <input
                     type={showPassword ? "text" : "password"}
                     autoComplete="new-password"
-                    placeholder="Repite la contraseña"
+                    placeholder={t("login.repeat")}
                     value={confirm}
                     disabled={Boolean(busy)}
                     onChange={(event) => {
@@ -372,13 +373,13 @@ export function LoginCard() {
                   />
                 </label>
                 <label className="block">
-                  <span className={labelClass}>Nombre visible</span>
+                  <span className={labelClass}>{t("login.displayName")}</span>
                   <div className="relative">
                     <UserRound className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                     <input
                       type="text"
                       autoComplete="nickname"
-                      placeholder="Cómo te verán los demás"
+                      placeholder={t("login.displayNameHint")}
                       value={displayName}
                       maxLength={48}
                       disabled={Boolean(busy)}
@@ -413,9 +414,9 @@ export function LoginCard() {
             {busy === "email" ? (
               <Loader2 className="size-4 animate-spin" />
             ) : mode === "login" ? (
-              "Entrar en Marea"
+              t("login.enter")
             ) : (
-              "Crear mi cuenta"
+              t("login.register")
             )}
           </button>
 
@@ -426,7 +427,7 @@ export function LoginCard() {
               disabled={Boolean(busy) || !configured}
               className="mt-3 text-[12.5px] text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline disabled:opacity-40"
             >
-              {busy === "reset" ? "Enviando enlace…" : "He olvidado mi contraseña"}
+              {busy === "reset" ? t("login.sending") : t("login.forgot")}
             </button>
           )}
         </form>
@@ -434,7 +435,7 @@ export function LoginCard() {
         <div className="my-6 flex items-center gap-3">
           <span className="h-px flex-1 bg-white/[0.07]" />
           <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground/60">
-            o entra con
+            {t("login.or")}
           </span>
           <span className="h-px flex-1 bg-white/[0.07]" />
         </div>

@@ -8,6 +8,7 @@ import { useCreateSharedPlaylist, useSharedPlaylists } from "@/lib/social/querie
 import { mediaUrl } from "@/lib/music/model";
 import { pageHead } from "@/lib/head";
 import { cn } from "@/lib/utils";
+import { useT, type MessageKey } from "@/lib/i18n";
 
 export const Route = createFileRoute("/library/")({
   head: pageHead("Biblioteca"),
@@ -15,14 +16,15 @@ export const Route = createFileRoute("/library/")({
 });
 
 type Tab = "playlists" | "shared" | "albums" | "artists";
-const TABS: { id: Tab; label: string }[] = [
-  { id: "playlists", label: "Listas" },
-  { id: "shared", label: "Compartidas" },
-  { id: "albums", label: "Álbumes" },
-  { id: "artists", label: "Artistas" },
+const TABS: { id: Tab; label: MessageKey }[] = [
+  { id: "playlists", label: "library.playlists" },
+  { id: "shared", label: "library.shared" },
+  { id: "albums", label: "library.albums" },
+  { id: "artists", label: "library.artists" },
 ];
 
 function Library() {
+  const t = useT();
   const [tab, setTab] = useState<Tab>("playlists");
   const [title, setTitle] = useState("");
   const playlists = usePlaylists();
@@ -40,11 +42,9 @@ function Library() {
     <div className="pb-6">
       <div className="px-5 pt-6 md:px-8 md:pt-9">
         <h1 className="font-display text-[34px] font-bold tracking-[-0.045em] md:text-[46px]">
-          Biblioteca
+          {t("library.title")}
         </h1>
-        <p className="mt-1 text-[13px] text-white/45 md:text-[14px]">
-          Lo que guardas, en un solo sitio.
-        </p>
+        <p className="mt-1 text-[13px] text-white/45 md:text-[14px]">{t("library.subtitle")}</p>
       </div>
 
       <div className="no-scrollbar flex gap-1 overflow-x-auto px-5 pt-5 md:px-8">
@@ -62,7 +62,7 @@ function Library() {
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
-              {item.label}
+              {t(item.label)}
             </button>
           ))}
         </div>
@@ -84,7 +84,7 @@ function Library() {
               value={title}
               onChange={(event) => setTitle(event.target.value)}
               maxLength={100}
-              placeholder="Nombre de la nueva lista"
+              placeholder={t("library.newPlaylist")}
               className="h-10 min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-muted-foreground/60"
             />
             <button
@@ -92,16 +92,16 @@ function Library() {
               disabled={!title.trim() || create.isPending}
               className="inline-flex h-9 items-center gap-1.5 rounded-[8px] bg-headline px-4 text-[13px] font-semibold text-[#111308] transition-transform active:scale-[0.97] disabled:opacity-40"
             >
-              {create.isPending ? <Loader2 className="size-4 animate-spin" /> : "Crear"}
+              {create.isPending ? <Loader2 className="size-4 animate-spin" /> : t("library.create")}
             </button>
           </form>
 
-          <Section title="Tus listas">
+          <Section title={t("library.yours")}>
             <Shelf>
               <MediaCard
                 link={{ to: "/library/liked" }}
-                title="Me gusta"
-                subtitle="Tus canciones favoritas"
+                title={t("library.liked")}
+                subtitle={t("library.likedSubtitle")}
                 cover="/images/liked-cover.svg"
                 size="lg"
               />
@@ -111,14 +111,14 @@ function Library() {
                   link={{ to: "/playlist/$id", params: { id: playlist.id } }}
                   cover={playlist.coverUrls?.[0] ? mediaUrl(playlist.coverUrls[0]) : undefined}
                   title={playlist.title}
-                  subtitle={`${playlist.trackCount ?? 0} canciones`}
+                  subtitle={t("common.songs", { count: playlist.trackCount ?? 0 })}
                   size="lg"
                 />
               ))}
             </Shelf>
           </Section>
           {!!saved.data?.length && (
-            <Section title="Listas guardadas">
+            <Section title={t("library.savedLists")}>
               <Shelf>
                 {saved.data.map((playlist) => (
                   <MediaCard
@@ -155,7 +155,7 @@ function Library() {
               value={sharedTitle}
               onChange={(event) => setSharedTitle(event.target.value)}
               maxLength={100}
-              placeholder="Nombre de la lista compartida"
+              placeholder={t("library.newShared")}
               className="h-10 min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-muted-foreground/60"
             />
             <button
@@ -163,12 +163,16 @@ function Library() {
               disabled={!sharedTitle.trim() || createShared.isPending}
               className="inline-flex h-9 items-center gap-1.5 rounded-[8px] bg-headline px-4 text-[13px] font-semibold text-[#111308] transition-transform active:scale-[0.97] disabled:opacity-40"
             >
-              {createShared.isPending ? <Loader2 className="size-4 animate-spin" /> : "Compartir"}
+              {createShared.isPending ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                t("library.share")
+              )}
             </button>
           </form>
 
           {shared.data?.length ? (
-            <Section title="Tus listas compartidas">
+            <Section title={t("library.sharedLists")}>
               <Shelf>
                 {shared.data.map((playlist) => (
                   <MediaCard
@@ -176,7 +180,7 @@ function Library() {
                     link={{ to: "/shared/$id", params: { id: playlist.id } }}
                     cover={playlist.cover_url ?? undefined}
                     title={playlist.title}
-                    subtitle={`@${playlist.owner_username} · ${playlist.track_count} canciones · ${playlist.member_count} personas`}
+                    subtitle={`@${playlist.owner_username} · ${t("common.songs", { count: playlist.track_count })} · ${playlist.member_count}`}
                     size="lg"
                   />
                 ))}
@@ -185,8 +189,8 @@ function Library() {
           ) : (
             <Empty
               icon={<Users className="size-5" />}
-              title="Sin listas compartidas"
-              text="Crea una arriba o pide a alguien que comparta la suya contigo."
+              title={t("library.noShared")}
+              text={t("library.noSharedText")}
             />
           )}
 
@@ -194,14 +198,14 @@ function Library() {
             to="/people"
             className="mx-5 mt-4 inline-flex items-center gap-1.5 text-[12.5px] text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline md:mx-8"
           >
-            <Users className="size-3.5" /> Ver las personas de Marea
+            <Users className="size-3.5" /> {t("library.seePeople")}
           </Link>
         </>
       )}
 
       {tab === "albums" &&
         (albums.data?.length ? (
-          <Section title="Álbumes guardados">
+          <Section title={t("library.savedAlbums")}>
             <Shelf>
               {albums.data.map((album) => (
                 <MediaCard
@@ -217,14 +221,14 @@ function Library() {
         ) : (
           <Empty
             icon={<Disc3 className="size-5" />}
-            title="No hay álbumes guardados"
-            text="Pulsa el corazón en la página de un álbum para tenerlo aquí."
+            title={t("library.noAlbums")}
+            text={t("library.noAlbumsText")}
           />
         ))}
 
       {tab === "artists" &&
         (artists.data?.length ? (
-          <Section title="Artistas favoritos">
+          <Section title={t("library.favoriteArtists")}>
             <Shelf>
               {artists.data.map((artist) => (
                 <MediaCard
@@ -233,7 +237,7 @@ function Library() {
                   link={{ to: "/artist/$id", params: { id: artist.id } }}
                   cover={artist.coverUrl}
                   title={artist.title}
-                  subtitle="Artista"
+                  subtitle={t("common.artist")}
                 />
               ))}
             </Shelf>
@@ -241,14 +245,14 @@ function Library() {
         ) : (
           <Empty
             icon={<Users className="size-5" />}
-            title="Aún no sigues a nadie"
-            text="Pulsa el corazón en la página de un artista para verlo aquí."
+            title={t("library.noArtists")}
+            text={t("library.noArtistsText")}
           />
         ))}
 
       {tab === "playlists" && playlists.isLoading && (
         <p className="mt-6 flex items-center gap-2 px-5 text-[13px] text-muted-foreground md:px-8">
-          <LibraryIcon className="size-4 animate-pulse" /> Cargando tus listas…
+          <LibraryIcon className="size-4 animate-pulse" /> {t("library.loading")}
         </p>
       )}
     </div>

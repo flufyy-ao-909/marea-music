@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   ExternalLink,
+  Languages,
   LockKeyhole,
   LogOut,
   MessageCircle,
@@ -24,6 +25,7 @@ import { ProfileEditor } from "@/components/settings/ProfileEditor";
 import { InstallRow } from "@/components/settings/InstallRow";
 import { LibraryUploadRow } from "@/components/settings/LibraryUploadRow";
 import { cn } from "@/lib/utils";
+import { LOCALES, useI18n, type Locale } from "@/lib/i18n";
 
 export const Route = createFileRoute("/settings")({
   head: pageHead("Ajustes"),
@@ -45,6 +47,7 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function Settings() {
+  const { locale, setLocale, t } = useI18n();
   const { user } = useAuth();
   const account = userFromSupabase(user);
   const autoplay = usePlayer((s) => s.autoplay);
@@ -68,7 +71,7 @@ function Settings() {
     const result = query.get("discord");
     if (!result) return;
     if (result === "joined") {
-      toast.success("El bot te ha añadido al Discord de Marea");
+      toast.success(t("settings.discordConnected"));
       setInDiscord(true);
       try {
         window.localStorage.setItem("marea:discord-member", "1");
@@ -95,14 +98,14 @@ function Settings() {
       "",
       `${window.location.pathname}${search ? `?${search}` : ""}`,
     );
-  }, []);
+  }, [t]);
 
   const name = account?.displayName || account?.username || account?.email || "Tu cuenta";
   const initials = userInitials(account);
 
   const changePassword = async () => {
     if (newPassword.length < 8) {
-      toast.error("La contraseña necesita al menos 8 caracteres.");
+      toast.error(t("settings.passwordTooShort"));
       return;
     }
     setSavingPassword(true);
@@ -110,9 +113,9 @@ function Settings() {
       const { error } = await getSupabase().auth.updateUser({ password: newPassword });
       if (error) throw error;
       setNewPassword("");
-      toast.success("Contraseña actualizada");
+      toast.success(t("settings.passwordUpdated"));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "No se pudo cambiar la contraseña.");
+      toast.error(error instanceof Error ? error.message : t("settings.passwordError"));
     } finally {
       setSavingPassword(false);
     }
@@ -136,7 +139,9 @@ function Settings() {
 
   return (
     <div className="mx-auto max-w-2xl px-4 pb-10 pt-6 md:px-8 md:pt-9">
-      <h1 className="px-1 text-[28px] font-bold tracking-[-0.03em] md:text-[36px]">Ajustes</h1>
+      <h1 className="px-1 text-[28px] font-bold tracking-[-0.03em] md:text-[36px]">
+        {t("settings.title")}
+      </h1>
 
       <div className="relative mt-5 overflow-hidden rounded-[22px] border border-white/[0.08] bg-gradient-to-br from-accent/20 via-white/[0.04] to-transparent p-5">
         <div
@@ -167,27 +172,55 @@ function Settings() {
         </div>
       </div>
 
-      <Group title="Perfil">
+      <Group title={t("settings.language")}>
+        <label className={row}>
+          <span className="flex min-w-0 items-center gap-3">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-white/[0.06]">
+              <Languages className="size-4 text-muted-foreground" />
+            </span>
+            <span>
+              <span className="block text-[14px] font-medium">{t("settings.language")}</span>
+              <span className="block text-[12px] text-muted-foreground">
+                {t("settings.languageHint")}
+              </span>
+            </span>
+          </span>
+          <select
+            value={locale}
+            onChange={(event) => setLocale(event.target.value as Locale)}
+            aria-label={t("settings.language")}
+            className="h-9 rounded-[8px] border border-white/10 bg-[#14170f] px-2 text-[13px] text-foreground outline-none transition-colors hover:border-white/20 focus:border-white/30"
+          >
+            {LOCALES.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      </Group>
+
+      <Group title={t("settings.profile")}>
         <ProfileEditor />
       </Group>
 
-      <Group title="Reproducción">
+      <Group title={t("settings.playback")}>
         <div className={row}>
           <span className="flex min-w-0 items-center gap-3">
             <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-white/[0.06]">
               <Sparkles className="size-4 text-muted-foreground" />
             </span>
             <span>
-              <span className="block text-[14px] font-medium">Reproducción automática</span>
+              <span className="block text-[14px] font-medium">{t("settings.autoplay")}</span>
               <span className="block text-[12px] text-muted-foreground">
-                Al acabar la cola, sigue con canciones parecidas.
+                {t("settings.autoplayText")}
               </span>
             </span>
           </span>
           <Switch
             checked={autoplay}
             onCheckedChange={(value) => setPlayerState({ autoplay: value })}
-            aria-label="Reproducción automática"
+            aria-label={t("settings.autoplay")}
           />
         </div>
         <div className="mx-4 h-px bg-white/[0.05]" />
@@ -197,9 +230,9 @@ function Settings() {
               <SlidersHorizontal className="size-4 text-muted-foreground" />
             </span>
             <span>
-              <span className="block text-[14px] font-medium">Ecualizador</span>
+              <span className="block text-[14px] font-medium">{t("settings.equalizer")}</span>
               <span className="block text-[12px] text-muted-foreground">
-                10 bandas, presets y ajustes propios.
+                {t("settings.equalizerText")}
               </span>
             </span>
           </span>
@@ -207,17 +240,16 @@ function Settings() {
         </button>
       </Group>
 
-      <Group title="Letras">
+      <Group title={t("settings.lyricsGroup")}>
         <div className={row}>
           <span className="flex min-w-0 items-center gap-3">
             <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-white/[0.06]">
               <MicVocal className="size-4 text-muted-foreground" />
             </span>
             <span>
-              <span className="block text-[14px] font-medium">Estilo de la letra</span>
+              <span className="block text-[14px] font-medium">{t("settings.lyricsStyle")}</span>
               <span className="block text-[12px] text-muted-foreground">
-                Marea, neón, aurora, retro, limpio o minimal. Ajusta desenfoque, fondo, tamaño y
-                desfase.
+                {t("settings.lyricsStyleText")}
               </span>
             </span>
           </span>
@@ -225,13 +257,13 @@ function Settings() {
         </div>
       </Group>
 
-      <Group title="Aplicación">
+      <Group title={t("settings.app")}>
         <InstallRow />
         <div className="mx-4 h-px bg-white/[0.05]" />
         <LibraryUploadRow />
       </Group>
 
-      <Group title="Comunidad">
+      <Group title={t("settings.community")}>
         {discord || inDiscord ? (
           <div className={row}>
             <span className="flex min-w-0 items-center gap-3">
@@ -239,14 +271,16 @@ function Settings() {
                 <MessageCircle className="size-4" />
               </span>
               <span>
-                <span className="block text-[14px] font-medium">Discord conectado</span>
+                <span className="block text-[14px] font-medium">
+                  {t("settings.discordConnected")}
+                </span>
                 <span className="block text-[12px] text-muted-foreground">
-                  {discord?.username ? `@${discord.username} · ` : ""}El bot te ha añadido al
-                  servidor de Marea.
+                  {discord?.username ? `@${discord.username} · ` : ""}
+                  {t("settings.discordConnectedText")}
                 </span>
               </span>
             </span>
-            <span className="text-[11px] font-semibold text-accent">Conectado</span>
+            <span className="text-[11px] font-semibold text-accent">✓</span>
           </div>
         ) : (
           <button type="button" onClick={() => connectDiscord()} className={row}>
@@ -255,9 +289,9 @@ function Settings() {
                 <MessageCircle className="size-4 text-accent" />
               </span>
               <span>
-                <span className="block text-[14px] font-medium">Vincular Discord</span>
+                <span className="block text-[14px] font-medium">{t("settings.linkDiscord")}</span>
                 <span className="block text-[12px] text-muted-foreground">
-                  Autoriza con Discord y el bot te añade al servidor automáticamente.
+                  {t("settings.linkDiscordText")}
                 </span>
               </span>
             </span>
@@ -266,16 +300,16 @@ function Settings() {
         )}
       </Group>
 
-      <Group title="Seguridad">
+      <Group title={t("settings.security")}>
         <div className="px-4 py-3.5">
           <div className="flex items-start gap-3">
             <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-white/[0.06]">
               <LockKeyhole className="size-4 text-muted-foreground" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[14px] font-medium">Cambiar contraseña</span>
+              <span className="block text-[14px] font-medium">{t("settings.changePassword")}</span>
               <span className="mt-0.5 block text-[12px] text-muted-foreground">
-                Se aplica también si has llegado desde un enlace de recuperación.
+                {t("settings.changePasswordText")}
               </span>
             </span>
           </div>
@@ -285,7 +319,7 @@ function Settings() {
               autoComplete="new-password"
               value={newPassword}
               onChange={(event) => setNewPassword(event.target.value)}
-              placeholder="Nueva contraseña"
+              placeholder={t("settings.newPassword")}
               className="h-10 min-w-0 flex-1 rounded-[9px] border border-white/10 bg-white/[0.04] px-3 text-[14px] outline-none transition placeholder:text-muted-foreground/60 focus:border-white/25"
             />
             <button
@@ -294,13 +328,13 @@ function Settings() {
               disabled={savingPassword || newPassword.length < 8}
               className="inline-flex h-10 items-center justify-center rounded-[9px] bg-white/[0.09] px-3.5 text-[12px] font-semibold transition-colors hover:bg-white/[0.14] disabled:opacity-40"
             >
-              {savingPassword ? "Guardando…" : "Guardar"}
+              {savingPassword ? t("common.saving") : t("common.save")}
             </button>
           </div>
         </div>
       </Group>
 
-      <Group title="Cuenta">
+      <Group title={t("settings.account")}>
         <button
           type="button"
           onClick={() => void leave()}
@@ -312,7 +346,7 @@ function Settings() {
               <LogOut className="size-4" />
             </span>
             <span className="text-[14px] font-medium">
-              {signingOut ? "Cerrando sesión…" : "Cerrar sesión"}
+              {signingOut ? t("settings.signingOut") : t("settings.signOut")}
             </span>
           </span>
         </button>

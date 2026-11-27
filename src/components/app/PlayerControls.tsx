@@ -15,6 +15,7 @@ import { player } from "@/lib/player/engine";
 import { usePlayer } from "@/lib/player/store";
 import { Scrubber } from "./Scrubber";
 import { formatTime } from "@/lib/music/model";
+import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export function PlayPauseButton({
@@ -28,10 +29,11 @@ export function PlayPauseButton({
     isPlaying: state.isPlaying,
     buffering: state.buffering,
   }));
+  const t = useT();
   return (
     <button
       type="button"
-      aria-label={isPlaying ? "Pausar" : "Reproducir"}
+      aria-label={isPlaying ? t("common.pause") : t("common.play")}
       onClick={(event) => {
         event.stopPropagation();
         player().toggle();
@@ -62,10 +64,11 @@ export function SkipButton({
   iconClass?: string;
 }) {
   const Icon = dir === "prev" ? SkipBack : SkipForward;
+  const t = useT();
   return (
     <button
       type="button"
-      aria-label={dir === "prev" ? "Anterior" : "Siguiente"}
+      aria-label={dir === "prev" ? t("common.prev") : t("common.next")}
       onClick={(event) => {
         event.stopPropagation();
         if (dir === "prev") player().previous();
@@ -83,10 +86,11 @@ export function SkipButton({
 
 export function ShuffleButton({ className }: { className?: string }) {
   const on = usePlayer((state) => state.shuffle);
+  const t = useT();
   return (
     <button
       type="button"
-      aria-label="Aleatorio"
+      aria-label={t("common.shuffle")}
       aria-pressed={on}
       onClick={() => player().toggleShuffle()}
       className={cn(
@@ -104,11 +108,16 @@ export function ShuffleButton({ className }: { className?: string }) {
 export function RepeatButton({ className }: { className?: string }) {
   const mode = usePlayer((state) => state.repeat);
   const Icon = mode === "one" ? Repeat1 : Repeat;
+  const t = useT();
   return (
     <button
       type="button"
       aria-label={
-        mode === "off" ? "Repetir" : mode === "all" ? "Repetir todo" : "Repetir una"
+        mode === "off"
+          ? t("common.repeat")
+          : mode === "all"
+            ? t("common.repeatAll")
+            : t("common.repeatOne")
       }
       aria-pressed={mode !== "off"}
       onClick={() => player().cycleRepeat()}
@@ -119,9 +128,7 @@ export function RepeatButton({ className }: { className?: string }) {
       )}
     >
       <Icon className="size-[16px]" />
-      {mode !== "off" && (
-        <span className="absolute bottom-1 size-0.5 rounded-full bg-headline" />
-      )}
+      {mode !== "off" && <span className="absolute bottom-1 size-0.5 rounded-full bg-headline" />}
     </button>
   );
 }
@@ -131,6 +138,7 @@ export function Timeline({ className, big }: { className?: string; big?: boolean
     pos: state.positionMs,
     dur: state.durationMs,
   }));
+  const t = useT();
   return (
     <div className={cn("flex w-full items-center gap-2.5", className)}>
       <span
@@ -142,18 +150,13 @@ export function Timeline({ className, big }: { className?: string; big?: boolean
         {formatTime(pos)}
       </span>
       <Scrubber
-        label="Progreso"
+        label={t("common.progress")}
         value={pos}
         max={dur}
         onCommit={(value) => player().seek(value)}
         thick={!!big}
       />
-      <span
-        className={cn(
-          "w-9 tabular-nums text-white/35",
-          big ? "text-[12px]" : "text-[10.5px]",
-        )}
-      >
+      <span className={cn("w-9 tabular-nums text-white/35", big ? "text-[12px]" : "text-[10.5px]")}>
         {formatTime(dur)}
       </span>
     </div>
@@ -166,18 +169,19 @@ export function VolumeControl({ className }: { className?: string }) {
     muted: state.muted,
   }));
   const Icon = muted || volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2;
+  const t = useT();
   return (
     <div className={cn("flex items-center gap-1", className)}>
       <button
         type="button"
-        aria-label={muted ? "Activar sonido" : "Silenciar"}
+        aria-label={muted ? t("common.unmute") : t("common.mute")}
         onClick={() => player().toggleMute()}
         className="flex size-8 items-center justify-center rounded-[7px] text-white/45 transition-colors hover:bg-white/[0.06] hover:text-white"
       >
         <Icon className="size-[17px]" />
       </button>
       <Scrubber
-        label="Volumen"
+        label={t("common.volume")}
         value={muted ? 0 : volume}
         max={1}
         onCommit={(value) => player().setVolume(value)}

@@ -12,17 +12,24 @@ import {
 import { Cover } from "./Cover";
 import { usePlaylists } from "@/lib/library/queries";
 import { mediaUrl } from "@/lib/music/model";
+import type { MessageKey } from "@/lib/i18n";
+import { useT } from "@/lib/i18n";
 import type { MareaUser } from "@/lib/auth/user";
 import { cn } from "@/lib/utils";
 
-const NAV = [
-  { to: "/", label: "Inicio", Icon: Home, exact: true },
-  { to: "/search", label: "Buscar", Icon: Search, exact: false },
-  { to: "/library", label: "Biblioteca", Icon: Library, exact: false },
-  { to: "/feed", label: "Feed", Icon: Rss, exact: false },
-  { to: "/messages", label: "Mensajes", Icon: MessageSquare, exact: false },
-  { to: "/settings", label: "Ajustes", Icon: Settings, exact: false },
-] as const;
+const NAV: readonly {
+  to: "/" | "/search" | "/library" | "/feed" | "/messages" | "/settings";
+  label: MessageKey;
+  Icon: typeof Home;
+  exact: boolean;
+}[] = [
+  { to: "/", label: "nav.home", Icon: Home, exact: true },
+  { to: "/search", label: "nav.search", Icon: Search, exact: false },
+  { to: "/library", label: "nav.library", Icon: Library, exact: false },
+  { to: "/feed", label: "nav.feed", Icon: Rss, exact: false },
+  { to: "/messages", label: "nav.messages", Icon: MessageSquare, exact: false },
+  { to: "/settings", label: "nav.settings", Icon: Settings, exact: false },
+];
 
 function RailTip({ children }: { children: string }) {
   return (
@@ -33,6 +40,7 @@ function RailTip({ children }: { children: string }) {
 }
 
 export function Sidebar({ user }: { user: MareaUser }) {
+  const t = useT();
   const { data: playlists } = usePlaylists();
   const name = user.displayName || user.username || user.email || "Tu cuenta";
   const saves = playlists?.slice(0, 4) ?? [];
@@ -41,7 +49,7 @@ export function Sidebar({ user }: { user: MareaUser }) {
     <aside className="relative z-20 hidden w-[62px] shrink-0 flex-col items-center border-r border-white/[0.055] bg-[#080908]/50 py-4 backdrop-blur-xl md:flex">
       <Link
         to="/"
-        aria-label="Inicio"
+        aria-label={t("nav.home")}
         className="group relative mb-5 flex size-9 items-center justify-center rounded-[9px] outline-none focus-visible:ring-2 focus-visible:ring-headline"
       >
         <img
@@ -52,23 +60,26 @@ export function Sidebar({ user }: { user: MareaUser }) {
         <RailTip>Marea</RailTip>
       </Link>
 
-      <nav className="flex flex-col items-center gap-1" aria-label="Principal">
-        {NAV.map(({ to, label, Icon, exact }) => (
-          <Link
-            key={to}
-            to={to}
-            activeOptions={{ exact }}
-            aria-label={label}
-            className="group rail-button outline-none focus-visible:ring-2 focus-visible:ring-headline"
-            activeProps={{
-              className:
-                "!bg-white/[0.09] !text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]",
-            }}
-          >
-            <Icon className="size-[19px]" />
-            <RailTip>{label}</RailTip>
-          </Link>
-        ))}
+      <nav className="flex flex-col items-center gap-1" aria-label={t("nav.main")}>
+        {NAV.map(({ to, label, Icon, exact }) => {
+          const name = t(label);
+          return (
+            <Link
+              key={to}
+              to={to}
+              activeOptions={{ exact }}
+              aria-label={name}
+              className="group rail-button outline-none focus-visible:ring-2 focus-visible:ring-headline"
+              activeProps={{
+                className:
+                  "!bg-white/[0.09] !text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]",
+              }}
+            >
+              <Icon className="size-[19px]" />
+              <RailTip>{name}</RailTip>
+            </Link>
+          );
+        })}
       </nav>
 
       <div className="my-3.5 h-px w-7 bg-white/[0.08]" />
@@ -76,11 +87,11 @@ export function Sidebar({ user }: { user: MareaUser }) {
       <div className="flex flex-col items-center gap-1">
         <Link
           to="/library/liked"
-          aria-label="Me gusta"
+          aria-label={t("nav.liked")}
           className="group relative flex size-9 items-center justify-center overflow-hidden rounded-[8px] bg-[linear-gradient(145deg,#9a8cf0,#5c4bb5_55%,#3d2f84)] text-white shadow-[0_8px_20px_-10px_rgba(0,0,0,0.9)] outline-none transition-transform hover:scale-[1.04] focus-visible:ring-2 focus-visible:ring-headline"
         >
           <Heart className="size-4 fill-current" />
-          <RailTip>Me gusta</RailTip>
+          <RailTip>{t("nav.liked")}</RailTip>
         </Link>
 
         {saves.length > 0 && (
@@ -132,6 +143,7 @@ export function Sidebar({ user }: { user: MareaUser }) {
 }
 
 export function BottomNav() {
+  const t = useT();
   return (
     <div
       className="relative z-20 shrink-0 border-t border-white/[0.06] bg-[#080908] md:hidden"
@@ -139,7 +151,7 @@ export function BottomNav() {
     >
       <nav
         className="flex items-stretch justify-around px-2 pb-1 pt-1.5"
-        aria-label="Navegación principal"
+        aria-label={t("nav.main")}
       >
         {NAV.map(({ to, label, Icon, exact }) => (
           <Link
@@ -150,7 +162,7 @@ export function BottomNav() {
             activeProps={{ className: "!text-headline [&_svg]:text-headline" }}
           >
             <Icon className="size-[20px]" />
-            {label}
+            {t(label)}
           </Link>
         ))}
       </nav>

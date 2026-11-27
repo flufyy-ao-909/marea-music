@@ -2,8 +2,15 @@
 import { catalogCall } from "./catalog.functions";
 import type { CatalogRequest } from "./catalog-schema";
 import type {
-  AlbumDetails, ArtistDetails, CatalogPlaylistDetails, RadioResponse, SearchResponse, SearchType, TrackDetails,
+  AlbumDetails,
+  ArtistDetails,
+  CatalogPlaylistDetails,
+  RadioResponse,
+  SearchResponse,
+  SearchType,
+  TrackDetails,
 } from "@/lib/music/contracts";
+import type { ResolvedMusicLink } from "./links";
 
 export interface CatalogAudioStream {
   url: string;
@@ -25,6 +32,20 @@ async function call<T>(data: CatalogRequest): Promise<T> {
   const res = await catalogCall({ data });
   if (!res.ok) throw new CatalogError(res.status);
   return JSON.parse(res.json) as T;
+}
+
+// Links from other services (Spotify, SoundCloud, Apple Music, Deezer, YouTube).
+// 422 means the link is a list or is not readable as a song.
+export class LinkError extends Error {
+  constructor(public status: number) {
+    super("link");
+  }
+}
+
+export async function resolveLink(url: string): Promise<ResolvedMusicLink> {
+  const res = await catalogCall({ data: { op: "link", url } });
+  if (!res.ok) throw new LinkError(res.status);
+  return JSON.parse(res.json) as ResolvedMusicLink;
 }
 
 export const catalog = {

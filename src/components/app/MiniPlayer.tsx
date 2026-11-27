@@ -13,6 +13,7 @@ import {
 } from "./PlayerControls";
 import { currentTrack, setPlayerState, usePlayer } from "@/lib/player/store";
 import { setUi } from "@/lib/ui-state";
+import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 const iconButton =
@@ -26,6 +27,7 @@ export function MiniPlayer() {
     error: state.error,
   }));
   const touchStart = useRef<number | null>(null);
+  const t = useT();
   if (!track) return null;
 
   const open = () => setPlayerState({ fullscreen: true });
@@ -58,7 +60,7 @@ export function MiniPlayer() {
           <button
             type="button"
             onClick={open}
-            aria-label="Abrir reproductor"
+            aria-label={t("common.openPlayer")}
             className="relative size-[42px] shrink-0 overflow-hidden rounded-[6px] outline-none focus-visible:ring-2 focus-visible:ring-headline md:size-[46px]"
           >
             <Cover src={track.coverUrl} alt={track.title} className="size-full rounded-[6px]" />
@@ -101,7 +103,7 @@ export function MiniPlayer() {
         <div className="hidden items-center justify-end gap-0.5 md:flex">
           <button
             type="button"
-            aria-label="Ecualizador"
+            aria-label={t("common.equalizer")}
             onClick={() => setUi({ equalizerOpen: true })}
             className={iconButton}
           >
@@ -109,7 +111,7 @@ export function MiniPlayer() {
           </button>
           <button
             type="button"
-            aria-label="Letra"
+            aria-label={t("common.lyrics")}
             onClick={openLyrics}
             className={iconButton}
           >
@@ -118,7 +120,7 @@ export function MiniPlayer() {
           <VolumeControl className="hidden lg:flex" />
           <button
             type="button"
-            aria-label="Cola"
+            aria-label={t("common.queue")}
             onClick={() => setPlayerState({ fullscreen: true, panel: "queue" })}
             className={iconButton}
           >
@@ -126,7 +128,7 @@ export function MiniPlayer() {
           </button>
           <button
             type="button"
-            aria-label="Pantalla completa"
+            aria-label={t("common.fullscreen")}
             onClick={open}
             className={iconButton}
           >

@@ -7,6 +7,7 @@ import { EmptyState, Failed, Loading } from "@/components/app/Status";
 import { useLikedTracks } from "@/lib/library/queries";
 import { formatTotal, largeCover } from "@/lib/music/model";
 import { pageHead } from "@/lib/head";
+import { useT } from "@/lib/i18n";
 
 export const Route = createFileRoute("/library/liked")({
   head: pageHead("Me gusta"),
@@ -14,6 +15,7 @@ export const Route = createFileRoute("/library/liked")({
 });
 
 function Liked() {
+  const t = useT();
   const q = useLikedTracks();
   const tracks = q.data ?? [];
   useBackdrop(tracks[0]?.coverUrl ? largeCover(tracks[0].coverUrl) : undefined);
@@ -23,8 +25,8 @@ function Liked() {
     <>
       <EntityHero
         cover={tracks[0]?.coverUrl}
-        kicker="Biblioteca"
-        title="Me gusta"
+        kicker={t("liked.kicker")}
+        title={t("liked.title")}
         meta={formatTotal(tracks)}
         tracks={tracks}
         context="liked"
@@ -35,8 +37,8 @@ function Liked() {
         ) : (
           <EmptyState
             icon={<Heart className="size-5" />}
-            title="Aún no tienes favoritos"
-            text="Pulsa el corazón en cualquier canción y aparecerá aquí."
+            title={t("liked.empty")}
+            text={t("liked.emptyText")}
           />
         )}
       </div>
