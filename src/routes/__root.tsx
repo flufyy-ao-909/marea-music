@@ -12,9 +12,6 @@ import {
 import { type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
-// Registers the install-prompt listener early: the browser fires it once,
-// before the settings route is ever opened.
-import "@/lib/pwa-install";
 import { AppShell } from "@/components/app/AppShell";
 import { signOut } from "@/lib/auth/actions";
 

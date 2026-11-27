@@ -17,6 +17,7 @@ import { setActiveLibraryUser } from "@/lib/library/store";
 import { loadPlayerPrefs } from "@/lib/player/store";
 import { loadLyricsStyle } from "@/lib/player/lyrics-style";
 import { player } from "@/lib/player/engine";
+import { useCloudSync } from "@/lib/sync";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
@@ -33,6 +34,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   >("idle");
   const [communityMessage, setCommunityMessage] = useState<string | null>(null);
   const [membershipAttempt, setMembershipAttempt] = useState(0);
+  useCloudSync();
 
   useEffect(() => {
     if (providerTokenUserRef.current !== currentUserId) {
