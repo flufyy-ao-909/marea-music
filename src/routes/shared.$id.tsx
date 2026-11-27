@@ -7,6 +7,7 @@ import {
   Loader2,
   Lock,
   Plus,
+  Share2,
   Trash2,
   UserMinus,
   UserPlus,
@@ -20,6 +21,7 @@ import { EmptyState, Loading } from "@/components/app/Status";
 import { catalog } from "@/lib/catalog/catalog";
 import { formatTotal, mediaUrl, toClientTrack, type Track } from "@/lib/music/model";
 import { pageHead } from "@/lib/head";
+import { usePublishPost } from "@/lib/social/feed-queries";
 import { cn } from "@/lib/utils";
 import type { MemberRole } from "@/lib/social/api";
 import {
@@ -53,6 +55,7 @@ function SharedPlaylistPage() {
   const removeMember = useRemoveMember(id);
   const update = useUpdateSharedPlaylist(id);
   const remove = useDeleteSharedPlaylist();
+  const publish = usePublishPost();
 
   const search = useQuery({
     queryKey: ["catalog", "search", query.trim()],
@@ -104,11 +107,19 @@ function SharedPlaylistPage() {
         tracks={listTracks}
         context={`shared:${id}`}
         actions={
-          canManage ? (
-            <HeroIconButton label="Eliminar lista" onClick={confirmDelete}>
-              <Trash2 className="size-4" />
+          <>
+            <HeroIconButton
+              label="Compartir en el feed"
+              onClick={() => publish.mutate({ body: "", playlistId: id })}
+            >
+              <Share2 className="size-4" />
             </HeroIconButton>
-          ) : undefined
+            {canManage && (
+              <HeroIconButton label="Eliminar lista" onClick={confirmDelete}>
+                <Trash2 className="size-4" />
+              </HeroIconButton>
+            )}
+          </>
         }
       />
 

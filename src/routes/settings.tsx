@@ -22,6 +22,7 @@ import { discordIdentity, userFromSupabase, userInitials } from "@/lib/auth/user
 import { setPlayerState, usePlayer } from "@/lib/player/store";
 import { setUi } from "@/lib/ui-state";
 import { pageHead } from "@/lib/head";
+import { ProfileEditor } from "@/components/settings/ProfileEditor";
 import { isAppInstalled, promptInstall } from "@/lib/pwa-install";
 import { cn } from "@/lib/utils";
 
@@ -180,6 +181,10 @@ function Settings() {
           </span>
         </div>
       </div>
+
+      <Group title="Perfil">
+        <ProfileEditor />
+      </Group>
 
       <Group title="Reproducción">
         <div className={row}>
