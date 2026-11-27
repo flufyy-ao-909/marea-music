@@ -52,6 +52,7 @@ export async function resolveLink(url: string): Promise<ResolvedMusicLink> {
 export async function discovery(
   input: {
     artists?: string[];
+    genres?: string[];
     seeds?: string[];
     limit?: number;
   } = {},
@@ -59,6 +60,7 @@ export async function discovery(
   return call<DiscoveryResult>({
     op: "discovery",
     artists: input.artists ?? [],
+    genres: input.genres ?? [],
     seeds: input.seeds ?? [],
     limit: input.limit ?? 10,
   });

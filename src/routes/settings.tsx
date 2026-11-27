@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import {
+  AudioLines,
   ExternalLink,
   Languages,
   LockKeyhole,
@@ -202,6 +203,25 @@ function Settings() {
 
       <Group title={t("settings.profile")}>
         <ProfileEditor />
+      </Group>
+
+      <Group title={t("settings.taste")}>
+        <button type="button" onClick={() => setUi({ tasteOpen: true })} className={row}>
+          <span className="flex min-w-0 items-center gap-3">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-white/[0.06]">
+              <AudioLines className="size-4 text-muted-foreground" />
+            </span>
+            <span>
+              <span className="block text-[14px] font-medium">{t("settings.taste")}</span>
+              <span className="block text-[12px] text-muted-foreground">
+                {t("settings.tasteText")}
+              </span>
+            </span>
+          </span>
+          <span className="shrink-0 text-[12px] font-semibold text-accent">
+            {t("settings.tasteOpen")}
+          </span>
+        </button>
       </Group>
 
       <Group title={t("settings.playback")}>

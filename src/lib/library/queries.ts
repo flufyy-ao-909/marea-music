@@ -2,8 +2,9 @@ import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { catalog, discovery as catalogDiscovery } from "@/lib/catalog/catalog";
-import { isLowQualityTrack } from "@/lib/music/quality";
-import type { SearchAlbumItem } from "@/lib/music/contracts";
+import { dedupeTracks, isLowQualityTrack } from "@/lib/music/quality";
+import type { SearchAlbumItem, SearchArtistItem } from "@/lib/music/contracts";
+import { EMPTY_TASTE, readTaste, writeTaste, type Taste } from "@/lib/taste/taste";
 import { toClientTrack, type Track } from "@/lib/music/model";
 import type { SearchResult } from "@/lib/music/contracts";
 import { useAuth } from "@/lib/auth/use-auth";
@@ -31,6 +32,7 @@ const MIN = 60_000;
 
 export const qk = {
   discovery: ["catalog", "discovery"] as const,
+  taste: ["taste"] as const,
   discoveryAlbums: ["catalog", "discovery-albums"] as const,
   library: ["library"] as const,
   liked: ["library", "liked"] as const,
@@ -83,27 +85,69 @@ function tracksFromResults(items: SearchResult[]): Track[] {
 }
 
 async function searchTracks(query: string): Promise<Track[]> {
-  const first = await catalog.search(query, "track");
-  const tracks = tracksFromResults(first.items).filter((track) => !isLowQualityTrack(track));
-  if (tracks.length) return tracks;
-  return tracksFromResults((await catalog.search("top hits", "track")).items).filter(
-    (track) => !isLowQualityTrack(track),
-  );
+  try {
+    const result = await catalog.search(query, "track");
+    return dedupeTracks(
+      tracksFromResults(result.items).filter((track) => !isLowQualityTrack(track)),
+    );
+  } catch {
+    return [];
+  }
+}
+
+export function useArtistSearch(query: string) {
+  return useQuery({
+    queryKey: ["catalog", "artist-search", query],
+    enabled: query.trim().length >= 2,
+    staleTime: 10 * MIN,
+    queryFn: async (): Promise<SearchArtistItem[]> => {
+      const result = await catalog.search(query.trim(), "artist");
+      return result.items.flatMap((item) => (item.type === "artist" ? [item] : []));
+    },
+  });
+}
+
+// ---- taste -------------------------------------------------------------------
+
+export function useTaste() {
+  const userId = useUserId();
+  return useQuery({
+    queryKey: [...qk.taste, userId],
+    enabled: Boolean(userId),
+    staleTime: MIN,
+    // A missing table must not trap the app in onboarding.
+    queryFn: async (): Promise<Taste> =>
+      userId ? readTaste().catch(() => ({ ...EMPTY_TASTE, done: true })) : EMPTY_TASTE,
+  });
+}
+
+export function useSaveTaste() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (taste: Taste) => writeTaste(taste),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: qk.taste });
+      void qc.invalidateQueries({ queryKey: qk.discovery });
+    },
+  });
 }
 
 export interface TasteProfile {
   artists: string[];
+  genres: string[];
   seedIds: string[];
   blocked: Set<string>;
   liked: Set<string>;
 }
 
-// The listener's own music decides what discovery suggests: the artists they
-// play and save most, minus everything they banned.
+// The listener's own choices decide what discovery suggests: the artists they
+// picked on sign-up, the ones they play and save most, and their styles, minus
+// everything they banned.
 export function useTasteProfile(): TasteProfile {
   const history = useHistory();
   const liked = useLikedTracks();
   const disliked = useDislikedTracks();
+  const taste = useTaste();
   return useMemo<TasteProfile>(() => {
     const blocked = new Set((disliked.data ?? []).map((track) => track.id));
     const saved = new Set((liked.data ?? []).map((track) => track.id));
@@ -117,6 +161,11 @@ export function useTasteProfile(): TasteProfile {
         weights.set(value, (weights.get(value) ?? 0) + weight);
       }
     };
+    // Explicit choices come first; playback refines them.
+    for (const artist of taste.data?.artists ?? []) {
+      const value = artist.name.trim();
+      if (value) weights.set(value, (weights.get(value) ?? 0) + 3);
+    }
     const recent = (history.data ?? []).filter(
       (entry) => entry.track.id && !blocked.has(entry.track.id),
     );
@@ -126,27 +175,34 @@ export function useTasteProfile(): TasteProfile {
     for (const track of liked.data ?? []) consider(track, 1.2);
     const artists = [...weights.entries()]
       .sort((a, b) => b[1] - a[1])
-      .slice(0, 2)
+      .slice(0, 3)
       .map(([name]) => name);
     const seedIds = recent.slice(0, 2).map((entry) => entry.track.id);
-    return { artists, seedIds, blocked, liked: saved };
-  }, [history.data, liked.data, disliked.data]);
+    return {
+      artists,
+      genres: (taste.data?.genres ?? []).slice(0, 3),
+      seedIds,
+      blocked,
+      liked: saved,
+    };
+  }, [history.data, liked.data, disliked.data, taste.data]);
 }
 
 export function useDiscoveryTracks(rotation = 0) {
   const taste = useTasteProfile();
-  const key = `${taste.artists.join("~")}|${taste.seedIds.join(",")}`;
+  const key = `${taste.artists.join("~")}|${taste.genres.join(",")}|${taste.seedIds.join(",")}`;
   const query = useQuery({
     queryKey: [...qk.discovery, key],
     staleTime: 30 * MIN,
     queryFn: async (): Promise<Track[]> => {
       try {
         const result = await catalogDiscovery({
-          artists: taste.artists,
+          artists: taste.artists.slice(0, 2),
+          genres: taste.genres,
           seeds: taste.seedIds,
-          limit: 12,
+          limit: 14,
         });
-        const tracks = result.items.map(toClientTrack).filter((track) => track.id);
+        const tracks = dedupeTracks(result.items.map(toClientTrack).filter((track) => track.id));
         if (tracks.length) return tracks;
       } catch {
         // The external catalog can be unreachable; fall back to a plain search.

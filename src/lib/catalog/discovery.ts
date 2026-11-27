@@ -1,11 +1,11 @@
 // Marea builds "Descubrimiento de hoy" from real releases instead of YouTube
 // Music's editorial results, which are full of compilations and AI uploads.
 //
-// Songs come from Deezer's public catalog (charts, and the artists related to
-// what the listener actually plays), are filtered for quality and then matched
-// to the playable YouTube Music catalog.
+// Songs come from Deezer's public catalog (charts, the artists related to what
+// the listener plays, and the styles they picked), are filtered for quality and
+// then matched to the playable YouTube Music catalog.
 import type { Track } from "@/lib/music/contracts";
-import { isLowQualityTrack } from "@/lib/music/quality";
+import { dedupeTracks, isLowQualityTrack } from "@/lib/music/quality";
 import { searchRaw } from "./innertube/innertubeSearch";
 import { matchesQueryWell } from "./innertube/innertubeSearchRanking";
 import { innertubeCatalog } from "./innertube/innertubeCatalog";
@@ -18,12 +18,16 @@ export interface DiscoverySong {
 }
 
 export interface DiscoveryResult {
-  source: "taste" | "charts" | "radio";
+  source: "taste" | "charts";
   items: Track[];
 }
 
 export interface DiscoveryOptions {
+  /** Artists the listener likes, from taste settings and playback. */
   artists?: string[] | undefined;
+  /** Deezer genre ids the listener picked while signing up. */
+  genres?: string[] | undefined;
+  /** Track ids used for the radio fallback when Deezer is unreachable. */
   seeds?: string[] | undefined;
   limit?: number | undefined;
   signal?: AbortSignal | undefined;
@@ -37,8 +41,7 @@ const MAX_CANDIDATES = 16;
 const cache = new Map<string, { at: number; value: unknown }>();
 
 async function deezer<T>(path: string, signal?: AbortSignal): Promise<T | null> {
-  const key = path;
-  const hit = cache.get(key);
+  const hit = cache.get(path);
   if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.value as T;
 
   const timeout = AbortSignal.timeout(TIMEOUT_MS);
@@ -50,7 +53,7 @@ async function deezer<T>(path: string, signal?: AbortSignal): Promise<T | null> 
     if (!response.ok) return null;
     const data = (await response.json()) as T;
     if (cache.size > 200) cache.clear();
-    cache.set(key, { at: Date.now(), value: data });
+    cache.set(path, { at: Date.now(), value: data });
     return data;
   } catch {
     return null;
@@ -65,7 +68,7 @@ function asArray(value: unknown): unknown[] {
   return Array.isArray(value) ? value : [];
 }
 
-function deezerSong(raw: unknown): DiscoverySong | null {
+function songFrom(raw: unknown): DiscoverySong | null {
   const item = asRecord(raw);
   if (!item) return null;
   const title = typeof item["title"] === "string" ? item["title"].trim() : "";
@@ -79,13 +82,20 @@ function deezerSong(raw: unknown): DiscoverySong | null {
       : typeof album?.["cover_medium"] === "string"
         ? album["cover_medium"]
         : undefined;
-  const duration = typeof item["duration"] === "number" ? item["duration"] * 1000 : undefined;
   return {
     title,
     artist: artistName,
     ...(cover ? { coverUrl: cover } : {}),
-    ...(duration ? { durationMs: duration } : {}),
+    ...(typeof item["duration"] === "number" ? { durationMs: item["duration"] * 1000 } : {}),
   };
+}
+
+/** The Deezer lists all put their results under `data`. */
+function songsOf(body: unknown): DiscoverySong[] {
+  return asArray(asRecord(body)?.["data"]).flatMap((raw) => {
+    const song = songFrom(raw);
+    return song ? [song] : [];
+  });
 }
 
 function songKey(song: DiscoverySong): string {
@@ -97,64 +107,70 @@ function songKey(song: DiscoverySong): string {
     .trim();
 }
 
-function dedupeSongs(songs: DiscoverySong[]): DiscoverySong[] {
+function uniqueSongs(songs: DiscoverySong[]): DiscoverySong[] {
   const seen = new Set<string>();
-  return songs.filter((song) => {
+  const out: DiscoverySong[] = [];
+  for (const song of songs) {
     const key = songKey(song);
-    if (!key || seen.has(key)) return false;
+    if (!key || seen.has(key)) continue;
+    if (isLowQualityTrack({ title: song.title, artists: song.artist })) continue;
     seen.add(key);
-    return !isLowQualityTrack(song);
-  });
+    out.push(song);
+  }
+  return out;
 }
 
-async function chartSongs(signal?: AbortSignal): Promise<DiscoverySong[]> {
-  const data = asRecord(await deezer<unknown>("/chart/0/tracks?limit=25", signal));
-  return asArray(data?.["data"])
-    .map(deezerSong)
-    .filter((song): song is DiscoverySong => song !== null);
-}
-
-async function relatedArtists(name: string, signal?: AbortSignal): Promise<DiscoverySong[]> {
-  const search = asRecord(
-    await deezer<unknown>(`/search/artist?q=${encodeURIComponent(name)}&limit=1`, signal),
-  );
-  const artist = asArray(search?.["data"])
-    .map(asRecord)
-    .find((entry): entry is Record<string, unknown> => Boolean(entry));
-  const id = artist?.["id"];
-  if (typeof id !== "number") return [];
-
-  const related = asRecord(await deezer<unknown>(`/artist/${id}/related?limit=4`, signal));
-  const relatedIds = asArray(related?.["data"])
-    .map(asRecord)
-    .flatMap((entry) => (typeof entry?.["id"] === "number" ? [entry["id"]] : []))
-    .slice(0, 3);
-
-  const tops = await Promise.all(
-    relatedIds.map((relatedId) =>
-      deezer<unknown>(`/artist/${relatedId}/top?limit=3`, signal).then((body) =>
-        asArray(asRecord(body)?.["data"])
-          .map(deezerSong)
-          .filter((song): song is DiscoverySong => song !== null),
-      ),
-    ),
-  );
-  return tops.flat();
-}
-
-async function tasteSongs(artists: string[], signal?: AbortSignal): Promise<DiscoverySong[]> {
-  const names = [...new Set(artists.map((name) => name.trim()).filter(Boolean))].slice(0, 2);
-  const groups = await Promise.all(names.map((name) => relatedArtists(name, signal)));
-  // Interleave so both seed artists are represented.
-  const merged: DiscoverySong[] = [];
+/** Round-robins the groups so every seed shows up instead of only the first. */
+function interleave(groups: DiscoverySong[][]): DiscoverySong[] {
+  const out: DiscoverySong[] = [];
   const longest = Math.max(0, ...groups.map((group) => group.length));
   for (let index = 0; index < longest; index++) {
     for (const group of groups) {
       const song = group[index];
-      if (song) merged.push(song);
+      if (song) out.push(song);
     }
   }
-  return merged;
+  return out;
+}
+
+async function chartSongs(signal?: AbortSignal): Promise<DiscoverySong[]> {
+  return songsOf(await deezer<unknown>("/chart/0/tracks?limit=25", signal));
+}
+
+async function genreSongs(genres: string[], signal?: AbortSignal): Promise<DiscoverySong[]> {
+  const groups = await Promise.all(
+    genres
+      .slice(0, 3)
+      .map((genre) =>
+        deezer<unknown>(`/chart/${encodeURIComponent(genre)}/tracks?limit=6`, signal).then(songsOf),
+      ),
+  );
+  return interleave(groups);
+}
+
+/** Songs by the artists Deezer relates to a seed artist. */
+async function relatedSongs(name: string, signal?: AbortSignal): Promise<DiscoverySong[]> {
+  const search = await deezer<unknown>(
+    `/search/artist?q=${encodeURIComponent(name)}&limit=1`,
+    signal,
+  );
+  const id = asRecord(asArray(asRecord(search)?.["data"])[0])?.["id"];
+  if (typeof id !== "number") return [];
+
+  const related = await deezer<unknown>(`/artist/${id}/related?limit=4`, signal);
+  const relatedIds = asArray(asRecord(related)?.["data"])
+    .flatMap((entry) => {
+      const relatedId = asRecord(entry)?.["id"];
+      return typeof relatedId === "number" ? [relatedId] : [];
+    })
+    .slice(0, 3);
+
+  const groups = await Promise.all(
+    relatedIds.map((relatedId) =>
+      deezer<unknown>(`/artist/${relatedId}/top?limit=3`, signal).then(songsOf),
+    ),
+  );
+  return interleave(groups);
 }
 
 async function mapLimit<T, R>(
@@ -180,13 +196,12 @@ async function mapLimit<T, R>(
   return results.filter((value): value is R => value !== null);
 }
 
+/** Finds the playable YouTube Music version of a Deezer song. */
 async function resolveSong(song: DiscoverySong, signal?: AbortSignal): Promise<Track | null> {
   const query = `${song.artist} ${song.title}`;
   const results = await searchRaw(query, "track", signal);
   for (const item of results) {
-    if (item.type !== "track") continue;
-    if (item.durationMs && item.durationMs > 9 * 60_000) continue;
-    if (isLowQualityTrack(item)) continue;
+    if (item.type !== "track" || isLowQualityTrack(item)) continue;
     if (
       !matchesQueryWell(
         query,
@@ -202,25 +217,32 @@ async function resolveSong(song: DiscoverySong, signal?: AbortSignal): Promise<T
 }
 
 /**
- * Personalised discovery: songs by artists related to the listener's own music,
- * topped up with today's chart. Falls back to radio around their own tracks when
- * the external catalog is unreachable.
+ * Personalised discovery: songs by artists related to the listener's own music
+ * and by artists of the styles they picked, topped up with today's chart. Falls
+ * back to radio around their own tracks when the external catalog is unreachable.
  */
 export async function discoveryTracks(options: DiscoveryOptions = {}): Promise<DiscoveryResult> {
   const limit = Math.min(Math.max(options.limit ?? 10, 1), 20);
   const signal = options.signal;
-  const artists = (options.artists ?? []).filter(Boolean);
+  const artists = (options.artists ?? []).filter(Boolean).slice(0, 2);
+  const genres = options.genres ?? [];
 
-  const taste = artists.length ? await tasteSongs(artists, signal) : [];
-  let candidates = dedupeSongs(taste);
+  const taste = artists.length
+    ? interleave(await Promise.all(artists.map((name) => relatedSongs(name, signal))))
+    : [];
+  let candidates = uniqueSongs(taste);
 
-  if (candidates.length < MAX_CANDIDATES) {
-    candidates = dedupeSongs([...candidates, ...(await chartSongs(signal))]);
+  // The listener's styles season the mix; the chart keeps it full when there is
+  // no taste to go on yet.
+  if (candidates.length < MAX_CANDIDATES && genres.length) {
+    candidates = uniqueSongs([...candidates, ...(await genreSongs(genres, signal))]);
   }
-  candidates = candidates.slice(0, MAX_CANDIDATES);
+  if (candidates.length < MAX_CANDIDATES) {
+    candidates = uniqueSongs([...candidates, ...(await chartSongs(signal))]);
+  }
 
-  const resolved = dedupeTracksById(
-    await mapLimit(candidates, 4, (song) => resolveSong(song, signal)),
+  const resolved = dedupeTracks(
+    await mapLimit(candidates.slice(0, MAX_CANDIDATES), 4, (song) => resolveSong(song, signal)),
   );
 
   if (resolved.length < limit) {
@@ -232,25 +254,12 @@ export async function discoveryTracks(options: DiscoveryOptions = {}): Promise<D
       });
       return response.items.filter((track) => !isLowQualityTrack(track));
     });
-    const extra = radio.flat().filter((track) => !isLowQualityTrack(track));
-    for (const track of extra) {
+    for (const track of radio.flat()) {
       if (resolved.length >= limit) break;
       if (resolved.some((item) => item.id === track.id)) continue;
       resolved.push(track);
     }
   }
 
-  return {
-    source: artists.length ? (taste.length ? "taste" : "charts") : "charts",
-    items: resolved.slice(0, limit),
-  };
-}
-
-function dedupeTracksById(tracks: Track[]): Track[] {
-  const seen = new Set<string>();
-  return tracks.filter((track) => {
-    if (!track.id || seen.has(track.id)) return false;
-    seen.add(track.id);
-    return true;
-  });
+  return { source: taste.length ? "taste" : "charts", items: resolved.slice(0, limit) };
 }

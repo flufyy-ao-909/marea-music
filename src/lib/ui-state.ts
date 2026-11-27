@@ -5,9 +5,15 @@ interface UiState {
   backdrop: string;
   addToPlaylist: Track | null;
   equalizerOpen: boolean;
+  tasteOpen: boolean;
 }
 
-let state: UiState = { backdrop: "", addToPlaylist: null, equalizerOpen: false };
+let state: UiState = {
+  backdrop: "",
+  addToPlaylist: null,
+  equalizerOpen: false,
+  tasteOpen: false,
+};
 const listeners = new Set<() => void>();
 
 export function setUi(patch: Partial<UiState>) {
@@ -17,8 +23,11 @@ export function setUi(patch: Partial<UiState>) {
 
 export function useUi<T>(select: (s: UiState) => T): T {
   return useSyncExternalStore(
-    (cb) => { listeners.add(cb); return () => listeners.delete(cb); },
+    (cb) => {
+      listeners.add(cb);
+      return () => listeners.delete(cb);
+    },
     () => select(state),
-    () => select({ backdrop: "", addToPlaylist: null, equalizerOpen: false }),
+    () => select({ backdrop: "", addToPlaylist: null, equalizerOpen: false, tasteOpen: false }),
   );
 }

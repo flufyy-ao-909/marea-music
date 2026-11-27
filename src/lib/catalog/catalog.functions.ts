@@ -48,6 +48,7 @@ export const catalogCall = createServerFn({ method: "POST" })
           case "discovery":
             result = await discoveryTracks({
               artists: data.artists,
+              genres: data.genres,
               seeds: data.seeds,
               limit: data.limit,
               signal: AbortSignal.timeout(20_000),

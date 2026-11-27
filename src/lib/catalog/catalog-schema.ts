@@ -22,6 +22,7 @@ export const catalogSchema = z.discriminatedUnion("op", [
   z.object({
     op: z.literal("discovery"),
     artists: z.array(z.string().trim().min(1).max(80)).max(4).default([]),
+    genres: z.array(z.string().regex(/^\d{1,4}$/)).max(6).default([]),
     seeds: z.array(id).max(4).default([]),
     limit: z.number().int().min(1).max(20).default(10),
   }),

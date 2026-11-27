@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { LoginCard } from "@/components/auth/LoginCard";
 import { CommunityGate } from "@/components/auth/CommunityGate";
 import { Sidebar, BottomNav } from "./Navigation";
+import { TastePicker } from "./TastePicker";
 import { MiniPlayer } from "./MiniPlayer";
 import { FullscreenPlayer } from "./FullscreenPlayer";
 import { EqualizerDialog } from "./Equalizer";
@@ -15,6 +16,8 @@ import { discordIdentity, userFromSupabase } from "@/lib/auth/user";
 import { joinDiscord } from "@/lib/community/community";
 import { setActiveLibraryUser } from "@/lib/library/store";
 import { loadPlayerPrefs } from "@/lib/player/store";
+import { useTaste } from "@/lib/library/queries";
+import { setUi, useUi } from "@/lib/ui-state";
 import { loadLocale } from "@/lib/i18n";
 import { loadLyricsStyle } from "@/lib/player/lyrics-style";
 import { player } from "@/lib/player/engine";
@@ -30,6 +33,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   const providerTokenRef = useRef<string | null>(null);
   const providerTokenUserRef = useRef<string | null>(null);
   const currentUserId = user?.id ?? null;
+  const taste = useTaste();
+  const tasteOpen = useUi((s) => s.tasteOpen);
+  const [tasteDismissed, setTasteDismissed] = useState(false);
+  const needsTaste = Boolean(session && mareaUser && taste.data && !taste.data.done);
   const [communityState, setCommunityState] = useState<
     "idle" | "joining" | "joined" | "failed" | "not_configured"
   >("idle");
@@ -176,6 +183,14 @@ export function AppShell({ children }: { children: ReactNode }) {
       <FullscreenPlayer />
       <EqualizerDialog />
       <AddToPlaylistDialog />
+      {(tasteOpen || (needsTaste && !tasteDismissed)) && (
+        <TastePicker
+          onClose={() => {
+            setTasteDismissed(true);
+            setUi({ tasteOpen: false });
+          }}
+        />
+      )}
     </div>
   );
 }

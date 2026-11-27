@@ -206,4 +206,25 @@ export const de: Record<MessageKey, string> = {
   "login.mismatch": "Die Passwörter stimmen nicht überein.",
   "login.confirmSent":
     "Wir haben dir eine E-Mail zur Bestätigung geschickt. Danach kannst du dich anmelden.",
+
+  "taste.title": "Wähle, was du magst",
+  "taste.subtitle":
+    "Mit deinen Artists und Stilen klingt die heutige Entdeckung nach dir, nicht nach den üblichen Charts.",
+  "taste.artistsTitle": "Artists, die du magst",
+  "taste.artistsHint": "Wähle mindestens 3. Du kannst sie später ändern.",
+  "taste.genresTitle": "Deine Stile",
+  "taste.genresHint": "Optional, macht die Empfehlungen aber genauer.",
+  "taste.search": "Artist suchen",
+  "taste.popular": "Gerade beliebt",
+  "taste.results": "Ergebnisse",
+  "taste.noResults": "Nichts gefunden. Versuch einen anderen Namen.",
+  "taste.continue": "Weiter",
+  "taste.skip": "Jetzt nicht",
+  "taste.saved": "Geschmack gespeichert",
+  "taste.error": "Dein Geschmack konnte nicht gespeichert werden.",
+  "taste.selected": "{count} ausgewählt",
+  "taste.needMore": "Noch {count} Artist|Noch {count} Artists",
+  "settings.taste": "Dein Geschmack",
+  "settings.tasteText": "Artists und Stile, die deine Empfehlungen leiten.",
+  "settings.tasteOpen": "Ändern",
 };

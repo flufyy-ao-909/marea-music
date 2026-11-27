@@ -205,6 +205,27 @@ export const es = {
   "login.mismatch": "Las contraseñas no coinciden.",
   "login.confirmSent":
     "Te hemos enviado un correo para confirmar la cuenta. Después podrás entrar.",
+
+  "taste.title": "Elige lo que te gusta",
+  "taste.subtitle":
+    "Con tus artistas y estilos, Descubrimiento de hoy suena a ti y no a las listas de siempre.",
+  "taste.artistsTitle": "Artistas que te gustan",
+  "taste.artistsHint": "Elige al menos 3. Podrás cambiarlo cuando quieras.",
+  "taste.genresTitle": "Tus estilos",
+  "taste.genresHint": "Opcional, pero ayuda a afinar las recomendaciones.",
+  "taste.search": "Busca un artista",
+  "taste.popular": "Populares ahora",
+  "taste.results": "Resultados",
+  "taste.noResults": "Nada por aquí. Prueba con otro nombre.",
+  "taste.continue": "Continuar",
+  "taste.skip": "Ahora no",
+  "taste.saved": "Gustos guardados",
+  "taste.error": "No se pudieron guardar tus gustos.",
+  "taste.selected": "{count} elegido|{count} elegidos",
+  "taste.needMore": "Falta {count} artista|Faltan {count} artistas",
+  "settings.taste": "Tus gustos",
+  "settings.tasteText": "Artistas y estilos que guían tus recomendaciones.",
+  "settings.tasteOpen": "Editar",
 } as const;
 
 export type MessageKey = keyof typeof es;
