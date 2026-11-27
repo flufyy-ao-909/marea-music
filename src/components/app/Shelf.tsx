@@ -34,9 +34,7 @@ export function Section({
             {icon && <span className="text-headline/70 [&_svg]:size-5">{icon}</span>}
             {title}
           </h2>
-          {subtitle && (
-            <p className="mt-1 text-[12.5px] text-white/45">{subtitle}</p>
-          )}
+          {subtitle && <p className="mt-1 text-[12.5px] text-white/45">{subtitle}</p>}
         </div>
         {action}
       </div>
@@ -59,6 +57,7 @@ type To =
   | { to: "/collection/$id"; params: { id: string } }
   | { to: "/playlist/$id"; params: { id: string } }
   | { to: "/mix/$id"; params: { id: string } }
+  | { to: "/shared/$id"; params: { id: string } }
   | { to: "/library/liked" };
 
 export function MediaCard({
@@ -82,9 +81,7 @@ export function MediaCard({
     <div
       className={cn(
         "group shrink-0 snap-start",
-        size === "lg"
-          ? "w-[160px] sm:w-[180px] md:w-[204px]"
-          : "w-[138px] md:w-[164px]",
+        size === "lg" ? "w-[160px] sm:w-[180px] md:w-[204px]" : "w-[138px] md:w-[164px]",
       )}
     >
       <div className="relative">
@@ -115,10 +112,7 @@ export function MediaCard({
           </button>
         )}
       </div>
-      <Link
-        {...link}
-        className="mt-2.5 block rounded-[6px] outline-none focus-visible:underline"
-      >
+      <Link {...link} className="mt-2.5 block rounded-[6px] outline-none focus-visible:underline">
         <p
           className={cn(
             "truncate text-[13.5px] font-semibold tracking-[-0.01em] text-white/90",
@@ -128,12 +122,7 @@ export function MediaCard({
           {title}
         </p>
         {subtitle && (
-          <p
-            className={cn(
-              "mt-0.5 truncate text-[11.5px] text-white/40",
-              round && "text-center",
-            )}
-          >
+          <p className={cn("mt-0.5 truncate text-[11.5px] text-white/40", round && "text-center")}>
             {subtitle}
           </p>
         )}

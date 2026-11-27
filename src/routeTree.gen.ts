@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as PeopleRouteImport } from './routes/people'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as AlbumIdRouteImport } from './routes/album.$id'
@@ -20,11 +21,17 @@ import { Route as LibraryIndexRouteImport } from './routes/library.index'
 import { Route as LibraryLikedRouteImport } from './routes/library.liked'
 import { Route as MixIdRouteImport } from './routes/mix.$id'
 import { Route as PlaylistIdRouteImport } from './routes/playlist.$id'
+import { Route as SharedIdRouteImport } from './routes/shared.$id'
 import { Route as ApiDiscordJoinRouteImport } from './routes/api/discord.join'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PeopleRoute = PeopleRouteImport.update({
+  id: '/people',
+  path: '/people',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SearchRoute = SearchRouteImport.update({
@@ -77,6 +84,11 @@ const PlaylistIdRoute = PlaylistIdRouteImport.update({
   path: '/playlist/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SharedIdRoute = SharedIdRouteImport.update({
+  id: '/shared/$id',
+  path: '/shared/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiDiscordJoinRoute = ApiDiscordJoinRouteImport.update({
   id: '/api/discord/join',
   path: '/api/discord/join',
@@ -85,6 +97,7 @@ const ApiDiscordJoinRoute = ApiDiscordJoinRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/people': typeof PeopleRoute
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
   '/album/$id': typeof AlbumIdRoute
@@ -94,11 +107,13 @@ export interface FileRoutesByFullPath {
   '/library/liked': typeof LibraryLikedRoute
   '/mix/$id': typeof MixIdRoute
   '/playlist/$id': typeof PlaylistIdRoute
+  '/shared/$id': typeof SharedIdRoute
   '/library/': typeof LibraryIndexRoute
   '/api/discord/join': typeof ApiDiscordJoinRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/people': typeof PeopleRoute
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
   '/album/$id': typeof AlbumIdRoute
@@ -108,12 +123,14 @@ export interface FileRoutesByTo {
   '/library/liked': typeof LibraryLikedRoute
   '/mix/$id': typeof MixIdRoute
   '/playlist/$id': typeof PlaylistIdRoute
+  '/shared/$id': typeof SharedIdRoute
   '/library': typeof LibraryIndexRoute
   '/api/discord/join': typeof ApiDiscordJoinRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/people': typeof PeopleRoute
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
   '/album/$id': typeof AlbumIdRoute
@@ -123,6 +140,7 @@ export interface FileRoutesById {
   '/library/liked': typeof LibraryLikedRoute
   '/mix/$id': typeof MixIdRoute
   '/playlist/$id': typeof PlaylistIdRoute
+  '/shared/$id': typeof SharedIdRoute
   '/library/': typeof LibraryIndexRoute
   '/api/discord/join': typeof ApiDiscordJoinRoute
 }
@@ -130,6 +148,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/people'
     | '/search'
     | '/settings'
     | '/album/$id'
@@ -139,11 +158,13 @@ export interface FileRouteTypes {
     | '/library/liked'
     | '/mix/$id'
     | '/playlist/$id'
+    | '/shared/$id'
     | '/library/'
     | '/api/discord/join'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/people'
     | '/search'
     | '/settings'
     | '/album/$id'
@@ -153,11 +174,13 @@ export interface FileRouteTypes {
     | '/library/liked'
     | '/mix/$id'
     | '/playlist/$id'
+    | '/shared/$id'
     | '/library'
     | '/api/discord/join'
   id:
     | '__root__'
     | '/'
+    | '/people'
     | '/search'
     | '/settings'
     | '/album/$id'
@@ -167,12 +190,14 @@ export interface FileRouteTypes {
     | '/library/liked'
     | '/mix/$id'
     | '/playlist/$id'
+    | '/shared/$id'
     | '/library/'
     | '/api/discord/join'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  PeopleRoute: typeof PeopleRoute
   SearchRoute: typeof SearchRoute
   SettingsRoute: typeof SettingsRoute
   AlbumIdRoute: typeof AlbumIdRoute
@@ -182,6 +207,7 @@ export interface RootRouteChildren {
   LibraryLikedRoute: typeof LibraryLikedRoute
   MixIdRoute: typeof MixIdRoute
   PlaylistIdRoute: typeof PlaylistIdRoute
+  SharedIdRoute: typeof SharedIdRoute
   LibraryIndexRoute: typeof LibraryIndexRoute
   ApiDiscordJoinRoute: typeof ApiDiscordJoinRoute
 }
@@ -193,6 +219,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/people': {
+      id: '/people'
+      path: '/people'
+      fullPath: '/people'
+      preLoaderRoute: typeof PeopleRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/search': {
@@ -265,6 +298,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PlaylistIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/shared/$id': {
+      id: '/shared/$id'
+      path: '/shared/$id'
+      fullPath: '/shared/$id'
+      preLoaderRoute: typeof SharedIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/discord/join': {
       id: '/api/discord/join'
       path: '/api/discord/join'
@@ -277,6 +317,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  PeopleRoute: PeopleRoute,
   SearchRoute: SearchRoute,
   SettingsRoute: SettingsRoute,
   AlbumIdRoute: AlbumIdRoute,
@@ -286,6 +327,7 @@ const rootRouteChildren: RootRouteChildren = {
   LibraryLikedRoute: LibraryLikedRoute,
   MixIdRoute: MixIdRoute,
   PlaylistIdRoute: PlaylistIdRoute,
+  SharedIdRoute: SharedIdRoute,
   LibraryIndexRoute: LibraryIndexRoute,
   ApiDiscordJoinRoute: ApiDiscordJoinRoute,
 }

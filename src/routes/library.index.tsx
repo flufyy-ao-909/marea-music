@@ -1,9 +1,10 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { Disc3, Heart, Library as LibraryIcon, Loader2, Plus, Users } from "lucide-react";
 import { MediaCard, Section, Shelf } from "@/components/app/Shelf";
 import { useBackdrop } from "@/components/app/Backdrop";
 import { useCreatePlaylist, usePlaylists, useSaved } from "@/lib/library/queries";
+import { useCreateSharedPlaylist, useSharedPlaylists } from "@/lib/social/queries";
 import { mediaUrl } from "@/lib/music/model";
 import { pageHead } from "@/lib/head";
 import { cn } from "@/lib/utils";
@@ -13,9 +14,10 @@ export const Route = createFileRoute("/library/")({
   component: Library,
 });
 
-type Tab = "playlists" | "albums" | "artists";
+type Tab = "playlists" | "shared" | "albums" | "artists";
 const TABS: { id: Tab; label: string }[] = [
   { id: "playlists", label: "Listas" },
+  { id: "shared", label: "Compartidas" },
   { id: "albums", label: "Álbumes" },
   { id: "artists", label: "Artistas" },
 ];
@@ -28,6 +30,9 @@ function Library() {
   const albums = useSaved("albums");
   const artists = useSaved("artists");
   const create = useCreatePlaylist();
+  const [sharedTitle, setSharedTitle] = useState("");
+  const shared = useSharedPlaylists();
+  const createShared = useCreateSharedPlaylist();
   const firstCover = playlists.data?.[0]?.coverUrls?.[0];
   useBackdrop(firstCover ? mediaUrl(firstCover) : "/images/liked-cover.svg");
 
@@ -127,6 +132,70 @@ function Library() {
               </Shelf>
             </Section>
           )}
+        </>
+      )}
+
+      {tab === "shared" && (
+        <>
+          <form
+            className="mx-5 mt-5 flex max-w-xl items-center gap-2 rounded-[10px] bg-white/[0.04] p-1.5 md:mx-8"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!sharedTitle.trim()) return;
+              createShared.mutate(
+                { title: sharedTitle.trim() },
+                { onSuccess: () => setSharedTitle("") },
+              );
+            }}
+          >
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-[9px] bg-white/[0.05] text-muted-foreground">
+              <Users className="size-4" />
+            </span>
+            <input
+              value={sharedTitle}
+              onChange={(event) => setSharedTitle(event.target.value)}
+              maxLength={100}
+              placeholder="Nombre de la lista compartida"
+              className="h-10 min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-muted-foreground/60"
+            />
+            <button
+              type="submit"
+              disabled={!sharedTitle.trim() || createShared.isPending}
+              className="inline-flex h-9 items-center gap-1.5 rounded-[8px] bg-headline px-4 text-[13px] font-semibold text-[#111308] transition-transform active:scale-[0.97] disabled:opacity-40"
+            >
+              {createShared.isPending ? <Loader2 className="size-4 animate-spin" /> : "Compartir"}
+            </button>
+          </form>
+
+          {shared.data?.length ? (
+            <Section title="Tus listas compartidas">
+              <Shelf>
+                {shared.data.map((playlist) => (
+                  <MediaCard
+                    key={playlist.id}
+                    link={{ to: "/shared/$id", params: { id: playlist.id } }}
+                    cover={playlist.cover_url ?? undefined}
+                    title={playlist.title}
+                    subtitle={`@${playlist.owner_username} · ${playlist.track_count} canciones · ${playlist.member_count} personas`}
+                    size="lg"
+                  />
+                ))}
+              </Shelf>
+            </Section>
+          ) : (
+            <Empty
+              icon={<Users className="size-5" />}
+              title="Sin listas compartidas"
+              text="Crea una arriba o pide a alguien que comparta la suya contigo."
+            />
+          )}
+
+          <Link
+            to="/people"
+            className="mx-5 mt-4 inline-flex items-center gap-1.5 text-[12.5px] text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline md:mx-8"
+          >
+            <Users className="size-3.5" /> Ver las personas de Marea
+          </Link>
         </>
       )}
 
