@@ -1,0 +1,67 @@
+# marea-bot
+
+Bot del servidor **Marea Music** (`1575554789453070530`). Es un proceso Node aparte de la app:
+la app (Worker de Cloudflare) añade gente al servidor con `guilds.join`, y este bot mantiene una
+conexión de gateway con Discord para reaccionar a los eventos del servidor.
+
+## Qué hace
+
+| Flujo | Disparador | Acción |
+| --- | --- | --- |
+| Onboarding | `guildMemberAdd` | Da el rol `Miembro`, saluda en `#👋・introductions`, manda un DM con reglas y self-roles y registra `[JOIN]` |
+| Automoderación | `messageCreate` en canales públicos | Borra el mensaje, registra `[MOD]`, avisa por DM y, al llegar al límite, aplica un timeout de 1 h y avisa en `#🛡️・staff-chat` |
+| Sugerencias | `messageCreate` en `#💡・suggestions` | Añade 👍 y 👎, abre un hilo de debate y registra `[SUGGESTION]` |
+| Self-roles | Reacciones en el mensaje fijado de `#🎭・self-roles` | Da o quita `Beta Tester`, `Announcements` y `Recommendations` |
+| Auditoría | Todos los flujos | Publica embeds con las cabeceras `[JOIN]`, `[MOD]`, `[SUGGESTION]` y `[SYSTEM]` en `#📋・audit-logs` |
+
+La automoderación cubre términos de estafa configurables, invitaciones a otros servidores y
+dominios bloqueados. Los IDs por defecto son los del servidor actual, así que con el token basta.
+
+## Puesta en marcha
+
+1. Node 18 o superior.
+2. `cp .env.example .env` y rellena `DISCORD_TOKEN` (Discord Developer Portal → tu aplicación → Bot).
+3. Activa los *Privileged Gateway Intents* en el portal (Bot → *Privileged Gateway Intents*):
+   **Server Members Intent** y **Message Content Intent**. Sin el segundo, la automoderación no
+   puede leer los mensajes. No se pueden activar por API: Discord rechaza el login con
+   `Used disallowed intents` aunque se envíen los flags. Con el intent de miembros apagado,
+   `MEMBER_INTENT=false` arranca el bot sin bienvenidas ni despedidas.
+4. Invita el bot con los permisos que necesita (View Channels, Send Messages, Manage Messages, Embed
+   Links, Read Message History, Add Reactions, Manage Roles, Manage Threads, Moderate Members):
+
+   <https://discord.com/api/oauth2/authorize?client_id=1570087561555218442&permissions=1220039277536&scope=bot>
+
+   Si el bot ya está en el servidor, actualiza el rol que tiene asignado con esos permisos.
+5. `npm install && npm start`.
+
+El rol del bot debe quedar **por encima** de `Miembro`, `Beta Tester`, `Announcements` y
+`Recommendations` en **Configuración del servidor → Roles**; si no, puede leer y borrar mensajes
+pero no asignar roles.
+
+### Estado del bot `mareas_bot`
+
+El bot que usa la app (`Programando`, id `1570087561555218442`) está en el servidor solo con
+`CREATE_INSTANT_INVITE`. Hay que reautorizarlo con el enlace del paso 4 (o dar esos permisos a su
+rol) y activar los dos intents; hasta entonces el proceso conecta y lee, pero no puede borrar,
+reaccionar, abrir hilos ni asignar roles.
+
+## Variables
+
+| Variable | Por defecto | Uso |
+| --- | --- | --- |
+| `DISCORD_TOKEN` | — | Token del bot (obligatorio) |
+| `DISCORD_GUILD_ID` | `1575554789453070530` | Servidor donde actúa |
+| `INTRODUCTIONS_CHANNEL_ID` | `1576165703323492403` | Bienvenidas |
+| `SELF_ROLES_CHANNEL_ID` / `SELF_ROLES_MESSAGE_ID` | `1576177660172967986` / `1576177809808695378` | Mensaje de self-roles |
+| `SUGGESTIONS_CHANNEL_ID` | `1576165731203026944` | Votos e hilos |
+| `AUDIT_LOG_CHANNEL_ID` | `1576177712509358101` | Feed de auditoría |
+| `STAFF_CHANNEL_ID` | `1576177716837748757` | Avisos al equipo |
+| `MEMBER_ROLE_ID` / `MOD_ROLE_ID` | `1576165671023415347` / `1576165672181039254` | Roles del servidor |
+| `AUTOMOD_*` | ver `.env.example` | Límite de infracciones, ventana, timeout, términos, dominios y canales ignorados |
+
+## Dónde ejecutarlo
+
+El Worker de Cloudflare no puede mantener una conexión de gateway, así que el bot va en un proceso
+propio: tu equipo con `npm start`, un VPS con `pm2 start index.js --name marea-bot`, o cualquier
+host que ejecute Node de forma continua. Si el proceso se cae, los canales siguen ahí pero dejan de
+llegar bienvenidas, votos y logs: conviene un supervisor que lo reinicie.
