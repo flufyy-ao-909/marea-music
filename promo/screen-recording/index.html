@@ -120,6 +120,17 @@
         gap: 6px;
       }
 
+      #topfade {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 44px;
+        z-index: 88;
+        pointer-events: none;
+        background: linear-gradient(180deg, #080a07 0%, #080a07 58%, rgba(8, 10, 7, 0) 100%);
+      }
+
       /* ---------- bottom nav ---------- */
       #nav {
         position: absolute;
@@ -1143,7 +1154,7 @@
         <div class="scroll" id="s-home">
           <div style="position: relative; z-index: 2; padding-top: 62px">
             <div class="pad">
-              <div class="brandline"><i></i>Marea</div>
+              <div class="brandline" id="home-brand"><i></i>Marea</div>
               <div class="display" style="margin-top: 26px">
                 <div style="font-size: 54px">Mi</div>
                 <div style="font-size: 92px">Wave</div>
@@ -1202,7 +1213,7 @@
         <div class="scroll" id="s-mix">
           <div class="hero">
             <div class="cov" id="mix-cover"></div>
-            <h1 id="mix-title">Mix Nocturno</h1>
+            <h1 id="mix-title">Mix Fiesta</h1>
             <div class="meta" id="mix-meta">Marea · 32 canciones · 1 h 54 min</div>
             <div class="acts">
               <div class="btn-lime" id="mix-play">
@@ -1452,8 +1463,8 @@
         <div class="bar" id="mini-bar"></div>
         <div class="cov" id="mini-cover" style="width: 42px; height: 42px; border-radius: 6px"></div>
         <div class="grow" style="min-width: 0">
-          <div class="ell" id="mini-title" style="font-size: 12.5px; font-weight: 500">Marea Baja</div>
-          <div class="ell" id="mini-artist" style="font-size: 11px; color: rgba(255,255,255,.45); margin-top: 1px">Luna Verde</div>
+          <div class="ell" id="mini-title" style="font-size: 12.5px; font-weight: 500">Blinding Lights</div>
+          <div class="ell" id="mini-artist" style="font-size: 11px; color: rgba(255,255,255,.45); margin-top: 1px">The Weeknd</div>
         </div>
         <div class="eqbars" id="mini-eq"><i></i><i></i><i></i><i></i></div>
         <div style="width: 30px; height: 30px; display: flex; align-items: center; justify-content: center">
@@ -1464,6 +1475,7 @@
         </div>
       </div>
 
+      <div id="topfade"></div>
       <div id="nav"></div>
 
       <div id="player">
@@ -1484,8 +1496,8 @@
         </div>
 
         <div class="cov" id="p-cover"></div>
-        <div id="p-title">Marea Baja</div>
-        <div id="p-artist">Luna Verde · Sal y Piedra</div>
+        <div id="p-title">Blinding Lights</div>
+        <div id="p-artist">The Weeknd · After Hours</div>
 
         <div id="p-prog"><i id="p-prog-fill" style="width: 30%"></i></div>
         <div id="p-times"><span id="p-pos">0:00</span><span id="p-dur">3:42</span></div>
@@ -1581,39 +1593,45 @@
         "url(covers/cover-6.jpg) center/cover no-repeat #06120f",
         "url(covers/cover-7.jpg) center/cover no-repeat #1b0a10",
         "url(covers/cover-8.jpg) center/cover no-repeat #1b2415",
+        "url(covers/cover-9.jpg) center/cover no-repeat #24100f",
+        "url(covers/cover-10.jpg) center/cover no-repeat #0d1a14",
+        "url(covers/cover-11.jpg) center/cover no-repeat #101a24",
+        "url(covers/cover-12.jpg) center/cover no-repeat #241a0f",
       ];
 
       const TRACKS = [
-        { t: "Marea Baja", a: "Luna Verde", al: "Sal y Piedra", d: 222, art: 0 },
-        { t: "Rompiente", a: "Costa Norte", al: "Mareas", d: 178, art: 1 },
-        { t: "Nocturno 3", a: "Ivo Mar", al: "Ciudad Ahogada", d: 250, art: 2 },
-        { t: "Cauce", a: "Luna Verde", al: "Sal y Piedra", d: 185, art: 3 },
-        { t: "Espuma", a: "Selva Espejo", al: "Vidrio", d: 207, art: 4 },
-        { t: "Corriente", a: "Costa Norte", al: "Mareas", d: 231, art: 5 },
-        { t: "Muelle 7", a: "Ivo Mar", al: "Ciudad Ahogada", d: 161, art: 6 },
-        { t: "Bruma", a: "Ana Solar", al: "Niebla", d: 196, art: 7 },
-        { t: "Fondo", a: "Selva Espejo", al: "Vidrio", d: 242, art: 0 },
-        { t: "Pleamar", a: "Ana Solar", al: "Niebla", d: 213, art: 2 },
+        { t: "Blinding Lights", a: "The Weeknd", al: "After Hours", d: 200, art: 2 },
+        { t: "Despacito", a: "Luis Fonsi, Daddy Yankee", al: "Despacito", d: 229, art: 1 },
+        { t: "Bohemian Rhapsody", a: "Queen", al: "A Night at the Opera", d: 355, art: 4 },
+        { t: "Tití Me Preguntó", a: "Bad Bunny", al: "Un Verano Sin Ti", d: 243, art: 11 },
+        { t: "Shape of You", a: "Ed Sheeran", al: "÷ (Divide)", d: 233, art: 3 },
+        { t: "Flowers", a: "Miley Cyrus", al: "Endless Summer Vacation", d: 200, art: 6 },
+        { t: "Billie Jean", a: "Michael Jackson", al: "Thriller", d: 294, art: 8 },
+        { t: "La Bachata", a: "Manuel Turizo", al: "2000", d: 195, art: 7 },
+        { t: "Bad Guy", a: "Billie Eilish", al: "When We All Fall Asleep", d: 194, art: 9 },
+        { t: "Rolling in the Deep", a: "Adele", al: "21", d: 228, art: 0 },
+        { t: "Yellow", a: "Coldplay", al: "Parachutes", d: 266, art: 5 },
+        { t: "As It Was", a: "Harry Styles", al: "Harry's House", d: 167, art: 10 },
       ];
 
       const MIXES = [
-        "Mix Nocturno", "Mix Chill", "Mix Foco", "Mix Indie",
-        "Mix Bajos", "Mix Viaje", "Mix Lluvia", "Mix Amanecer",
+        "Mix Chill", "Mix Clásicos", "Mix Fiesta", "Mix Español",
+        "Mix Éxitos 2010", "Mix Carretera", "Mix Relax", "Mix Amanecer",
       ];
 
       const LYRICS = [
-        "La marea sube sin avisar",
-        "y yo te espero en el mismo lugar",
-        "las luces de la costa se apagan",
-        "pero tu voz no se va",
-        "No me digas que ya es tarde",
-        "que el agua sabe volver",
-        "y en cada ola que rompe",
-        "te vuelvo a reconocer",
+        "Y esta noche no dormimos",
+        "la ciudad se queda sin luz",
+        "bailemos hasta que amanezca",
+        "que nadie nos diga que no",
+        "Solo dime que te quedas",
+        "que la noche es de los dos",
+        "y si el mundo se detiene",
+        "que nos encuentre bailando",
       ];
 
       const MESSAGES = [
-        { n: "Luna Verde", h: "LV", c: "linear-gradient(140deg,#f0b48a,#a75c3c)", m: "¿Escuchaste el disco nuevo? 😳", t: "21:38" },
+        { n: "Luna Verde", h: "LV", c: "linear-gradient(140deg,#f0b48a,#a75c3c)", m: "¿Ya oíste el disco de Bad Bunny? 😳", t: "21:38" },
         { n: "Costa Norte", h: "CN", c: "linear-gradient(140deg,#9fd8ff,#2f6fb5)", m: "Te dejé la lista compartida", t: "20:12" },
         { n: "Ana Solar", h: "AS", c: "linear-gradient(140deg,#dcc6ff,#6a4eb4)", m: "Esa mezcla de bajos 🔥", t: "18:04" },
         { n: "Selva Espejo", h: "SE", c: "linear-gradient(140deg,#9ff0d5,#2f7f74)", m: "Gracias por añadir mi tema", t: "Ayer" },
@@ -1640,7 +1658,7 @@
       ];
 
       const CONV = [
-        { n: "Luna Verde", h: "LV", c: "linear-gradient(140deg,#f0b48a,#a75c3c)", m: "¿Escuchaste el disco nuevo? 😳", t: "21:38", u: 2 },
+        { n: "Luna Verde", h: "LV", c: "linear-gradient(140deg,#f0b48a,#a75c3c)", m: "¿Ya oíste el disco de Bad Bunny? 😳", t: "21:38", u: 2 },
         { n: "Costa Norte", h: "CN", c: "linear-gradient(140deg,#9fd8ff,#2f6fb5)", m: "Te dejé la lista compartida", t: "20:12", u: 0 },
         { n: "Ana Solar", h: "AS", c: "linear-gradient(140deg,#dcc6ff,#6a4eb4)", m: "Esa mezcla de bajos 🔥", t: "18:04", u: 0 },
         { n: "Selva Espejo", h: "SE", c: "linear-gradient(140deg,#9ff0d5,#2f7f74)", m: "Gracias por añadir mi tema", t: "Ayer", u: 0 },
@@ -1710,7 +1728,7 @@
         { t: 14200, sel: "#player-close" },
         { t: 15500, sel: "#nav-search" },
         { t: 16300, sel: "#search-input", dx: -228 },
-        { t: 18300, sel: "#res-1" },
+        { t: 18300, sel: "#res-0" },
         { t: 19900, sel: "#nav-library" },
         { t: 22500, sel: "#lib-tab-shared" },
         { t: 23400, sel: "#shared-card-1" },
@@ -1737,7 +1755,7 @@
         { t: 5700, track: 0, base: 0 },
         { t: 6600, track: 3, base: 0 },
         { t: 13700, track: 3, base: 0.62 },
-        { t: 19700, track: 1, base: 0 },
+        { t: 19700, track: 8, base: 0 },
         { t: 25600, track: 5, base: 0 },
       ];
 
@@ -1781,7 +1799,7 @@
         $("#home-listening").innerHTML = [0, 4, 2]
           .map(
             (i) => `<div class="lstcard">
-              ${cov(i)}
+              ${cov(TRACKS[i].art)}
               <div class="ell" style="margin-top:7px;font-size:12px;font-weight:600">${TRACKS[i].t}</div>
               <div class="ell" style="font-size:10.5px;color:rgba(255,255,255,.42);margin-top:1px">${TRACKS[i].a}</div>
             </div>`,
@@ -1801,7 +1819,8 @@
           )
           .join("");
 
-        const mixList = [...TRACKS, ...TRACKS.slice(0, 4)].slice(0, 14);
+        const mixList = TRACKS;
+        $("#mix-title").textContent = MIXES[2];
         $("#mix-tracks").innerHTML = mixList
           .map(
             (tr, i) => `<div class="trow" id="mix-trk-${i}" data-i="${i}">
@@ -1815,7 +1834,7 @@
           )
           .join("");
 
-        $("#mix-cover").style.background = art(0);
+        $("#mix-cover").style.background = art(11);
 
         $("#p-lyrics").innerHTML = LYRICS.map((l, i) => `<p data-i="${i}">${l}</p>`).join("");
 
@@ -1843,11 +1862,10 @@
       }
 
       const SEARCH_RESULTS = [
-        { q: "marea", t: "Marea Baja", a: "Luna Verde", al: "Sal y Piedra", d: 222, art: 0 },
-        { q: "marea", t: "Marea Negra", a: "Costa Norte", al: "Mareas", d: 241, art: 1 },
-        { q: "marea", t: "Pleamar", a: "Ana Solar", al: "Niebla", d: 213, art: 2 },
-        { q: "marea", t: "Marea de fondo", a: "Ivo Mar", al: "Ciudad Ahogada", d: 188, art: 3 },
-        { q: "marea", t: "Bajamar", a: "Selva Espejo", al: "Vidrio", d: 205, art: 4 },
+        { q: "bad", t: "Bad Guy", a: "Billie Eilish", al: "When We All Fall Asleep", d: 194, art: 9 },
+        { q: "bad", t: "Bad Romance", a: "Lady Gaga", al: "The Fame Monster", d: 294, art: 6 },
+        { q: "bad", t: "Bad Habits", a: "Ed Sheeran", al: "= (Equals)", d: 231, art: 3 },
+        { q: "bad", t: "Bad Blood", a: "Taylor Swift", al: "1989", d: 211, art: 8 },
       ];
 
       function buildSearch() {
@@ -1873,10 +1891,10 @@
             ? [0, 1, 2].map((i) => `<div class="mixcard" style="width:112px">
                 <div class="cov" style="width:112px;height:112px;background:${art(i + 1)}"></div>
                 <div class="ell" style="margin-top:7px;font-size:11.5px;font-weight:600">${
-                  ["Mareas", "Sal y Piedra", "Niebla"][i]
+                  ["Un Verano Sin Ti", "Bad", "The Fame Monster"][i]
                 }</div>
                 <div class="ell" style="font-size:10px;color:rgba(255,255,255,.42)">${
-                  ["Costa Norte", "Luna Verde", "Ana Solar"][i]
+                  ["Bad Bunny", "Michael Jackson", "Lady Gaga"][i]
                 }</div>
               </div>`).join("")
             : "";
@@ -1885,11 +1903,11 @@
             ? [0, 1].map((i) => `<div class="trow">
                 <div class="av" style="width:44px;height:44px;font-size:15px;background:${art(i + 2)}"></div>
                 <div class="grow">
-                  <div class="t ell">${["Marea Negra", "Luna Verde"][i]}</div>
+                  <div class="t ell">${["Bad Bunny", "Bad Gyal"][i]}</div>
                   <div class="a ell">Artista</div>
                 </div>
                 <div style="font-size:10.5px;color:rgba(255,255,255,.4)">${
-                  ["1.2 M oyentes", "840 K oyentes"][i]
+                  ["78 M oyentes", "6,4 M oyentes"][i]
                 }</div>
               </div>`).join("")
             : "";
@@ -1984,14 +2002,14 @@
           av("IM", "linear-gradient(140deg,#dcc6ff,#6a4eb4)", 24) +
           av("+1", "rgba(255,255,255,.16)", 24);
 
-        $("#shared-tracks").innerHTML = TRACKS.slice(2, 9)
+        $("#shared-tracks").innerHTML = TRACKS.slice(2, 12)
           .map(
             (tr, i) => `<div class="trow">
               ${cov(tr.art, "width:42px;height:42px")}
               <div class="grow">
                 <div class="t ell">${tr.t}</div>
                 <div class="a ell">${tr.a} · añadida por ${
-                  ["@luna", "@costa", "@ivo", "@selva", "@ana", "@luna", "@ivo"][i]
+                  ["@luna", "@costa", "@ivo", "@selva", "@ana", "@luna", "@ivo", "@costa", "@ana", "@selva"][i]
                 }</div>
               </div>
               <div class="n">${fmt(tr.d)}</div>
@@ -2159,7 +2177,7 @@
 
       /* ============================ render ============================ */
       const typing = {
-        search: { start: 16600, end: 17800, text: "marea" },
+        search: { start: 16600, end: 17800, text: "bad" },
         chat: { start: 34300, end: 36300, text: "me encanta esta app" },
       };
 
@@ -2255,6 +2273,7 @@
         // gentle scroll on home at the start and end
         const y = t < 3620 ? easeInOut(prog(t, 1200, 3300)) * 96 : 0;
         $("#s-home").style.transform = `translateY(${-y}px)`;
+        $("#home-brand").style.opacity = String(1 - prog(y, 4, 30));
       }
 
       function updateMix(t) {
@@ -2366,7 +2385,7 @@
         }
         $("#lib-tab-lists").classList.toggle("act", tab === "lists");
         $("#lib-tab-shared").classList.toggle("act", tab === "shared");
-        const y = easeInOut(prog(t, 21400, 22500)) * 120;
+        const y = easeInOut(prog(t, 21600, 22600)) * 62;
         $("#s-library").style.transform = `translateY(${-y}px)`;
       }
 
@@ -2504,7 +2523,7 @@
         el.style.display = "block";
 
         // el indicador solo aparece alrededor de cada toque
-        const near = pts.find((p) => !p.entry && p.t - 430 < t && t < p.t + 210);
+        const near = pts.find((p) => !p.entry && p.t - 360 < t && t < p.t + 210);
         if (!near) {
           el.style.display = "none";
           return;
