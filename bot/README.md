@@ -52,7 +52,7 @@ reaccionar, abrir hilos ni asignar roles.
 | `DISCORD_TOKEN` | — | Token del bot (obligatorio) |
 | `DISCORD_GUILD_ID` | `1575554789453070530` | Servidor donde actúa |
 | `INTRODUCTIONS_CHANNEL_ID` | `1576165703323492403` | Bienvenidas |
-| `SELF_ROLES_CHANNEL_ID` / `SELF_ROLES_MESSAGE_ID` | `1576177660172967986` / `1576177809808695378` | Mensaje de self-roles |
+| `SELF_ROLES_CHANNEL_ID` / `SELF_ROLES_MESSAGE_ID` | `1576177660172967986` / `1576184921104318647` | Mensaje de self-roles |
 | `SUGGESTIONS_CHANNEL_ID` | `1576165731203026944` | Votos e hilos |
 | `AUDIT_LOG_CHANNEL_ID` | `1576177712509358101` | Feed de auditoría |
 | `STAFF_CHANNEL_ID` | `1576177716837748757` | Avisos al equipo |

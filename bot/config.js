@@ -130,7 +130,7 @@ export const config = {
     member: read("MEMBER_ROLE_ID", ROLES.member),
     moderator: read("MOD_ROLE_ID", ROLES.moderator),
   },
-  selfRolesMessageId: read("SELF_ROLES_MESSAGE_ID", "1576177809808695378"),
+  selfRolesMessageId: read("SELF_ROLES_MESSAGE_ID", "1576184921104318647"),
   /** El intent de miembros es privilegiado y solo se activa desde el portal. */
   memberIntent: read("MEMBER_INTENT", "true") !== "false",
   automod: {
