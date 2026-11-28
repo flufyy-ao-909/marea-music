@@ -45,6 +45,8 @@ export function registerOnboarding(client, config, audit) {
         content: [
           `Welcome to Marea Music, ${member.user.username}!`,
           "",
+          `First step: react with ✅ in <#${config.verifyChannelId}>. That is what opens the rest of the server.`,
+          "",
           "Everything lives on the server:",
           "• Rules and how we get along",
           "• Notification roles (beta, announcements, recommendations)",

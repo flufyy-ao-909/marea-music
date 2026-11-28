@@ -12,8 +12,15 @@ const intents = [
   GatewayIntentBits.Guilds,
   GatewayIntentBits.GuildMessages,
   GatewayIntentBits.GuildMessageReactions,
-  GatewayIntentBits.MessageContent,
 ];
+
+if (config.contentIntent) {
+  intents.push(GatewayIntentBits.MessageContent);
+} else {
+  console.warn(
+    "[marea-bot] MESSAGE_CONTENT_INTENT=false: los mensajes llegan vacíos, así que la automoderación de términos y enlaces no puede actuar.",
+  );
+}
 
 if (config.memberIntent) {
   intents.push(GatewayIntentBits.GuildMembers);

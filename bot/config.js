@@ -143,8 +143,10 @@ export const config = {
     channelId: read("HONEYPOT_CHANNEL_ID", "1576187398348476426"),
     timeoutMinutes: readNumber("HONEYPOT_TIMEOUT_MINUTES", 1440),
   },
-  /** El intent de miembros es privilegiado y solo se activa desde el portal. */
+  /** Los intents privilegiados solo se activan desde el portal. */
   memberIntent: read("MEMBER_INTENT", "true") !== "false",
+  /** Sin este intent el gateway rechaza el login; la automoderación de texto no puede leer nada. */
+  contentIntent: read("MESSAGE_CONTENT_INTENT", "true") !== "false",
   automod: {
     ignoredChannels: readList("AUTOMOD_IGNORED_CHANNEL_IDS", DEFAULT_IGNORED_CHANNELS),
     blockedTerms: readList("AUTOMOD_BLOCKED_TERMS", DEFAULT_BLOCKED_TERMS),

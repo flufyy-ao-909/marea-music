@@ -42,6 +42,10 @@ dominios bloqueados. Los IDs por defecto son los del servidor actual, así que c
    Después, arrastra el rol del bot por encima de `Miembro`, `Verified` y los roles de self-roles:
    administrador da los permisos, pero asignar un rol sigue exigiendo estar por encima en la
    jerarquía.
+
+   Si todavía no puedes activar *Message Content Intent*, el bot arranca con
+   `MESSAGE_CONTENT_INTENT=false`: verificación, honeypot, bienvenidas, self-roles y sugerencias
+   funcionan, pero la automoderación de términos y enlaces no ve el texto de los mensajes.
 5. `npm install && npm start`.
 
 El rol del bot debe quedar **por encima** de `Miembro`, `Beta Tester`, `Announcements` y
@@ -71,6 +75,7 @@ cerrado tras `#✅・verify` tampoco puede dar `Verified`.
 | `AUDIT_LOG_CHANNEL_ID` | `1576177712509358101` | Feed de auditoría |
 | `STAFF_CHANNEL_ID` | `1576177716837748757` | Avisos al equipo |
 | `MEMBER_ROLE_ID` / `MOD_ROLE_ID` | `1576165671023415347` / `1576165672181039254` | Roles del servidor |
+| `MEMBER_INTENT` / `MESSAGE_CONTENT_INTENT` | `true` | Poner en `false` para arrancar sin un intent privilegiado que el portal tenga apagado |
 | `AUTOMOD_*` | ver `.env.example` | Límite de infracciones, ventana, timeout, términos, dominios y canales ignorados |
 
 ## Dónde ejecutarlo
