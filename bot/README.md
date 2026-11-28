@@ -28,12 +28,20 @@ dominios bloqueados. Los IDs por defecto son los del servidor actual, así que c
    puede leer los mensajes. No se pueden activar por API: Discord rechaza el login con
    `Used disallowed intents` aunque se envíen los flags. Con el intent de miembros apagado,
    `MEMBER_INTENT=false` arranca el bot sin bienvenidas ni despedidas.
-4. Invita el bot con los permisos que necesita (View Channels, Send Messages, Manage Messages, Embed
-   Links, Read Message History, Add Reactions, Manage Roles, Manage Threads, Moderate Members):
+4. Invita el bot con `Administrator`, que cubre todo lo que necesitan los flujos (canales, borrar
+   mensajes, timeouts, hilos, roles y ver la auditoría):
 
-   <https://discord.com/api/oauth2/authorize?client_id=1570087561555218442&permissions=1220039277536&scope=bot>
+   <https://discord.com/api/oauth2/authorize?client_id=1570087561555218442&permissions=8&scope=bot>
 
-   Si el bot ya está en el servidor, actualiza el rol que tiene asignado con esos permisos.
+   Abrir ese enlace con el bot ya instalado **actualiza** su rol gestionado; es la única forma de
+   cambiarlo, porque Discord no deja editar por API los roles de bot (`403 50013`). Si prefieres no
+   darle administrador, el mínimo es View Channels, Send Messages, Manage Messages, Embed Links, Read
+   Message History, Add Reactions, Manage Roles, Manage Threads y Moderate Members
+   (`permissions=1220039277536`).
+
+   Después, arrastra el rol del bot por encima de `Miembro`, `Verified` y los roles de self-roles:
+   administrador da los permisos, pero asignar un rol sigue exigiendo estar por encima en la
+   jerarquía.
 5. `npm install && npm start`.
 
 El rol del bot debe quedar **por encima** de `Miembro`, `Beta Tester`, `Announcements` y
@@ -43,9 +51,10 @@ pero no asignar roles.
 ### Estado del bot `mareas_bot`
 
 El bot que usa la app (`Programando`, id `1570087561555218442`) está en el servidor solo con
-`CREATE_INSTANT_INVITE`. Hay que reautorizarlo con el enlace del paso 4 (o dar esos permisos a su
-rol) y activar los dos intents; hasta entonces el proceso conecta y lee, pero no puede borrar,
-reaccionar, abrir hilos ni asignar roles.
+`CREATE_INSTANT_INVITE`, y su rol es gestionado: la API no permite modificarlo (`403 50013`), así que
+solo se cambia reautorizando con el enlace del paso 4. Hasta entonces el proceso conecta y lee, pero
+no puede borrar, reaccionar, abrir hilos, asignar roles ni aplicar timeouts, y con el servidor
+cerrado tras `#✅・verify` tampoco puede dar `Verified`.
 
 ## Variables
 

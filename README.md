@@ -159,7 +159,7 @@ En Discord, las cinco categorías visibles tienen `Ver canal` denegado para `@ev
 
 `bot/` es un proceso Node con `discord.js` que mantiene el gateway y ejecuta los flujos: verificación por reacción, honeypot, bienvenida y rol al entrar, automoderación con aviso y timeout, votos e hilo en las sugerencias, self-roles por reacción y el feed `[JOIN]`/`[MOD]`/`[SUGGESTION]` en `#📋・audit-logs`. Instrucciones, permisos y variables en [`bot/README.md`](bot/README.md). El Worker no puede mantener esa conexión, así que el bot se ejecuta aparte.
 
-Ajustes manuales que Discord no deja hacer a un bot sin `Administrador`: subir el rol `Programando` por encima de `Miembro` (y de los roles de self-roles) en **Roles** y activar los *Privileged Gateway Intents* de miembros y contenido de mensajes en el portal.
+Ajustes manuales que Discord no deja hacer a un bot sin `Administrador`: subir el rol `Programando` por encima de `Miembro`, `Verified` y los roles de self-roles en **Roles**, y activar los *Privileged Gateway Intents* de miembros y contenido de mensajes en el portal. Para darle administrador hay que reautorizarlo desde el enlace del `bot/README.md` (`permissions=8`): el rol de un bot es gestionado y la API lo rechaza.
 
 Supabase no conserva el token de Discord del usuario, así que la incorporación automática al servidor ocurre en `/api/discord/join`: un callback del Worker que llama a `guilds.join` con el token del bot y vuelve a `/settings?discord=joined|already|error|unconfigured`. Sin los secretos, el botón queda desactivado y el resto de la app funciona igual.
 
