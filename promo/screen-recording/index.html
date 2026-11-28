@@ -1,0 +1,2592 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>Marea — grabación de pantalla</title>
+    <style>
+      @font-face {
+        font-family: "Inter Var";
+        font-weight: 100 900;
+        font-display: block;
+        src: url("../../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2")
+          format("woff2");
+      }
+      @font-face {
+        font-family: "Inter Tight Var";
+        font-weight: 100 900;
+        font-display: block;
+        src: url("../../node_modules/@fontsource-variable/inter-tight/files/inter-tight-latin-wght-normal.woff2")
+          format("woff2");
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        transition: none !important;
+        animation: none !important;
+      }
+      html,
+      body {
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: #000;
+      }
+      #screen {
+        position: relative;
+        width: 540px;
+        height: 960px;
+        transform: scale(2);
+        transform-origin: top left;
+        overflow: hidden;
+        background: #080a07;
+        color: #fff;
+        font-family: "Inter Var", Inter, system-ui, sans-serif;
+        font-size: 14px;
+        -webkit-font-smoothing: antialiased;
+        letter-spacing: -0.006em;
+      }
+      .layer {
+        position: absolute;
+        inset: 0;
+        background: #080a07;
+        display: none;
+        overflow: hidden;
+      }
+      .layer.on {
+        display: block;
+      }
+      .scroll {
+        position: absolute;
+        inset: 0;
+        will-change: transform;
+      }
+      .pad {
+        padding: 0 20px;
+      }
+      .mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+      .muted {
+        color: rgba(255, 255, 255, 0.45);
+      }
+      .cov {
+        border-radius: 8px;
+        overflow: hidden;
+        flex: none;
+        position: relative;
+      }
+      .cov::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+        background: linear-gradient(180deg, rgba(0, 0, 0, 0.06), transparent 40%, rgba(0, 0, 0, 0.35));
+      }
+      .row {
+        display: flex;
+        align-items: center;
+      }
+      .grow {
+        flex: 1;
+        min-width: 0;
+      }
+      .ell {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      /* ---------- status bar ---------- */
+      #sb {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 24px 0 28px;
+        z-index: 90;
+        pointer-events: none;
+        font-size: 14.5px;
+        font-weight: 600;
+      }
+      #sb .right {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      /* ---------- bottom nav ---------- */
+      #nav {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 66px;
+        background: rgba(7, 9, 6, 0.97);
+        border-top: 1px solid rgba(255, 255, 255, 0.07);
+        display: flex;
+        align-items: stretch;
+        z-index: 40;
+        padding: 0 4px 4px;
+      }
+      #nav .item {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        font-size: 9.5px;
+        font-weight: 500;
+        color: rgba(255, 255, 255, 0.42);
+      }
+      #nav .item.act {
+        color: #e4f77e;
+      }
+
+      /* ---------- mini player ---------- */
+      #minibar {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 66px;
+        height: 62px;
+        background: rgba(9, 11, 8, 0.98);
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        display: none;
+        align-items: center;
+        gap: 10px;
+        padding: 0 12px;
+        z-index: 35;
+      }
+      #minibar .bar {
+        position: absolute;
+        top: 0;
+        left: 0;
+        height: 2px;
+        background: #e4f77e;
+      }
+
+      /* ---------- generic page header ---------- */
+      .phead {
+        padding: 60px 20px 14px;
+      }
+      .phead h1 {
+        font-family: "Inter Tight Var", Inter, sans-serif;
+        font-size: 31px;
+        font-weight: 800;
+        letter-spacing: -0.045em;
+      }
+      .phead p {
+        margin-top: 5px;
+        font-size: 12.5px;
+        color: rgba(255, 255, 255, 0.45);
+      }
+      .sectitle {
+        font-family: "Inter Tight Var", Inter, sans-serif;
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: -0.03em;
+        color: #e4f77e;
+      }
+      .secsub {
+        margin-top: 3px;
+        font-size: 11.5px;
+        color: rgba(255, 255, 255, 0.42);
+      }
+
+      /* ---------- home ---------- */
+      #l-home .glow {
+        position: absolute;
+        top: -240px;
+        left: 50%;
+        width: 620px;
+        height: 480px;
+        transform: translateX(-50%);
+        border-radius: 50%;
+        background: radial-gradient(closest-side, rgba(220, 239, 166, 0.3), transparent);
+        filter: blur(40px);
+      }
+      .brandline {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 9.5px;
+        font-weight: 700;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: rgba(255, 255, 255, 0.42);
+      }
+      .brandline i {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #e4f77e;
+        display: block;
+      }
+      .display {
+        font-family: "Inter Tight Var", Inter, sans-serif;
+        font-weight: 800;
+        color: #e4f77e;
+        line-height: 0.74;
+        letter-spacing: -0.075em;
+      }
+      .btn-lime {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        height: 36px;
+        padding: 0 15px;
+        border-radius: 9px;
+        background: #e4f77e;
+        color: #111308;
+        font-size: 12.5px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
+      .btn-ghost {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        height: 36px;
+        width: 36px;
+        border-radius: 9px;
+        background: rgba(255, 255, 255, 0.09);
+        color: rgba(255, 255, 255, 0.82);
+      }
+      .shelf {
+        display: flex;
+        gap: 13px;
+        padding: 0 20px;
+      }
+      .mixcard {
+        width: 132px;
+        flex: none;
+      }
+      .mixcard .cov {
+        width: 132px;
+        height: 132px;
+        border-radius: 9px;
+      }
+      .mixcard .lbl {
+        position: absolute;
+        left: 9px;
+        bottom: 8px;
+        z-index: 2;
+        font-family: "Inter Tight Var", Inter, sans-serif;
+        font-size: 12.5px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6);
+      }
+      .listening {
+        margin: 0 20px;
+        display: flex;
+        gap: 10px;
+      }
+      .lstcard {
+        flex: 1;
+        min-width: 0;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        border-radius: 11px;
+        padding: 9px;
+      }
+      .lstcard .cov {
+        width: 100%;
+        aspect-ratio: 1;
+        border-radius: 7px;
+      }
+      .trow {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        padding: 7px 20px;
+      }
+      .trow .cov {
+        width: 42px;
+        height: 42px;
+        border-radius: 6px;
+      }
+      .trow .t {
+        font-size: 13.5px;
+        font-weight: 500;
+        color: rgba(255, 255, 255, 0.94);
+      }
+      .trow .a {
+        margin-top: 2px;
+        font-size: 11.5px;
+        color: rgba(255, 255, 255, 0.42);
+      }
+      .trow .n {
+        width: 16px;
+        text-align: right;
+        font-size: 12px;
+        color: rgba(255, 255, 255, 0.35);
+        font-variant-numeric: tabular-nums;
+      }
+      .trow.on .t {
+        color: #e4f77e;
+      }
+      .eqbars {
+        display: flex;
+        align-items: flex-end;
+        gap: 1.5px;
+        height: 12px;
+      }
+      .eqbars i {
+        width: 2.5px;
+        background: #e4f77e;
+        border-radius: 1px;
+        display: block;
+      }
+
+      /* ---------- mix / detail ---------- */
+      .topbar {
+        position: absolute;
+        top: 50px;
+        left: 0;
+        right: 0;
+        height: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 16px;
+        z-index: 35;
+      }
+      .iconbtn {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(255, 255, 255, 0.07);
+        color: rgba(255, 255, 255, 0.9);
+        flex: none;
+      }
+      .hero {
+        padding: 104px 20px 0;
+      }
+      .hero .cov {
+        width: 172px;
+        height: 172px;
+        border-radius: 12px;
+        box-shadow: 0 24px 50px -22px rgba(0, 0, 0, 0.9);
+      }
+      .hero h1 {
+        margin-top: 16px;
+        font-family: "Inter Tight Var", Inter, sans-serif;
+        font-size: 30px;
+        font-weight: 800;
+        letter-spacing: -0.045em;
+      }
+      .hero .meta {
+        margin-top: 6px;
+        font-size: 12px;
+        color: rgba(255, 255, 255, 0.45);
+      }
+      .hero .acts {
+        margin-top: 14px;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+
+      /* ---------- player ---------- */
+      #player {
+        position: absolute;
+        inset: 0;
+        z-index: 60;
+        display: none;
+        background: radial-gradient(120% 70% at 50% -10%, #1d2417 0%, #0a0c08 52%, #070905 100%);
+      }
+      #player.on {
+        display: block;
+      }
+      #p-top {
+        position: absolute;
+        top: 54px;
+        left: 0;
+        right: 0;
+        height: 34px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 18px;
+        z-index: 12;
+      }
+      #p-top .lab {
+        font-size: 9.5px;
+        font-weight: 700;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: rgba(255, 255, 255, 0.4);
+      }
+      #p-cover {
+        position: absolute;
+        top: 150px;
+        left: 105px;
+        width: 330px;
+        height: 330px;
+        border-radius: 16px;
+        box-shadow: 0 40px 70px -30px rgba(0, 0, 0, 0.95);
+      }
+      #p-title {
+        position: absolute;
+        top: 500px;
+        left: 26px;
+        right: 26px;
+        text-align: center;
+        font-family: "Inter Tight Var", Inter, sans-serif;
+        font-size: 24px;
+        font-weight: 700;
+        letter-spacing: -0.035em;
+      }
+      #p-artist {
+        position: absolute;
+        top: 534px;
+        left: 26px;
+        right: 26px;
+        text-align: center;
+        font-size: 12.5px;
+        color: rgba(255, 255, 255, 0.5);
+      }
+      #p-prog {
+        position: absolute;
+        top: 578px;
+        left: 26px;
+        right: 26px;
+        height: 4px;
+        border-radius: 2px;
+        background: rgba(255, 255, 255, 0.13);
+      }
+      #p-prog i {
+        display: block;
+        height: 100%;
+        border-radius: 2px;
+        background: #e4f77e;
+        position: relative;
+      }
+      #p-prog i::after {
+        content: "";
+        position: absolute;
+        right: -4px;
+        top: -3px;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #e4f77e;
+      }
+      #p-times {
+        position: absolute;
+        top: 590px;
+        left: 26px;
+        right: 26px;
+        display: flex;
+        justify-content: space-between;
+        font-size: 10.5px;
+        color: rgba(255, 255, 255, 0.45);
+        font-variant-numeric: tabular-nums;
+      }
+      #p-controls {
+        position: absolute;
+        top: 618px;
+        left: 0;
+        right: 0;
+        height: 76px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 22px;
+      }
+      #p-controls .play {
+        width: 62px;
+        height: 62px;
+        border-radius: 50%;
+        background: #e4f77e;
+        color: #111308;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .pbtn {
+        color: rgba(255, 255, 255, 0.75);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .pbtn.act {
+        color: #e4f77e;
+      }
+      #p-secondary {
+        position: absolute;
+        top: 706px;
+        left: 0;
+        right: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        color: rgba(255, 255, 255, 0.5);
+        font-size: 9px;
+      }
+      #p-secondary div {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 5px;
+        width: 72px;
+      }
+      #p-volume {
+        position: absolute;
+        top: 790px;
+        left: 68px;
+        right: 68px;
+        height: 3px;
+        border-radius: 2px;
+        background: rgba(255, 255, 255, 0.14);
+      }
+      #p-volume i {
+        display: block;
+        height: 100%;
+        border-radius: 2px;
+        background: rgba(255, 255, 255, 0.7);
+      }
+      #p-queuepeek {
+        position: absolute;
+        top: 820px;
+        left: 26px;
+        right: 26px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.055);
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        padding: 10px 12px;
+      }
+      #p-panel {
+        position: absolute;
+        top: 128px;
+        left: 0;
+        right: 0;
+        height: 452px;
+        z-index: 10;
+        display: none;
+        background: linear-gradient(180deg, #0b0d08 0%, #080a07 100%);
+      }
+      #p-panel.on {
+        display: block;
+      }
+      #p-queue {
+        padding-top: 22px;
+      }
+      .lyr {
+        padding: 26px 30px;
+      }
+      .lyr p {
+        font-family: "Inter Tight Var", Inter, sans-serif;
+        font-size: 19px;
+        font-weight: 700;
+        line-height: 1.42;
+        letter-spacing: -0.03em;
+        color: rgba(255, 255, 255, 0.24);
+        margin-bottom: 12px;
+      }
+      .lyr p.on {
+        color: #e4f77e;
+        font-size: 21px;
+      }
+      .qrow {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 20px;
+      }
+      .qrow .cov {
+        width: 38px;
+        height: 38px;
+        border-radius: 6px;
+      }
+
+      /* ---------- search ---------- */
+      .searchbox {
+        margin: 4px 20px 0;
+        height: 42px;
+        border-radius: 11px;
+        background: rgba(255, 255, 255, 0.07);
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 0 13px;
+        color: rgba(255, 255, 255, 0.5);
+        font-size: 13.5px;
+      }
+      .searchbox .val {
+        color: #fff;
+        font-weight: 500;
+        min-height: 18px;
+      }
+      .chips {
+        display: flex;
+        gap: 7px;
+        padding: 14px 20px 4px;
+      }
+      .chip {
+        height: 28px;
+        padding: 0 12px;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.07);
+        color: rgba(255, 255, 255, 0.6);
+        font-size: 11.5px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+      }
+      .chip.act {
+        background: #e4f77e;
+        color: #111308;
+      }
+
+      /* ---------- library ---------- */
+      .tabs {
+        display: flex;
+        gap: 18px;
+        padding: 6px 20px 12px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      }
+      .tab {
+        font-size: 12.5px;
+        font-weight: 600;
+        color: rgba(255, 255, 255, 0.4);
+        padding-bottom: 9px;
+        position: relative;
+      }
+      .tab.act {
+        color: #fff;
+      }
+      .tab.act::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: -1px;
+        height: 2px;
+        border-radius: 2px;
+        background: #e4f77e;
+      }
+      .liked {
+        margin: 16px 20px 0;
+        height: 84px;
+        border-radius: 12px;
+        background: linear-gradient(120deg, #9a8cf0, #5c4bb5 58%, #3a2d7d);
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        padding: 0 16px;
+        box-shadow: 0 18px 34px -22px rgba(90, 70, 190, 0.9);
+      }
+      .grid2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 13px;
+        padding: 0 20px;
+      }
+      .pcard .cov {
+        width: 100%;
+        aspect-ratio: 1;
+        border-radius: 9px;
+      }
+      .pcard .n {
+        margin-top: 8px;
+        font-size: 12.5px;
+        font-weight: 600;
+      }
+      .pcard .s {
+        margin-top: 2px;
+        font-size: 11px;
+        color: rgba(255, 255, 255, 0.4);
+      }
+      .avatars {
+        display: flex;
+      }
+      .avatars .av {
+        margin-left: -6px;
+        border: 2px solid #0a0c08;
+      }
+      .avatars .av:first-child {
+        margin-left: 0;
+      }
+      .av {
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        color: #101208;
+        flex: none;
+      }
+
+      /* ---------- feed ---------- */
+      .stories {
+        display: flex;
+        gap: 13px;
+        padding: 4px 20px 16px;
+      }
+      .story {
+        width: 58px;
+        text-align: center;
+      }
+      .story .ring {
+        width: 58px;
+        height: 58px;
+        border-radius: 50%;
+        padding: 2px;
+        background: linear-gradient(140deg, #e4f77e, #6fbf8a 55%, #3a6b8f);
+      }
+      .story .ring .in {
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        border: 2px solid #080a07;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        color: #101208;
+      }
+      .story .nm {
+        margin-top: 5px;
+        font-size: 9.5px;
+        color: rgba(255, 255, 255, 0.5);
+      }
+      .post {
+        margin: 0 14px 12px;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.045);
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        padding: 13px;
+      }
+      .post .att {
+        margin-top: 11px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.06);
+        padding: 9px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .post .att .cov {
+        width: 44px;
+        height: 44px;
+        border-radius: 7px;
+      }
+      .pactions {
+        margin-top: 11px;
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        font-size: 11.5px;
+        color: rgba(255, 255, 255, 0.45);
+      }
+      .pactions .l {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+      }
+
+      /* ---------- messages ---------- */
+      .conv {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        padding: 10px 20px;
+      }
+      .conv .av {
+        width: 46px;
+        height: 46px;
+        font-size: 16px;
+      }
+      .chathead {
+        position: absolute;
+        top: 44px;
+        left: 0;
+        right: 0;
+        height: 56px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 16px;
+        z-index: 12;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+        background: rgba(8, 10, 7, 0.98);
+      }
+      #chat {
+        position: absolute;
+        inset: 0;
+        z-index: 14;
+        display: none;
+        background: #080a07;
+      }
+      #chat.on {
+        display: block;
+      }
+      .bub {
+        max-width: 320px;
+        padding: 9px 12px;
+        border-radius: 14px;
+        font-size: 13px;
+        line-height: 1.45;
+      }
+      .bub.me {
+        margin-left: auto;
+        background: #e4f77e;
+        color: #111308;
+        border-bottom-right-radius: 5px;
+      }
+      .bub.them {
+        background: rgba(255, 255, 255, 0.1);
+        border-bottom-left-radius: 5px;
+      }
+      #chatinput {
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 58px;
+        padding: 0 14px;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        border-top: 1px solid rgba(255, 255, 255, 0.07);
+        background: rgba(9, 11, 8, 0.98);
+        z-index: 15;
+      }
+      #chatinput .field {
+        flex: 1;
+        height: 38px;
+        border-radius: 19px;
+        background: rgba(255, 255, 255, 0.08);
+        padding: 0 14px;
+        display: flex;
+        align-items: center;
+        font-size: 13px;
+        color: rgba(255, 255, 255, 0.75);
+      }
+      #sendbtn {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        background: #e4f77e;
+        color: #111308;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+      }
+
+      /* ---------- settings ---------- */
+      .profile {
+        margin: 4px 20px 0;
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        padding: 14px;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.06);
+      }
+      .profile .av {
+        width: 52px;
+        height: 52px;
+        font-size: 20px;
+      }
+      .group {
+        margin: 18px 20px 0;
+        border-radius: 13px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.055);
+        overflow: hidden;
+      }
+      .gtitle {
+        padding: 16px 20px 7px;
+        font-size: 9.5px;
+        font-weight: 700;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: rgba(255, 255, 255, 0.35);
+      }
+      .srow {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 13px 14px;
+        border-top: 1px solid rgba(255, 255, 255, 0.05);
+      }
+      .srow:first-child {
+        border-top: none;
+      }
+      .srow .ic {
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.07);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #e4f77e;
+        flex: none;
+      }
+      .srow .lb {
+        font-size: 13px;
+        font-weight: 500;
+      }
+      .srow .vl {
+        font-size: 11.5px;
+        color: rgba(255, 255, 255, 0.4);
+      }
+      .toggle {
+        width: 42px;
+        height: 25px;
+        border-radius: 13px;
+        background: rgba(255, 255, 255, 0.16);
+        position: relative;
+        flex: none;
+      }
+      .toggle i {
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 19px;
+        height: 19px;
+        border-radius: 50%;
+        background: #fff;
+      }
+      .toggle.on {
+        background: #e4f77e;
+      }
+      .toggle.on i {
+        left: 20px;
+        background: #10130a;
+      }
+
+      /* ---------- equalizer sheet ---------- */
+      #eq {
+        position: absolute;
+        inset: 0;
+        z-index: 65;
+        display: none;
+        background: rgba(0, 0, 0, 0.55);
+      }
+      #eq.on {
+        display: block;
+      }
+      #eq .sheet {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 432px;
+        border-radius: 22px 22px 0 0;
+        background: #0d100b;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        padding: 18px 20px 0;
+      }
+      #eq .grab {
+        width: 38px;
+        height: 4px;
+        border-radius: 2px;
+        background: rgba(255, 255, 255, 0.22);
+        margin: 0 auto 14px;
+      }
+      .eqchips {
+        display: flex;
+        gap: 7px;
+        margin-top: 13px;
+        overflow: hidden;
+      }
+      .eqbands {
+        margin-top: 22px;
+        height: 210px;
+        display: flex;
+        align-items: flex-end;
+        gap: 6px;
+      }
+      .band {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+      }
+      .band .track {
+        position: relative;
+        width: 100%;
+        height: 150px;
+        display: flex;
+        justify-content: center;
+      }
+      .band .track .line {
+        width: 4px;
+        height: 100%;
+        border-radius: 2px;
+        background: rgba(255, 255, 255, 0.1);
+      }
+      .band .track .fill {
+        position: absolute;
+        bottom: 75px;
+        width: 4px;
+        border-radius: 2px;
+        background: #e4f77e;
+      }
+      .band .track .knob {
+        position: absolute;
+        left: 50%;
+        margin-left: -7px;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: #e4f77e;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+      }
+      .band .hz {
+        font-size: 8.5px;
+        color: rgba(255, 255, 255, 0.35);
+      }
+      .band .db {
+        font-size: 8.5px;
+        color: rgba(255, 255, 255, 0.55);
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* ---------- keyboard ---------- */
+      #kbd {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 250px;
+        z-index: 70;
+        background: #161914;
+        padding: 7px 4px 0;
+        display: none;
+      }
+      #kbd.on {
+        display: block;
+      }
+      #kbd .krow {
+        display: flex;
+        gap: 5px;
+        justify-content: center;
+        margin-bottom: 7px;
+      }
+      #kbd .key {
+        height: 38px;
+        flex: 1;
+        max-width: 44px;
+        border-radius: 6px;
+        background: #2c3128;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 15px;
+        color: rgba(255, 255, 255, 0.92);
+        box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+      }
+      #kbd .key.wide {
+        flex: 2.2;
+        max-width: 120px;
+        font-size: 12px;
+      }
+      #kbd .key.down {
+        background: #e4f77e;
+        color: #10130a;
+      }
+
+      /* ---------- touch ---------- */
+      #touch {
+        position: absolute;
+        z-index: 95;
+        pointer-events: none;
+        width: 38px;
+        height: 38px;
+        margin: -19px 0 0 -19px;
+        display: none;
+      }
+      #touch .dot {
+        position: absolute;
+        inset: 10px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.42);
+        border: 1px solid rgba(255, 255, 255, 0.75);
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+      }
+      #touch .ring {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        border: 2px solid rgba(255, 255, 255, 0.9);
+        background: rgba(255, 255, 255, 0.14);
+        opacity: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="screen">
+      <div class="glow" style="position: absolute; z-index: 0"></div>
+
+      <section class="layer on" id="l-home">
+        <div class="glow"></div>
+        <div class="scroll" id="s-home">
+          <div style="position: relative; z-index: 2; padding-top: 62px">
+            <div class="pad">
+              <div class="brandline"><i></i>Marea</div>
+              <div class="display" style="margin-top: 26px">
+                <div style="font-size: 54px">Mi</div>
+                <div style="font-size: 92px">Wave</div>
+              </div>
+              <p style="margin-top: 16px; font-size: 12.5px; line-height: 1.6; color: rgba(255,255,255,.5); max-width: 300px">
+                Buenas noches. Tus mixes, tus favoritos y cada palabra de tus canciones.
+              </p>
+              <div class="row" style="margin-top: 15px; gap: 9px">
+                <div class="btn-lime" id="home-play">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>
+                  Reproducir
+                </div>
+                <div class="btn-ghost" id="home-shuffle">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M21 3l-8 8M4 20l6-6M16 21h5v-5M21 21l-4.5-4.5"/></svg>
+                </div>
+              </div>
+            </div>
+
+            <div style="margin-top: 26px">
+              <div class="pad row" style="align-items: flex-end; justify-content: space-between">
+                <div>
+                  <div class="sectitle">Tu Mi Wave</div>
+                  <div class="secsub">Mezclas que cambian contigo, todos los días.</div>
+                </div>
+                <div style="font-size: 11.5px; color: rgba(255,255,255,.5); display: flex; align-items: center; gap: 5px">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7M21 3v6h-6"/></svg>
+                  Cambiar
+                </div>
+              </div>
+              <div class="shelf" id="home-mixes" style="margin-top: 12px"></div>
+            </div>
+
+            <div style="margin-top: 24px">
+              <div class="pad"><div class="sectitle">Escuchando ahora</div></div>
+              <div class="listening" id="home-listening" style="margin-top: 12px"></div>
+            </div>
+
+            <div style="margin-top: 24px">
+              <div class="pad"><div class="sectitle">Escuchado hace poco</div></div>
+              <div id="home-recent" style="margin-top: 8px"></div>
+            </div>
+            <div style="height: 150px"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="layer" id="l-mix">
+        <div class="topbar">
+          <div class="iconbtn" id="mix-back">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+          </div>
+          <div class="iconbtn">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
+          </div>
+        </div>
+        <div class="scroll" id="s-mix">
+          <div class="hero">
+            <div class="cov" id="mix-cover"></div>
+            <h1 id="mix-title">Mix Nocturno</h1>
+            <div class="meta" id="mix-meta">Marea · 32 canciones · 1 h 54 min</div>
+            <div class="acts">
+              <div class="btn-lime" id="mix-play">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>
+                Reproducir
+              </div>
+              <div class="btn-ghost">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M21 3l-8 8M4 20l6-6M16 21h5v-5M21 21l-4.5-4.5"/></svg>
+              </div>
+              <div class="btn-ghost">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M12 20s-7-4.5-7-9.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 7 3.5C19 15.5 12 20 12 20z"/></svg>
+              </div>
+            </div>
+          </div>
+          <div id="mix-tracks" style="margin-top: 16px"></div>
+          <div style="height: 170px"></div>
+        </div>
+      </section>
+
+      <section class="layer" id="l-search">
+        <div class="scroll" id="s-search">
+          <div class="phead" style="padding-bottom: 10px">
+            <h1>Buscar</h1>
+          </div>
+          <div class="searchbox" id="search-input">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <div class="val" id="search-val"></div>
+            <span id="caret" style="width: 1.5px; height: 16px; background: #e4f77e; display: inline-block"></span>
+          </div>
+          <div class="chips" id="search-chips">
+            <div class="chip act">Todo</div>
+            <div class="chip">Canciones</div>
+            <div class="chip">Álbumes</div>
+            <div class="chip">Artistas</div>
+            <div class="chip">Listas</div>
+          </div>
+          <div style="margin-top: 14px">
+            <div class="pad"><div class="sectitle">Canciones</div></div>
+            <div id="search-songs" style="margin-top: 8px"></div>
+          </div>
+          <div style="margin-top: 22px">
+            <div class="pad"><div class="sectitle">Álbumes</div></div>
+            <div class="shelf" id="search-albums" style="margin-top: 12px"></div>
+          </div>
+          <div style="margin-top: 22px">
+            <div class="pad"><div class="sectitle">Artistas</div></div>
+            <div id="search-artists" style="margin-top: 10px"></div>
+          </div>
+          <div style="height: 300px"></div>
+        </div>
+      </section>
+
+      <section class="layer" id="l-library">
+        <div class="scroll" id="s-library">
+          <div class="phead">
+            <h1>Biblioteca</h1>
+            <p>Lo que guardas, en un solo sitio.</p>
+          </div>
+          <div class="tabs" id="lib-tabs">
+            <div class="tab act" id="lib-tab-lists">Listas</div>
+            <div class="tab" id="lib-tab-shared">Compartidas</div>
+            <div class="tab">Álbumes</div>
+            <div class="tab">Artistas</div>
+          </div>
+          <div id="lib-body"></div>
+          <div style="height: 160px"></div>
+        </div>
+      </section>
+
+      <section class="layer" id="l-shared">
+        <div class="topbar">
+          <div class="iconbtn" id="shared-back">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+          </div>
+          <div style="font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: rgba(255,255,255,.45); font-weight: 700">Lista compartida</div>
+          <div class="iconbtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M12 16V3M8 7l4-4 4 4"/></svg>
+          </div>
+        </div>
+        <div class="scroll" id="s-shared">
+          <div class="hero" style="padding-top: 108px">
+            <div class="cov" style="width: 150px; height: 150px"></div>
+            <h1 style="font-size: 27px">Noche de coche</h1>
+            <div class="meta">de Luna Verde · 24 canciones · 1 h 32 min</div>
+            <div class="row" style="margin-top: 12px; gap: 10px">
+              <div class="avatars" id="shared-avatars"></div>
+              <div style="font-size: 11px; color: rgba(255,255,255,.5)">4 colaboradores</div>
+              <div class="chip" style="height: 24px; font-size: 10.5px" id="shared-invite">+ Invitar</div>
+            </div>
+            <div class="acts">
+              <div class="btn-lime" id="shared-play">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>
+                Reproducir todo
+              </div>
+              <div class="btn-ghost">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M21 3l-8 8M4 20l6-6M16 21h5v-5M21 21l-4.5-4.5"/></svg>
+              </div>
+            </div>
+          </div>
+          <div id="shared-tracks" style="margin-top: 14px"></div>
+          <div style="height: 200px"></div>
+        </div>
+      </section>
+
+      <section class="layer" id="l-feed">
+        <div class="scroll" id="s-feed">
+          <div class="phead" style="padding-bottom: 4px">
+            <h1>Feed</h1>
+            <p>Lo que escucha la gente de Marea.</p>
+          </div>
+          <div class="stories" id="feed-stories"></div>
+          <div id="feed-posts"></div>
+          <div class="pad" style="margin-top: 8px"><div class="sectitle">Personas de Marea</div></div>
+          <div class="shelf" id="feed-people" style="margin-top: 12px"></div>
+          <div style="height: 170px"></div>
+        </div>
+      </section>
+
+      <section class="layer" id="l-messages">
+        <div class="scroll" id="s-messages">
+          <div class="phead" style="padding-bottom: 6px">
+            <h1>Mensajes</h1>
+          </div>
+          <div class="searchbox" style="margin-bottom: 10px">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <div style="font-size: 13px">Buscar conversaciones</div>
+          </div>
+          <div id="conv-list"></div>
+          <div style="height: 120px"></div>
+        </div>
+        <div id="chat">
+          <div class="chathead">
+            <div class="iconbtn" id="chat-back" style="background: none">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+            </div>
+            <div class="av" style="width: 34px; height: 34px; font-size: 13px; background: linear-gradient(140deg,#f0b48a,#a75c3c)">LV</div>
+            <div class="grow">
+              <div style="font-size: 13px; font-weight: 600">Luna Verde</div>
+              <div style="font-size: 10.5px; color: #9ad17a; display: flex; align-items: center; gap: 4px">
+                <span style="width: 6px; height: 6px; border-radius: 50%; background: #9ad17a; display: block"></span>en línea
+              </div>
+            </div>
+          </div>
+          <div id="chat-body" style="position: absolute; top: 100px; left: 14px; right: 14px; bottom: 66px; display: flex; flex-direction: column; gap: 7px; justify-content: flex-end; overflow: hidden"></div>
+          <div id="chatinput">
+            <div style="width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,.5)">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            </div>
+            <div class="field" id="chat-field">
+              <span id="chat-val" style="color: #fff"></span>
+              <span id="chat-caret" style="width: 1.5px; height: 15px; background: #e4f77e; display: inline-block"></span>
+            </div>
+            <div id="sendbtn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4 21 12 3.4 3.6l.2 6.6L15 12 3.6 13.8z"/></svg>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="layer" id="l-settings">
+        <div class="scroll" id="s-settings">
+          <div class="phead" style="padding-bottom: 8px">
+            <h1>Ajustes</h1>
+          </div>
+          <div class="profile">
+            <div class="av" style="width: 52px; height: 52px; font-size: 20px; background: linear-gradient(145deg,#c9dd93,#70864a)">T</div>
+            <div class="grow">
+              <div style="font-size: 14.5px; font-weight: 700">Tyler</div>
+              <div style="font-size: 11.5px; color: rgba(255,255,255,.45)">@tyler · plan personal</div>
+            </div>
+            <div class="chip" style="background: rgba(255,255,255,.1)">Editar</div>
+          </div>
+
+          <div class="gtitle">CUENTA</div>
+          <div class="group" style="margin-top: 0">
+            <div class="srow">
+              <div class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/></svg></div>
+              <div class="grow"><div class="lb">Perfil</div><div class="vl">Nombre, @usuario, bio y avatar</div></div>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+            </div>
+            <div class="srow">
+              <div class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18 15 15 0 0 1 0-18"/></svg></div>
+              <div class="grow"><div class="lb">Idioma</div><div class="vl">El idioma de la interfaz</div></div>
+              <div style="font-size: 12px; color: rgba(255,255,255,.55)">Español</div>
+            </div>
+          </div>
+
+          <div class="gtitle">APARIENCIA</div>
+          <div class="group" style="margin-top: 0">
+            <div class="srow">
+              <div class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></div>
+              <div class="grow"><div class="lb">Tema</div><div class="vl">Sigue al sistema o fija uno</div></div>
+              <div style="font-size: 12px; color: rgba(255,255,255,.55)">Oscuro</div>
+            </div>
+          </div>
+
+          <div class="gtitle">REPRODUCCIÓN</div>
+          <div class="group" style="margin-top: 0">
+            <div class="srow">
+              <div class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 5.5v13l11-6.5z"/></svg></div>
+              <div class="grow"><div class="lb">Reproducción automática</div><div class="vl">Sigue con canciones parecidas</div></div>
+              <div class="toggle on"><i></i></div>
+            </div>
+            <div class="srow" id="eq-row">
+              <div class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></div>
+              <div class="grow"><div class="lb">Ecualizador</div><div class="vl">10 bandas, presets y ajustes propios</div></div>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+            </div>
+            <div class="srow">
+              <div class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg></div>
+              <div class="grow"><div class="lb">Calidad de audio</div><div class="vl">Datos móviles y wifi</div></div>
+              <div style="font-size: 12px; color: rgba(255,255,255,.55)">Alta</div>
+            </div>
+          </div>
+
+          <div class="gtitle">LETRAS</div>
+          <div class="group" style="margin-top: 0">
+            <div class="srow">
+              <div class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v10M9 6.5h6M5 15h14M5 15v4h14v-4"/></svg></div>
+              <div class="grow"><div class="lb">Estilo de la letra</div><div class="vl">Cómo se resaltan las palabras</div></div>
+              <div style="font-size: 12px; color: rgba(255,255,255,.55)">Minimal</div>
+            </div>
+          </div>
+
+          <div class="gtitle">APP</div>
+          <div class="group" style="margin-top: 0">
+            <div class="srow">
+              <div class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M8 7l4-4 4 4M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></div>
+              <div class="grow"><div class="lb">Instalar la app</div><div class="vl">Añádela a tu pantalla de inicio</div></div>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+            </div>
+            <div class="srow">
+              <div class="ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 16.5A4.5 4.5 0 0 0 17.5 8 6 6 0 0 0 6 9.5 3.5 3.5 0 0 0 5 16.5z"/></svg></div>
+              <div class="grow"><div class="lb">Biblioteca en la nube</div><div class="vl">Todo sincronizado en tu cuenta</div></div>
+              <div class="toggle on"><i></i></div>
+            </div>
+            <div class="srow">
+              <div class="ic" style="color: #ef8b7a"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 4h4v4M19 4l-6 6M9 20H5v-4M5 20l6-6"/></svg></div>
+              <div class="grow"><div class="lb" style="color: #ef8b7a">Cerrar sesión</div></div>
+            </div>
+          </div>
+          <div style="height: 170px"></div>
+        </div>
+      </section>
+
+      <div id="minibar">
+        <div class="bar" id="mini-bar"></div>
+        <div class="cov" id="mini-cover" style="width: 42px; height: 42px; border-radius: 6px"></div>
+        <div class="grow" style="min-width: 0">
+          <div class="ell" id="mini-title" style="font-size: 12.5px; font-weight: 500">Marea Baja</div>
+          <div class="ell" id="mini-artist" style="font-size: 11px; color: rgba(255,255,255,.45); margin-top: 1px">Luna Verde</div>
+        </div>
+        <div class="eqbars" id="mini-eq"><i></i><i></i><i></i><i></i></div>
+        <div style="width: 30px; height: 30px; display: flex; align-items: center; justify-content: center">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.8)" stroke-width="1.1"><path d="M12 20s-7-4.5-7-9.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 7 3.5C19 15.5 12 20 12 20z"/></svg>
+        </div>
+        <div style="width: 30px; height: 30px; display: flex; align-items: center; justify-content: center">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="rgba(255,255,255,.9)"><path d="M8 5.5v13l11-6.5z"/></svg>
+        </div>
+      </div>
+
+      <div id="nav"></div>
+
+      <div id="player">
+        <div id="p-top">
+          <div class="iconbtn" id="player-close" style="background: rgba(255,255,255,.08)">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </div>
+          <div class="lab">Reproduciendo</div>
+          <div class="iconbtn" style="background: rgba(255,255,255,.08)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
+          </div>
+        </div>
+
+        <div style="position: absolute; top: 100px; left: 0; right: 0; display: flex; justify-content: center; gap: 6px; z-index: 11">
+          <div class="chip act" id="tab-cover" style="height: 26px; font-size: 10.5px">Portada</div>
+          <div class="chip" id="tab-letra" style="height: 26px; font-size: 10.5px">Letra</div>
+          <div class="chip" id="tab-cola" style="height: 26px; font-size: 10.5px">Cola</div>
+        </div>
+
+        <div class="cov" id="p-cover"></div>
+        <div id="p-title">Marea Baja</div>
+        <div id="p-artist">Luna Verde · Sal y Piedra</div>
+
+        <div id="p-prog"><i id="p-prog-fill" style="width: 30%"></i></div>
+        <div id="p-times"><span id="p-pos">0:00</span><span id="p-dur">3:42</span></div>
+
+        <div id="p-controls">
+          <div class="pbtn" id="btn-shuffle">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M21 3l-8 8M4 20l6-6M16 21h5v-5M21 21l-4.5-4.5"/></svg>
+          </div>
+          <div class="pbtn">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M19 20 9 12l10-8v16zM5 19V5h1.6v14z"/></svg>
+          </div>
+          <div class="play" id="p-play">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" id="p-play-icon"><path d="M8 5.5v13l11-6.5z"/></svg>
+          </div>
+          <div class="pbtn">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M5 4l10 8-10 8V4zM17.4 5H19v14h-1.6z"/></svg>
+          </div>
+          <div class="pbtn" id="btn-repeat">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2.5 21 6l-4 3.5M3 11V9.5A4.5 4.5 0 0 1 7.5 5H21M7 21.5 3 18l4-3.5M21 13v1.5A4.5 4.5 0 0 1 16.5 19H3"/></svg>
+          </div>
+        </div>
+
+        <div id="p-secondary">
+          <div><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v10M9 6.5h6M5 15h14M5 15v4h14v-4"/></svg>Letra</div>
+          <div><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h7"/></svg>Cola</div>
+          <div><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M12 16V3M8 7l4-4 4 4"/></svg>Compartir</div>
+          <div><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg>Sonido</div>
+        </div>
+
+        <div id="p-volume"><i style="width: 62%"></i></div>
+
+        <div id="p-queuepeek">
+          <div class="row" style="justify-content: space-between">
+            <div style="font-size: 9.5px; letter-spacing: .2em; text-transform: uppercase; color: rgba(255,255,255,.4); font-weight: 700">A continuación</div>
+            <div style="font-size: 10.5px; color: rgba(255,255,255,.45)" id="p-queuecount">12 canciones</div>
+          </div>
+          <div id="p-next" style="margin-top: 9px"></div>
+        </div>
+
+        <div id="p-panel">
+          <div id="p-lyrics" class="lyr"></div>
+          <div id="p-queue" style="display: none"></div>
+        </div>
+      </div>
+
+      <div id="eq">
+        <div class="sheet" id="eq-sheet">
+          <div class="grab"></div>
+          <div class="row" style="justify-content: space-between">
+            <div>
+              <div style="font-family: 'Inter Tight Var', Inter, sans-serif; font-size: 21px; font-weight: 800; letter-spacing: -.04em">Ecualizador</div>
+              <div style="font-size: 11.5px; color: rgba(255,255,255,.45); margin-top: 3px">10 bandas · guardado en tu cuenta</div>
+            </div>
+            <div class="chip" id="eq-close" style="background: rgba(255,255,255,.1)">Listo</div>
+          </div>
+          <div class="eqchips">
+            <div class="chip act" id="eq-preset-flat">Plano</div>
+            <div class="chip" id="eq-preset-bass">Bajos</div>
+            <div class="chip">Vocal</div>
+            <div class="chip">Club</div>
+            <div class="chip">Vinilo</div>
+          </div>
+          <div class="eqbands" id="eq-bands"></div>
+          <div class="row" style="justify-content: space-between; margin-top: 10px; font-size: 11px; color: rgba(255,255,255,.45)">
+            <div>Preamp <span id="eq-pre" style="color: rgba(255,255,255,.8)">0.0 dB</span></div>
+            <div id="eq-save" class="chip act" style="height: 26px; font-size: 10.5px">Guardar preset</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="kbd"></div>
+
+      <div id="sb">
+        <div>21:41</div>
+        <div class="right">
+          <svg width="17" height="12" viewBox="0 0 24 17" fill="currentColor"><rect x="0" y="11" width="3.5" height="6" rx="1"/><rect x="5.5" y="8" width="3.5" height="9" rx="1"/><rect x="11" y="4.5" width="3.5" height="12.5" rx="1"/><rect x="16.5" y="0.5" width="3.5" height="16.5" rx="1"/></svg>
+          <svg width="16" height="12" viewBox="0 0 24 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 6.5a14 14 0 0 1 20 0M5.5 10a9 9 0 0 1 13 0M9 13.5a4.5 4.5 0 0 1 6 0"/><circle cx="12" cy="16.5" r="1.2" fill="currentColor" stroke="none"/></svg>
+          <svg width="24" height="12" viewBox="0 0 28 14" fill="none"><rect x="0.7" y="0.7" width="22" height="12.6" rx="3.4" stroke="currentColor" stroke-opacity=".45" stroke-width="1.2"/><rect x="2.6" y="2.6" width="15" height="8.8" rx="2.2" fill="currentColor"/><path d="M25 4.5v5a2.6 2.6 0 0 0 0-5z" fill="currentColor" fill-opacity=".5"/></svg>
+        </div>
+      </div>
+
+      <div id="touch"><div class="ring"></div><div class="dot"></div></div>
+    </div>
+
+    <script>
+      /* ============================ data ============================ */
+      const ART = [
+        "url(covers/cover-1.jpg) center/cover no-repeat #123a2c",
+        "url(covers/cover-2.jpg) center/cover no-repeat #25100d",
+        "url(covers/cover-3.jpg) center/cover no-repeat #061019",
+        "url(covers/cover-4.jpg) center/cover no-repeat #100a1c",
+        "url(covers/cover-5.jpg) center/cover no-repeat #4d4d47",
+        "url(covers/cover-6.jpg) center/cover no-repeat #06120f",
+        "url(covers/cover-7.jpg) center/cover no-repeat #1b0a10",
+        "url(covers/cover-8.jpg) center/cover no-repeat #1b2415",
+      ];
+
+      const TRACKS = [
+        { t: "Marea Baja", a: "Luna Verde", al: "Sal y Piedra", d: 222, art: 0 },
+        { t: "Rompiente", a: "Costa Norte", al: "Mareas", d: 178, art: 1 },
+        { t: "Nocturno 3", a: "Ivo Mar", al: "Ciudad Ahogada", d: 250, art: 2 },
+        { t: "Cauce", a: "Luna Verde", al: "Sal y Piedra", d: 185, art: 3 },
+        { t: "Espuma", a: "Selva Espejo", al: "Vidrio", d: 207, art: 4 },
+        { t: "Corriente", a: "Costa Norte", al: "Mareas", d: 231, art: 5 },
+        { t: "Muelle 7", a: "Ivo Mar", al: "Ciudad Ahogada", d: 161, art: 6 },
+        { t: "Bruma", a: "Ana Solar", al: "Niebla", d: 196, art: 7 },
+        { t: "Fondo", a: "Selva Espejo", al: "Vidrio", d: 242, art: 0 },
+        { t: "Pleamar", a: "Ana Solar", al: "Niebla", d: 213, art: 2 },
+      ];
+
+      const MIXES = [
+        "Mix Nocturno", "Mix Chill", "Mix Foco", "Mix Indie",
+        "Mix Bajos", "Mix Viaje", "Mix Lluvia", "Mix Amanecer",
+      ];
+
+      const LYRICS = [
+        "La marea sube sin avisar",
+        "y yo te espero en el mismo lugar",
+        "las luces de la costa se apagan",
+        "pero tu voz no se va",
+        "No me digas que ya es tarde",
+        "que el agua sabe volver",
+        "y en cada ola que rompe",
+        "te vuelvo a reconocer",
+      ];
+
+      const MESSAGES = [
+        { n: "Luna Verde", h: "LV", c: "linear-gradient(140deg,#f0b48a,#a75c3c)", m: "¿Escuchaste el disco nuevo? 😳", t: "21:38" },
+        { n: "Costa Norte", h: "CN", c: "linear-gradient(140deg,#9fd8ff,#2f6fb5)", m: "Te dejé la lista compartida", t: "20:12" },
+        { n: "Ana Solar", h: "AS", c: "linear-gradient(140deg,#dcc6ff,#6a4eb4)", m: "Esa mezcla de bajos 🔥", t: "18:04" },
+        { n: "Selva Espejo", h: "SE", c: "linear-gradient(140deg,#9ff0d5,#2f7f74)", m: "Gracias por añadir mi tema", t: "Ayer" },
+      ];
+
+      const FEED = [
+        {
+          n: "Luna Verde", h: "LV", c: "linear-gradient(140deg,#f0b48a,#a75c3c)", tm: "hace 2 h",
+          txt: "Playlist para los viajes de noche 🌙 abierta para quien quiera añadir cosas",
+          att: { t: "Noche de coche", s: "24 canciones · 4 colaboradores", art: 3 },
+          likes: 128, comments: 14,
+        },
+        {
+          n: "Ivo Mar", h: "IM", c: "linear-gradient(140deg,#a9dcff,#2f6fb5)", tm: "hace 5 h",
+          txt: "Nuevo single el viernes. Esto es un adelanto de la portada.",
+          att: null, likes: 94, comments: 8,
+        },
+        {
+          n: "Marea · equipo", h: "M", c: "linear-gradient(140deg,#e4f77e,#7fa04a)", tm: "hace 8 h",
+          txt: "Ya está la app instalable: ábrela, pulsa Ajustes → Instalar la app y se queda en tu inicio.",
+          att: { t: "Descubrimiento de hoy", s: "18 canciones · actualizada", art: 6 },
+          likes: 231, comments: 39,
+        },
+      ];
+
+      const CONV = [
+        { n: "Luna Verde", h: "LV", c: "linear-gradient(140deg,#f0b48a,#a75c3c)", m: "¿Escuchaste el disco nuevo? 😳", t: "21:38", u: 2 },
+        { n: "Costa Norte", h: "CN", c: "linear-gradient(140deg,#9fd8ff,#2f6fb5)", m: "Te dejé la lista compartida", t: "20:12", u: 0 },
+        { n: "Ana Solar", h: "AS", c: "linear-gradient(140deg,#dcc6ff,#6a4eb4)", m: "Esa mezcla de bajos 🔥", t: "18:04", u: 0 },
+        { n: "Selva Espejo", h: "SE", c: "linear-gradient(140deg,#9ff0d5,#2f7f74)", m: "Gracias por añadir mi tema", t: "Ayer", u: 0 },
+        { n: "Marea · equipo", h: "M", c: "linear-gradient(140deg,#e4f77e,#7fa04a)", m: "Bienvenido a la beta 🎧", t: "Lun", u: 0 },
+      ];
+
+      const BANDS = ["32", "64", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"];
+
+      /* ============================ helpers ============================ */
+      const $ = (s) => document.querySelector(s);
+      const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+      const prog = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
+      const easeOut = (p) => 1 - Math.pow(1 - p, 3);
+      const easeIn = (p) => p * p;
+      const easeInOut = (p) => (p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2);
+      const lerp = (a, b, p) => a + (b - a) * p;
+
+      const fmt = (s) => {
+        const m = Math.floor(s / 60);
+        const r = Math.floor(s % 60);
+        return m + ":" + String(r).padStart(2, "0");
+      };
+
+      const art = (i) => ART[i % ART.length];
+      const cov = (i, style) => `<div class="cov" style="background:${art(i)};${style || ""}"></div>`;
+      const av = (txt, grad, size) =>
+        `<div class="av" style="width:${size}px;height:${size}px;font-size:${Math.round(
+          size * 0.36,
+        )}px;background:${grad}">${txt}</div>`;
+
+      const icon = {
+        play: '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>',
+        heart: (f) =>
+          `<svg width="15" height="15" viewBox="0 0 24 24" fill="${f ? "currentColor" : "none"}" stroke="currentColor" stroke-width="1.7"><path d="M12 20s-7-4.5-7-9.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 7 3.5C19 15.5 12 20 12 20z"/></svg>`,
+        more: '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>',
+        comment:
+          '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M21 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2z"/></svg>',
+        share:
+          '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M12 16V3M8 7l4-4 4 4"/></svg>',
+        plus: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+      };
+
+      /* ============================ timeline ============================ */
+      const DURATION = 45200;
+      const FPS = 30;
+
+      const LAYERS = [
+        { id: "l-home", el: null, win: [[-1, 3620], [42620, 999999]], enter: "fade" },
+        { id: "l-mix", el: null, win: [[3520, 16150]], enter: "push" },
+        { id: "l-search", el: null, win: [[15400, 21250]], enter: "fade" },
+        { id: "l-library", el: null, win: [[20800, 24720]], enter: "fade" },
+        { id: "l-shared", el: null, win: [[23550, 28700]], enter: "push" },
+        { id: "l-feed", el: null, win: [[28200, 32700]], enter: "fade" },
+        { id: "l-messages", el: null, win: [[32200, 37120]], enter: "fade" },
+        { id: "l-settings", el: null, win: [[37020, 43200]], enter: "fade" },
+      ];
+
+      const TAPS = [
+        { t: 3400, sel: "#mix-card-2" },
+        { t: 5600, sel: "#mix-play" },
+        { t: 6500, sel: "#mix-trk-4" },
+        { t: 7900, sel: "#minibar", dy: -8 },
+        { t: 9400, sel: "#tab-letra" },
+        { t: 11800, sel: "#tab-cola" },
+        { t: 12800, sel: "#btn-shuffle" },
+        { t: 13600, sel: "#p-prog", dy: 0, scrub: 0.62 },
+        { t: 14200, sel: "#player-close" },
+        { t: 15500, sel: "#nav-search" },
+        { t: 16300, sel: "#search-input", dx: -228 },
+        { t: 18300, sel: "#res-1" },
+        { t: 19900, sel: "#nav-library" },
+        { t: 22500, sel: "#lib-tab-shared" },
+        { t: 23400, sel: "#shared-card-1" },
+        { t: 25400, sel: "#shared-play" },
+        { t: 27000, sel: "#nav-feed" },
+        { t: 29100, sel: "#post-1-like" },
+        { t: 31400, sel: "#post-2-like" },
+        { t: 32400, sel: "#nav-messages" },
+        { t: 33300, sel: "#conv-1" },
+        { t: 34100, sel: "#chat-field", dx: -150 },
+        { t: 36600, sel: "#sendbtn" },
+        { t: 37400, sel: "#nav-settings" },
+        { t: 39300, sel: "#eq-row" },
+        { t: 41300, sel: "#eq-preset-bass" },
+        { t: 42300, sel: "#eq-close" },
+        { t: 42900, sel: "#nav-home" },
+        { t: 43700, sel: "#minibar", dy: -8 },
+        { t: 44600, sel: "#player-close" },
+      ];
+
+      const DRAG = { t0: 39900, t1: 40700, sel: "#eq-bands .band:nth-child(3) .track", y0: 0.72, y1: 0.34 };
+
+      const PLAY_EVENTS = [
+        { t: 5700, track: 0, base: 0 },
+        { t: 6600, track: 3, base: 0 },
+        { t: 13700, track: 3, base: 0.62 },
+        { t: 19700, track: 1, base: 0 },
+        { t: 25600, track: 5, base: 0 },
+      ];
+
+      const state = {
+        tab: "cover",
+        shuffle: false,
+        like1: false,
+        like2: false,
+        libTab: "lists",
+        query: "",
+        chatTyped: "",
+        sent: false,
+        eqY: 0.5,
+        bassPreset: false,
+      };
+
+      const playing = (t) => t >= 5700;
+      const playerOpen = (t) => (t >= 8000 && t <= 14600) || (t >= 43780 && t <= 45000);
+
+      function playback(t) {
+        let ev = PLAY_EVENTS[0];
+        for (const e of PLAY_EVENTS) if (t >= e.t) ev = e;
+        if (!playing(t)) return { track: 0, pos: 0, ev };
+        const tr = TRACKS[ev.track];
+        const pos = ev.base * tr.d + (t - ev.t) / 1000;
+        return { track: ev.track, pos: Math.min(pos, tr.d), ev };
+      }
+
+      const trackIdx = (t) => playback(t).track;
+
+      /* ============================ build ============================ */
+      function buildHome() {
+        $("#home-mixes").innerHTML = MIXES.map(
+          (m, i) => `<div class="mixcard" id="mix-card-${i}">
+            <div class="cov" style="background:${art(i)}">
+              <div class="lbl">${m}</div>
+            </div>
+          </div>`,
+        ).join("");
+
+        $("#home-listening").innerHTML = [0, 4, 2]
+          .map(
+            (i) => `<div class="lstcard">
+              ${cov(i)}
+              <div class="ell" style="margin-top:7px;font-size:12px;font-weight:600">${TRACKS[i].t}</div>
+              <div class="ell" style="font-size:10.5px;color:rgba(255,255,255,.42);margin-top:1px">${TRACKS[i].a}</div>
+            </div>`,
+          )
+          .join("");
+
+        $("#home-recent").innerHTML = TRACKS.slice(0, 5)
+          .map(
+            (tr, i) => `<div class="trow" data-i="${i}">
+              ${cov(tr.art, "width:42px;height:42px")}
+              <div class="grow">
+                <div class="t ell">${tr.t}</div>
+                <div class="a ell">${tr.a} · ${tr.al}</div>
+              </div>
+              <div class="n">${fmt(tr.d)}</div>
+            </div>`,
+          )
+          .join("");
+
+        const mixList = [...TRACKS, ...TRACKS.slice(0, 4)].slice(0, 14);
+        $("#mix-tracks").innerHTML = mixList
+          .map(
+            (tr, i) => `<div class="trow" id="mix-trk-${i}" data-i="${i}">
+              ${cov(tr.art, "width:42px;height:42px")}
+              <div class="grow">
+                <div class="t ell">${tr.t}</div>
+                <div class="a ell">${tr.a}</div>
+              </div>
+              <div class="n">${fmt(tr.d)}</div>
+            </div>`,
+          )
+          .join("");
+
+        $("#mix-cover").style.background = art(0);
+
+        $("#p-lyrics").innerHTML = LYRICS.map((l, i) => `<p data-i="${i}">${l}</p>`).join("");
+
+        $("#p-queue").innerHTML = TRACKS.slice(0, 6)
+          .map(
+            (tr, i) => `<div class="qrow" data-i="${i}">
+              ${cov(tr.art, "width:38px;height:38px")}
+              <div class="grow">
+                <div class="ell" style="font-size:12.5px;font-weight:500">${tr.t}</div>
+                <div class="ell" style="font-size:10.5px;color:rgba(255,255,255,.42);margin-top:1px">${tr.a}</div>
+              </div>
+              <div style="font-size:10.5px;color:rgba(255,255,255,.35)">${fmt(tr.d)}</div>
+            </div>`,
+          )
+          .join("");
+
+        $("#p-next").innerHTML = `<div class="row" style="gap:9px">
+            ${cov(TRACKS[4].art, "width:34px;height:34px")}
+            <div class="grow">
+              <div class="ell" style="font-size:12px">${TRACKS[4].t}</div>
+              <div class="ell" style="font-size:10.5px;color:rgba(255,255,255,.42)">${TRACKS[4].a}</div>
+            </div>
+            <div style="font-size:10.5px;color:rgba(255,255,255,.35)">${fmt(TRACKS[4].d)}</div>
+          </div>`;
+      }
+
+      const SEARCH_RESULTS = [
+        { q: "marea", t: "Marea Baja", a: "Luna Verde", al: "Sal y Piedra", d: 222, art: 0 },
+        { q: "marea", t: "Marea Negra", a: "Costa Norte", al: "Mareas", d: 241, art: 1 },
+        { q: "marea", t: "Pleamar", a: "Ana Solar", al: "Niebla", d: 213, art: 2 },
+        { q: "marea", t: "Marea de fondo", a: "Ivo Mar", al: "Ciudad Ahogada", d: 188, art: 3 },
+        { q: "marea", t: "Bajamar", a: "Selva Espejo", al: "Vidrio", d: 205, art: 4 },
+      ];
+
+      function buildSearch() {
+        const render = () => {
+          const q = state.query.toLowerCase();
+          const rows = q ? SEARCH_RESULTS.filter((r) => r.t.toLowerCase().includes(q) || r.a.toLowerCase().includes(q)) : [];
+          $("#search-songs").innerHTML = rows.length
+            ? rows
+                .map(
+                  (tr, i) => `<div class="trow" id="res-${i}">
+                    ${cov(tr.art, "width:42px;height:42px")}
+                    <div class="grow">
+                      <div class="t ell">${tr.t}</div>
+                      <div class="a ell">${tr.a} · ${tr.al}</div>
+                    </div>
+                    <div class="n">${fmt(tr.d)}</div>
+                  </div>`,
+                )
+                .join("")
+            : `<div style="padding:6px 20px;font-size:12px;color:rgba(255,255,255,.3)">Escribe para buscar en el catálogo…</div>`;
+
+          $("#search-albums").innerHTML = q
+            ? [0, 1, 2].map((i) => `<div class="mixcard" style="width:112px">
+                <div class="cov" style="width:112px;height:112px;background:${art(i + 1)}"></div>
+                <div class="ell" style="margin-top:7px;font-size:11.5px;font-weight:600">${
+                  ["Mareas", "Sal y Piedra", "Niebla"][i]
+                }</div>
+                <div class="ell" style="font-size:10px;color:rgba(255,255,255,.42)">${
+                  ["Costa Norte", "Luna Verde", "Ana Solar"][i]
+                }</div>
+              </div>`).join("")
+            : "";
+
+          $("#search-artists").innerHTML = q
+            ? [0, 1].map((i) => `<div class="trow">
+                <div class="av" style="width:44px;height:44px;font-size:15px;background:${art(i + 2)}"></div>
+                <div class="grow">
+                  <div class="t ell">${["Marea Negra", "Luna Verde"][i]}</div>
+                  <div class="a ell">Artista</div>
+                </div>
+                <div style="font-size:10.5px;color:rgba(255,255,255,.4)">${
+                  ["1.2 M oyentes", "840 K oyentes"][i]
+                }</div>
+              </div>`).join("")
+            : "";
+        };
+        state.renderSearch = render;
+        render();
+      }
+
+      function buildLibrary() {
+        const lists = [
+          { n: "Favoritas del coche", s: "32 canciones", art: 3 },
+          { n: "Para dormir", s: "18 canciones", art: 2 },
+          { n: "Descubrimientos", s: "46 canciones", art: 1 },
+          { n: "Sesión de estudio", s: "27 canciones", art: 6 },
+        ];
+        const shared = [
+          { n: "Noche de coche", s: "de Luna Verde · 4 miembros", art: 3 },
+          { n: "Lunes de bajos", s: "de Costa Norte · 3 miembros", art: 5 },
+        ];
+        state.libLists = lists;
+        state.libShared = shared;
+
+        const body = $("#lib-body");
+        const render = () => {
+          if (state.libTab === "lists") {
+            body.innerHTML = `<div class="liked">
+                <div style="width:52px;height:52px;border-radius:10px;background:rgba(0,0,0,.22);display:flex;align-items:center;justify-content:center">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="#fff"><path d="M12 20s-7-4.5-7-9.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 7 3.5C19 15.5 12 20 12 20z"/></svg>
+                </div>
+                <div>
+                  <div style="font-size:16px;font-weight:700">Me gusta</div>
+                  <div style="font-size:11.5px;color:rgba(255,255,255,.75);margin-top:2px">312 canciones</div>
+                </div>
+              </div>
+              <div class="pad" style="margin-top:22px"><div class="sectitle">Tus listas</div></div>
+              <div class="grid2" style="margin-top:12px">
+                ${lists
+                  .map(
+                    (l) => `<div class="pcard">
+                      ${cov(l.art, "width:100%;aspect-ratio:1")}
+                      <div class="n ell">${l.n}</div>
+                      <div class="s ell">${l.s}</div>
+                    </div>`,
+                  )
+                  .join("")}
+              </div>`;
+          } else {
+            body.innerHTML = `<div class="pad" style="margin-top:18px"><div class="sectitle">Tus listas compartidas</div>
+                <div class="secsub">Invita por @usuario y editadla entre todos.</div></div>
+              <div style="margin-top:14px">
+                ${shared
+                  .map(
+                    (l, i) => `<div class="post" id="shared-card-${i}" style="margin:0 14px 10px">
+                      <div class="row" style="gap:12px">
+                        ${cov(l.art, "width:58px;height:58px")}
+                        <div class="grow">
+                          <div class="ell" style="font-size:13.5px;font-weight:600">${l.n}</div>
+                          <div class="ell" style="font-size:11px;color:rgba(255,255,255,.42);margin-top:2px">${l.s}</div>
+                        </div>
+                        <div class="avatars">
+                          ${av("LV", "linear-gradient(140deg,#f0b48a,#a75c3c)", 22)}
+                          ${av("CN", "linear-gradient(140deg,#9fd8ff,#2f6fb5)", 22)}
+                          ${av("+2", "rgba(255,255,255,.16)", 22)}
+                        </div>
+                      </div>
+                    </div>`,
+                  )
+                  .join("")}
+              </div>
+              <div class="pad" style="margin-top:18px"><div class="sectitle">Guardadas de otros</div></div>
+              <div class="grid2" style="margin-top:12px">
+                ${[6, 7]
+                  .map(
+                    (a, i) => `<div class="pcard">
+                      ${cov(a, "width:100%;aspect-ratio:1")}
+                      <div class="n ell">${["Favoritas de Ana", "Viaje a la costa"][i]}</div>
+                      <div class="s ell">${["de Ana Solar", "de Ivo Mar"][i]}</div>
+                    </div>`,
+                  )
+                  .join("")}
+              </div>`;
+          }
+        };
+        state.renderLibrary = render;
+        render();
+      }
+
+      function buildShared() {
+        $("#shared-avatars").innerHTML =
+          av("LV", "linear-gradient(140deg,#f0b48a,#a75c3c)", 24) +
+          av("CN", "linear-gradient(140deg,#9fd8ff,#2f6fb5)", 24) +
+          av("IM", "linear-gradient(140deg,#dcc6ff,#6a4eb4)", 24) +
+          av("+1", "rgba(255,255,255,.16)", 24);
+
+        $("#shared-tracks").innerHTML = TRACKS.slice(2, 9)
+          .map(
+            (tr, i) => `<div class="trow">
+              ${cov(tr.art, "width:42px;height:42px")}
+              <div class="grow">
+                <div class="t ell">${tr.t}</div>
+                <div class="a ell">${tr.a} · añadida por ${
+                  ["@luna", "@costa", "@ivo", "@selva", "@ana", "@luna", "@ivo"][i]
+                }</div>
+              </div>
+              <div class="n">${fmt(tr.d)}</div>
+            </div>`,
+          )
+          .join("");
+        $("#l-shared .cov").style.background = art(3);
+      }
+
+      function buildFeed() {
+        $("#feed-stories").innerHTML = [
+          { h: "Nuevo", c: "rgba(255,255,255,.08)", t: "+" },
+          { h: "LV", c: "linear-gradient(140deg,#f0b48a,#a75c3c)", t: "Luna" },
+          { h: "CN", c: "linear-gradient(140deg,#9fd8ff,#2f6fb5)", t: "Costa" },
+          { h: "IM", c: "linear-gradient(140deg,#dcc6ff,#6a4eb4)", t: "Ivo" },
+          { h: "AS", c: "linear-gradient(140deg,#9ff0d5,#2f7f74)", t: "Ana" },
+        ]
+          .map(
+            (s) => `<div class="story">
+              <div class="ring" style="${s.h === "Nuevo" ? "background: rgba(255,255,255,.12)" : ""}">
+                <div class="in" style="background:${s.c};color:#101208;font-size:15px">${s.h === "Nuevo" ? "+" : s.h}</div>
+              </div>
+              <div class="nm ell">${s.t}</div>
+            </div>`,
+          )
+          .join("");
+
+        $("#feed-posts").innerHTML = FEED.map(
+          (p, i) => `<div class="post">
+            <div class="row" style="gap:9px">
+              ${av(p.h, p.c, 34)}
+              <div class="grow">
+                <div class="ell" style="font-size:12.5px;font-weight:600">${p.n}</div>
+                <div class="ell" style="font-size:10.5px;color:rgba(255,255,255,.4)">${p.tm}</div>
+              </div>
+              ${icon.more}
+            </div>
+            <div style="margin-top:10px;font-size:12.5px;line-height:1.5;color:rgba(255,255,255,.82)">${p.txt}</div>
+            ${
+              p.att
+                ? `<div class="att">
+                    ${cov(p.att.art, "width:44px;height:44px")}
+                    <div class="grow">
+                      <div class="ell" style="font-size:12px;font-weight:600">${p.att.t}</div>
+                      <div class="ell" style="font-size:10.5px;color:rgba(255,255,255,.42)">${p.att.s}</div>
+                    </div>
+                    <div style="width:30px;height:30px;border-radius:50%;background:#e4f77e;color:#111308;display:flex;align-items:center;justify-content:center">${icon.play}</div>
+                  </div>`
+                : ""
+            }
+            <div class="pactions">
+              <div class="l" id="post-${i + 1}-like" style="color:rgba(255,255,255,.45)">
+                <span id="post-${i + 1}-heart">${icon.heart(false)}</span>
+                <span id="post-${i + 1}-count">${p.likes}</span>
+              </div>
+              <div class="l">${icon.comment}${p.comments}</div>
+              <div class="l">${icon.share}</div>
+            </div>
+          </div>`,
+        ).join("");
+      }
+
+      function buildPeople() {
+        $("#feed-people").innerHTML = [
+          { h: "AS", c: "linear-gradient(140deg,#9ff0d5,#2f7f74)", n: "Ana Solar" },
+          { h: "SE", c: "linear-gradient(140deg,#dcc6ff,#6a4eb4)", n: "Selva Espejo" },
+          { h: "CN", c: "linear-gradient(140deg,#9fd8ff,#2f6fb5)", n: "Costa Norte" },
+          { h: "IM", c: "linear-gradient(140deg,#f0b48a,#a75c3c)", n: "Ivo Mar" },
+        ]
+          .map(
+            (p) => `<div class="mixcard" style="width:96px;text-align:center">
+              <div style="display:flex;justify-content:center">${av(p.h, p.c, 76)}</div>
+              <div class="ell" style="margin-top:8px;font-size:11.5px;font-weight:600">${p.n}</div>
+              <div style="margin-top:6px;height:24px;border-radius:12px;background:rgba(255,255,255,.1);font-size:10.5px;font-weight:600;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.85)">Seguir</div>
+            </div>`,
+          )
+          .join("");
+      }
+
+      function buildMessages() {
+        $("#conv-list").innerHTML = CONV.map(
+          (c, i) => `<div class="conv" id="conv-${i + 1}">
+            ${av(c.h, c.c, 46)}
+            <div class="grow">
+              <div class="row" style="justify-content:space-between">
+                <div class="ell" style="font-size:13px;font-weight:600">${c.n}</div>
+                <div style="font-size:10.5px;color:rgba(255,255,255,.35)">${c.t}</div>
+              </div>
+              <div class="row" style="justify-content:space-between;margin-top:2px">
+                <div class="ell" style="font-size:11.5px;color:rgba(255,255,255,.45)">${c.m}</div>
+                ${
+                  c.u
+                    ? `<div style="min-width:18px;height:18px;border-radius:9px;background:#e4f77e;color:#111308;font-size:10.5px;font-weight:700;display:flex;align-items:center;justify-content:center">${c.u}</div>`
+                    : ""
+                }
+              </div>
+            </div>
+          </div>`,
+        ).join("");
+
+        $("#chat-body").innerHTML = `<div style="text-align:center;font-size:10px;color:rgba(255,255,255,.3);margin-bottom:2px">HOY</div>
+          <div class="bub them">oye, ¿ya escuchaste el disco nuevo de Costa Norte?</div>
+          <div class="bub me">sí!! la mezcla de bajos es una locura</div>
+          <div class="bub them">te recomiendo la última, empieza suave y luego…</div>
+          <div class="bub me">ya la puse en mi cola jaja</div>
+          <div class="bub them">¿Escuchaste el disco nuevo? 😳</div>`;
+      }
+
+      function buildSettings() {
+        $("#eq-bands").innerHTML = BANDS.map(
+          (b, i) => `<div class="band" data-i="${i}">
+            <div class="db" data-db="${i}">0.0</div>
+            <div class="track">
+              <div class="line"></div>
+              <div class="fill" data-fill="${i}"></div>
+              <div class="knob" data-knob="${i}" style="top:${75 - 7}px"></div>
+            </div>
+            <div class="hz">${b}</div>
+          </div>`,
+        ).join("");
+      }
+
+      function buildNav() {
+        const items = [
+          { id: "nav-home", l: "Inicio", ic: '<path d="M3 10.4 12 3l9 7.4"/><path d="M5.4 9.4V21h13.2V9.4"/>' },
+          { id: "nav-search", l: "Buscar", ic: '<circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4-4"/>' },
+          { id: "nav-library", l: "Biblioteca", ic: '<path d="M4 4v16M9 4v16M14.5 5 19 19.5"/>' },
+          { id: "nav-feed", l: "Feed", ic: '<path d="M4.5 11a9.5 9.5 0 0 1 9.5 9.5"/><path d="M4.5 4.5a16 16 0 0 1 16 16"/><circle cx="5.4" cy="19.4" r="1.3" fill="currentColor" stroke="none"/>' },
+          { id: "nav-messages", l: "Mensajes", ic: '<path d="M21 14.5a2 2 0 0 1-2 2H8l-4.5 4V5a2 2 0 0 1 2-2H19a2 2 0 0 1 2 2z"/>' },
+          { id: "nav-settings", l: "Ajustes", ic: '<path d="M4 7h9M17 7h3M4 17h4M12 17h8"/><circle cx="15" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/>' },
+        ];
+        $("#nav").innerHTML = items
+          .map(
+            (i) => `<div class="item" id="${i.id}">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${i.ic}</svg>
+              ${i.l}
+            </div>`,
+          )
+          .join("");
+      }
+
+      function buildKeyboard() {
+        const rows = [
+          ["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"],
+          ["a", "s", "d", "f", "g", "h", "j", "k", "l"],
+          ["z", "x", "c", "v", "b", "n", "m"],
+        ];
+        const bottom = ["123", "espacio", "buscar"];
+        $("#kbd").innerHTML =
+          rows
+            .map(
+              (r) =>
+                `<div class="krow">${r
+                  .map((k) => `<div class="key" data-key="${k}">${k}</div>`)
+                  .join("")}</div>`,
+            )
+            .join("") +
+          `<div class="krow">${bottom
+            .map(
+              (k) =>
+                `<div class="key wide" data-key="${k === "espacio" ? " " : k}">${k}</div>`,
+            )
+            .join("")}</div>`;
+      }
+
+      /* ============================ render ============================ */
+      const typing = {
+        search: { start: 16600, end: 17800, text: "marea" },
+        chat: { start: 34300, end: 36300, text: "me encanta esta app" },
+      };
+
+      function typedText(conf, t) {
+        if (t < conf.start) return "";
+        const p = prog(t, conf.start, conf.end);
+        return conf.text.slice(0, Math.floor(p * conf.text.length + 0.0001));
+      }
+
+      function activeSection(t) {
+        if (t >= 42620) return "home";
+        if (t >= 37020) return "settings";
+        if (t >= 32200) return "messages";
+        if (t >= 28200) return "feed";
+        if (t >= 23550) return "library";
+        if (t >= 20800) return "library";
+        if (t >= 15400) return "search";
+        if (t >= 3520) return "home";
+        return "home";
+      }
+
+      function applyLayers(t) {
+        for (const L of LAYERS) {
+          let shown = false;
+          let enterP = 1;
+          let exitP = 0;
+          for (const [a, b] of L.win) {
+            if (t >= a && t <= b) {
+              shown = true;
+              enterP = prog(t, a, a + 300);
+            }
+          }
+          if (L.id === "l-mix" && shown) exitP = prog(t, 15750, 16110);
+          if (L.id === "l-search" && shown) exitP = prog(t, 20900, 21250);
+          if (!shown) {
+            L.el.classList.remove("on");
+            L.el.style.transform = "";
+            L.el.style.opacity = "";
+            continue;
+          }
+          L.el.classList.add("on");
+          if (L.enter === "push") {
+            const x = (1 - easeOut(enterP)) * 100 + easeIn(exitP) * 100;
+            L.el.style.transform = `translateX(${x}%)`;
+            L.el.style.opacity = "1";
+          } else {
+            L.el.style.transform = "none";
+            L.el.style.opacity = String(easeOut(enterP) * (1 - exitP));
+          }
+        }
+      }
+
+      function updateNav(t) {
+        const sec = activeSection(t);
+        const map = {
+          "nav-home": "home",
+          "nav-search": "search",
+          "nav-library": "library",
+          "nav-feed": "feed",
+          "nav-messages": "messages",
+          "nav-settings": "settings",
+        };
+        for (const id in map) {
+          const el = document.getElementById(id);
+          el.classList.toggle("act", map[id] === sec);
+        }
+        const hide = t >= 8000 && t <= 14600;
+        $("#nav").style.display = hide ? "none" : "flex";
+      }
+
+      function updateMinibar(t) {
+        const show = playing(t) && !(t >= 8000 && t <= 14600) && t < 45200;
+        const el = $("#minibar");
+        el.style.display = show ? "flex" : "none";
+        if (!show) return;
+        // slide up when it first appears
+        const appear = prog(t, 5750, 6030);
+        el.style.transform = `translateY(${(1 - easeOut(appear)) * 100}%)`;
+        const { track, pos } = playback(t);
+        const tr = TRACKS[track];
+        $("#mini-cover").style.background = art(tr.art);
+        $("#mini-title").textContent = tr.t;
+        $("#mini-artist").textContent = tr.a;
+        $("#mini-bar").style.width = `${(pos / tr.d) * 100}%`;
+        const bars = document.querySelectorAll("#mini-eq i");
+        bars.forEach((b, i) => {
+          const h = 4 + Math.abs(Math.sin(t / 240 + i * 1.1)) * 8;
+          b.style.height = `${h}px`;
+        });
+      }
+
+      function updateHome(t) {
+        // gentle scroll on home at the start and end
+        const y = t < 3620 ? easeInOut(prog(t, 1200, 3300)) * 96 : 0;
+        $("#s-home").style.transform = `translateY(${-y}px)`;
+      }
+
+      function updateMix(t) {
+        const y = easeInOut(prog(t, 4200, 5400)) * 130 + easeInOut(prog(t, 14800, 15600)) * 40;
+        $("#s-mix").style.transform = `translateY(${-y}px)`;
+        const cur = trackIdx(t);
+        document.querySelectorAll("#mix-tracks .trow").forEach((r) => {
+          const i = Number(r.dataset.i);
+          r.classList.toggle("on", playing(t) && i === cur && cur < 7);
+        });
+      }
+
+      function updatePlayer(t) {
+        const open = playerOpen(t);
+        const el = $("#player");
+        el.classList.toggle("on", open);
+        if (!open) return;
+        let enterP = 1;
+        let exitP = 0;
+        if (t < 8300) enterP = prog(t, 8000, 8300);
+        else if (t >= 14250 && t <= 14600) exitP = prog(t, 14250, 14600);
+        if (t >= 43780) enterP = prog(t, 43780, 44080);
+        if (t >= 44900) exitP = prog(t, 44900, 45200);
+        el.style.transform = `translateY(${(1 - easeOut(enterP)) * 100 + easeIn(exitP) * 100}%)`;
+        const rad = 26 * Math.min(1, 1 - easeOut(enterP) + easeIn(exitP));
+        el.style.borderRadius = `${rad}px ${rad}px 0 0`;
+
+        const { track, pos } = playback(t);
+        const tr = TRACKS[track];
+        $("#p-cover").style.background = art(tr.art);
+        $("#p-title").textContent = tr.t;
+        $("#p-artist").textContent = `${tr.a} · ${tr.al}`;
+        $("#p-prog-fill").style.width = `${(pos / tr.d) * 100}%`;
+        $("#p-pos").textContent = fmt(pos);
+        $("#p-dur").textContent = fmt(tr.d);
+
+        // tabs
+        const tab = t >= 9480 && t < 11900 ? "lyrics" : t >= 11900 && t < 14000 ? "queue" : "cover";
+        $("#tab-cover").classList.toggle("act", tab === "cover");
+        $("#tab-letra").classList.toggle("act", tab === "lyrics");
+        $("#tab-cola").classList.toggle("act", tab === "queue");
+        $("#p-panel").classList.toggle("on", tab !== "cover");
+        $("#p-cover").style.display = tab === "cover" ? "block" : "none";
+        $("#p-title").style.display = tab === "cover" ? "block" : "none";
+        $("#p-artist").style.display = tab === "cover" ? "block" : "none";
+        $("#p-lyrics").style.display = tab === "lyrics" ? "block" : "none";
+        $("#p-queue").style.display = tab === "queue" ? "block" : "none";
+        $("#p-queuepeek").style.display = tab === "cover" ? "block" : "none";
+
+        if (tab === "lyrics") {
+          const idx = clamp(Math.floor((t - 9700) / 1700) + 1, 0, LYRICS.length - 1);
+          document.querySelectorAll("#p-lyrics p").forEach((p) => {
+            p.classList.toggle("on", Number(p.dataset.i) === idx);
+          });
+          $("#p-lyrics").style.transform = `translateY(${-Math.max(0, idx - 1) * 22}px)`;
+        } else {
+          $("#p-lyrics").style.transform = "translateY(0)";
+        }
+        if (tab === "queue") {
+          document.querySelectorAll("#p-queue .qrow").forEach((r) => {
+            r.style.opacity = Number(r.dataset.i) === 0 ? "1" : "0.55";
+            r.style.color = Number(r.dataset.i) === 0 ? "#e4f77e" : "";
+          });
+        }
+
+        const shuffleOn = t >= 12860;
+        $("#btn-shuffle").classList.toggle("act", shuffleOn);
+        $("#p-play-icon").innerHTML = '<path d="M7.5 5h3.2v14H7.5zM13.3 5h3.2v14h-3.2z"/>';
+      }
+
+      function updateSearch(t) {
+        const q = typedText(typing.search, t);
+        state.query = q;
+        $("#search-val").textContent = q;
+        const focused = t >= 16400 && t < 18500;
+        $("#caret").style.opacity = focused && Math.floor(t / 500) % 2 === 0 ? "1" : "0";
+        if (state.lastQ !== q) {
+          state.lastQ = q;
+          state.renderSearch();
+        }
+        // keyboard
+        const kbShow = (t >= 16400 && t < 18550) || (t >= 34200 && t < 36600);
+        const kb = $("#kbd");
+        kb.classList.toggle("on", kbShow);
+        const kbp = kbShow ? 1 : 0;
+        kb.style.transform = `translateY(${(1 - easeOut(kbp)) * 100}%)`;
+
+        // pressed key highlight
+        const typingChar = lastChar(typing.search, t);
+        document.querySelectorAll("#kbd .key").forEach((k) => {
+          k.classList.toggle("down", typingChar !== null && k.dataset.key === typingChar);
+        });
+
+        const y = easeInOut(prog(t, 19500, 20500)) * 190;
+        $("#s-search").style.transform = `translateY(${-y}px)`;
+      }
+
+      function lastChar(conf, t) {
+        if (t < conf.start || t > conf.end) return null;
+        const n = Math.floor(prog(t, conf.start, conf.end) * conf.text.length + 0.0001);
+        return conf.text.slice(Math.max(0, n - 1), n) || null;
+      }
+
+      function updateLibrary(t) {
+        const tab = t >= 22550 ? "shared" : "lists";
+        if (tab !== state.libTab) {
+          state.libTab = tab;
+          state.renderLibrary();
+        }
+        $("#lib-tab-lists").classList.toggle("act", tab === "lists");
+        $("#lib-tab-shared").classList.toggle("act", tab === "shared");
+        const y = easeInOut(prog(t, 21400, 22500)) * 120;
+        $("#s-library").style.transform = `translateY(${-y}px)`;
+      }
+
+      function updateShared(t) {
+        const y = easeInOut(prog(t, 24400, 25400)) * 110 + easeInOut(prog(t, 27200, 28000)) * 40;
+        $("#s-shared").style.transform = `translateY(${-y}px)`;
+      }
+
+      function updateFeed(t) {
+        const like1 = t >= 29200;
+        const like2 = t >= 31500;
+        ["1", "2"].forEach((n) => {
+          const on = n === "1" ? like1 : like2;
+          const heart = document.querySelector(`#post-${n}-heart`);
+          if (!heart) return;
+          heart.innerHTML = icon.heart(on);
+          heart.parentElement.style.color = on ? "#e4f77e" : "rgba(255,255,255,.45)";
+          const base = n === "1" ? 128 : 94;
+          document.querySelector(`#post-${n}-count`).textContent = String(base + (on ? 1 : 0));
+          const pop = on ? 1 + 0.35 * (1 - prog(t, n === "1" ? 29200 : 31500, (n === "1" ? 29200 : 31500) + 220)) : 1;
+          heart.style.transform = `scale(${pop})`;
+          heart.style.display = "inline-flex";
+        });
+        const y = easeInOut(prog(t, 29700, 31200)) * 220 + easeInOut(prog(t, 31600, 32200)) * 60;
+        $("#s-feed").style.transform = `translateY(${-y}px)`;
+      }
+
+      function updateMessages(t) {
+        const chatOpen = t >= 33350 || t >= 33350;
+        const closeChat = t >= 36600 && t < 36600 + 300;
+        const chatP = t >= 33350 ? prog(t, 33350, 33650) : 0;
+        const chatEl = $("#chat");
+        const show = t >= 33350;
+        chatEl.classList.toggle("on", show);
+        if (show) {
+          const back = t >= 36600 ? prog(t, 36600, 36920) : 0;
+          chatEl.style.transform = `translateX(${(1 - easeOut(chatP)) * 100 + easeIn(back) * 100}%)`;
+        }
+
+        const typed = typedText(typing.chat, t);
+        $("#chat-val").textContent = typed;
+        const focused = t >= 34200 && t < 36600;
+        $("#chat-caret").style.opacity = focused && Math.floor(t / 500) % 2 === 0 && !typed ? "1" : "0";
+        $("#chatinput").style.bottom = t >= 34200 && t < 36600 ? "250px" : "0px";
+        $("#chat-body").style.bottom = t >= 34200 && t < 36600 ? "334px" : "84px";
+
+        const sent = t >= 36650;
+        $("#chat-body").innerHTML =
+          `<div style="text-align:center;font-size:10px;color:rgba(255,255,255,.3);margin-bottom:2px">HOY</div>
+          <div class="bub them">oye, ¿ya escuchaste el disco nuevo de Costa Norte?</div>
+          <div class="bub me">sí!! la mezcla de bajos es una locura</div>
+          <div class="bub them">te recomiendo la última, empieza suave y luego…</div>
+          <div class="bub me">ya la puse en mi cola jaja</div>
+          <div class="bub them">¿Escuchaste el disco nuevo? 😳</div>` +
+          (sent ? `<div class="bub me" style="margin-top:2px">me encanta esta app</div>` : "");
+
+        const typingChar = lastChar(typing.chat, t);
+        if (typingChar) {
+          document.querySelectorAll("#kbd .key").forEach((k) => {
+            k.classList.toggle("down", k.dataset.key === typingChar);
+          });
+        }
+      }
+
+      function updateSettings(t) {
+        const y = easeInOut(prog(t, 37900, 39100)) * 150;
+        $("#s-settings").style.transform = `translateY(${-y}px)`;
+
+        const open = t >= 39400 && t <= 42700;
+        const eq = $("#eq");
+        eq.classList.toggle("on", open);
+        if (open) {
+          let p = prog(t, 39400, 39700);
+          let out = t >= 42380 ? prog(t, 42380, 42700) : 0;
+          $("#eq-sheet").style.transform = `translateY(${(1 - easeOut(p)) * 100 + easeIn(out) * 100}%)`;
+          eq.style.background = `rgba(0,0,0,${0.55 * easeOut(p)})`;
+        }
+
+        // band values
+        const dragP = prog(t, DRAG.t0, DRAG.t1);
+        const bassOn = t >= 41400 ? prog(t, 41400, 41900) : 0;
+        const values = BANDS.map((_, i) => {
+          const bass = [6, 7, 5.5, 3, 0.5, -1, -1.5, -1, 0, 1][i];
+          let v = i === 2 ? lerp(0, 6, dragP) : 0;
+          if (bassOn > 0) v = lerp(v, bass, easeOut(bassOn));
+          return v;
+        });
+        document.querySelectorAll("#eq-bands .band").forEach((band, i) => {
+          const v = values[i];
+          const knob = band.querySelector(".knob");
+          const fill = band.querySelector(".fill");
+          const db = band.querySelector(".db");
+          const top = 75 - (v / 12) * 68;
+          knob.style.top = `${clamp(top, 0, 140) - 7}px`;
+          fill.style.height = `${Math.max(0, top - 75) * -1}px`;
+          fill.style.display = v > 0 ? "block" : "none";
+          db.textContent = (v >= 0 ? "+" : "") + v.toFixed(1);
+          band.querySelector(".knob").style.opacity = v === 0 ? "0.75" : "1";
+        });
+        $("#eq-preset-flat").classList.toggle("act", bassOn < 0.5);
+        $("#eq-preset-bass").classList.toggle("act", bassOn >= 0.5);
+      }
+
+      function updateTouch(t) {
+        const el = $("#touch");
+        const pts = [];
+        for (const tap of TAPS) {
+          const target = document.querySelector(tap.sel);
+          if (!target) continue;
+          const r = target.getBoundingClientRect();
+          if (r.width === 0 || r.height === 0) continue;
+          pts.push({
+            t: tap.t,
+            x: (r.left + r.width / 2) / 2 + (tap.dx || 0),
+            y: (r.top + r.height / 2) / 2 + (tap.dy || 0),
+          });
+        }
+        // drag point
+        const dragEl = document.querySelector(DRAG.sel);
+        if (dragEl && t >= DRAG.t0 && t <= DRAG.t1) {
+          const r = dragEl.getBoundingClientRect();
+          const p = easeInOut(prog(t, DRAG.t0, DRAG.t1));
+          pts.push({
+            t: DRAG.t0,
+            x: (r.left + r.width / 2) / 2,
+            y: (r.top + r.height * lerp(DRAG.y0, DRAG.y1, p)) / 2,
+          });
+        }
+        pts.sort((a, b) => a.t - b.t);
+
+        if (t < 120) {
+          el.style.display = "none";
+          return;
+        }
+        el.style.display = "block";
+
+        // el indicador solo aparece alrededor de cada toque
+        const near = pts.find((p) => !p.entry && p.t - 430 < t && t < p.t + 210);
+        if (!near) {
+          el.style.display = "none";
+          return;
+        }
+        el.style.display = "block";
+
+        let next = pts.find((p) => p.t >= t);
+        let prev = [...pts].reverse().find((p) => p.t < t);
+        if (!next && prev) next = prev;
+        if (!prev && next) prev = next;
+
+        let x = next ? next.x : 0;
+        let y = next ? next.y : 0;
+        if (prev && next && prev !== next) {
+          const moveStart = next.t - 330;
+          const p = easeInOut(prog(t, moveStart, next.t));
+          x = lerp(prev.x, next.x, p);
+          y = lerp(prev.y, next.y, p);
+        }        el.style.left = x + "px";
+        el.style.top = y + "px";
+
+        // ripple
+        let rippleT = -9999;
+        for (const p of pts) if (p.t <= t && t - p.t < 520) rippleT = p.t;
+        for (const p of pts) if (Math.abs(p.t - t) < 60) rippleT = p.t;
+        const ring = el.querySelector(".ring");
+        if (rippleT > -9000) {
+          const rp = prog(t, rippleT, rippleT + 480);
+          ring.style.opacity = String(0.5 * (1 - rp));
+          ring.style.transform = `scale(${0.75 + rp * 0.8})`;
+        } else {
+          ring.style.opacity = "0";
+        }
+        const dot = el.querySelector(".dot");
+        dot.style.background = rippleT > -9000 && t - rippleT < 420 ? "rgba(255,255,255,.85)" : "rgba(255,255,255,.5)";
+      }
+
+      /* ============================ boot ============================ */
+      function boot() {
+        for (const L of LAYERS) L.el = document.getElementById(L.id);
+        buildNav();
+        buildHome();
+        buildSearch();
+        buildLibrary();
+        buildShared();
+        buildFeed();
+        buildPeople();
+        buildMessages();
+        buildSettings();
+        buildKeyboard();
+        render(0);
+        document.fonts.ready.then(() => {
+          render(0);
+          window.__ready = true;
+        });
+        window.__ready = true;
+      }
+
+      function render(t) {
+        applyLayers(t);
+        updateNav(t);
+        updateMinibar(t);
+        updateHome(t);
+        updateMix(t);
+        updatePlayer(t);
+        updateSearch(t);
+        updateLibrary(t);
+        updateShared(t);
+        updateFeed(t);
+        updateMessages(t);
+        updateSettings(t);
+        updateTouch(t);
+      }
+
+      window.__frame = (t) => {
+        render(t);
+        return true;
+      };
+      window.__duration = DURATION;
+      window.__fps = FPS;
+
+      boot();
+    </script>
+  </body>
+</html>
