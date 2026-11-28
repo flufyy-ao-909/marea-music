@@ -117,6 +117,19 @@ La misma aplicación del Discord Developer Portal es cliente OAuth y bot.
 3. Invita el bot con `CREATE_INSTANT_INVITE` y `MANAGE_GUILD` si quieres gestionar roles.
 4. Copia el Client ID/Secret (OAuth2) y el token del bot (Bot) como secretos del Worker.
 
+**Servidor actual:** `Marea Music` (`1575554789453070530`) · invitación permanente <https://discord.gg/7XbMwPkvQ8>
+
+| Elemento | Valor |
+| --- | --- |
+| `DISCORD_GUILD_ID` | `1575554789453070530` |
+| `DISCORD_MEMBER_ROLE_ID` (`Miembro`, se da al entrar) | `1576165671023415347` |
+| Rol `Colaborador` | `1576165672189300948` |
+| Rol `Moderador` (moderar mensajes y miembros) | `1576165672181039254` |
+
+Canales: **INFORMACIÓN** (`anuncios`, `reglas`, `enlaces`), **COMUNIDAD** (`general`, `presentaciones`, `musica`, `recomendaciones`, `clips-y-destacados`), **MAREA** (`sugerencias`, `errores`, `beta`), **VOZ** (`Sala`, `Juegos`) y **STAFF** (`staff`, oculta a `@everyone`: añade `Moderador` a los permisos de la categoría para que el equipo la vea).
+
+Dos ajustes manuales que Discord no deja hacer a un bot sin `Administrador`: subir el rol `Programando` por encima de `Miembro` en **Roles** (si no, el bot añade a la persona pero no puede darle el rol) y dar acceso a `Moderador` en la categoría `STAFF`.
+
 Supabase no conserva el token de Discord del usuario, así que la incorporación automática al servidor ocurre en `/api/discord/join`: un callback del Worker que llama a `guilds.join` con el token del bot y vuelve a `/settings?discord=joined|already|error|unconfigured`. Sin los secretos, el botón queda desactivado y el resto de la app funciona igual.
 
 ## Rutas
