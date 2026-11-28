@@ -13,6 +13,8 @@ export interface Story {
   display_name: string;
   avatar_url: string | null;
   accent: string;
+  badges: string[];
+  featured_badge: string | null;
 }
 
 export interface Message {
@@ -29,6 +31,8 @@ export interface Conversation {
   username: string;
   displayName: string;
   avatarUrl: string | null;
+  badges: string[];
+  featuredBadge: string | null;
   lastBody: string;
   lastAt: string;
   unread: number;
@@ -102,12 +106,18 @@ export async function listConversations(): Promise<Conversation[]> {
   ];
   const profiles = new Map<
     string,
-    { username: string; display_name: string; avatar_url: string }
+    {
+      username: string;
+      display_name: string;
+      avatar_url: string;
+      badges: string[];
+      featured_badge: string | null;
+    }
   >();
   if (otherIds.length) {
     const { data: people, error: peopleError } = await db()
       .from("profiles")
-      .select("id, username, display_name, avatar_url")
+      .select("id, username, display_name, avatar_url, badges, featured_badge")
       .in("id", otherIds);
     if (peopleError) throw peopleError;
     for (const person of people ?? []) {
@@ -116,11 +126,15 @@ export async function listConversations(): Promise<Conversation[]> {
         username: string;
         display_name: string;
         avatar_url: string | null;
+        badges: string[] | null;
+        featured_badge: string | null;
       };
       profiles.set(row.id, {
         username: row.username,
         display_name: row.display_name,
         avatar_url: row.avatar_url ?? "",
+        badges: row.badges ?? [],
+        featured_badge: row.featured_badge,
       });
     }
   }
@@ -137,6 +151,8 @@ export async function listConversations(): Promise<Conversation[]> {
         username: person?.username ?? "usuario",
         displayName: person?.display_name ?? person?.username ?? "Usuario",
         avatarUrl: person?.avatar_url || null,
+        badges: person?.badges ?? [],
+        featuredBadge: person?.featured_badge ?? null,
         lastBody: message.body,
         lastAt: message.created_at,
         unread: unreadDelta,
@@ -188,7 +204,7 @@ export async function markThreadRead(otherId: string): Promise<void> {
 export async function findPerson(username: string) {
   const { data, error } = await db()
     .from("profiles")
-    .select("id, username, display_name, avatar_url")
+    .select("id, username, display_name, avatar_url, badges, featured_badge")
     .eq("username", username.trim().toLowerCase())
     .maybeSingle();
   if (error) throw error;
@@ -197,5 +213,7 @@ export async function findPerson(username: string) {
     username: string;
     display_name: string;
     avatar_url: string | null;
+    badges: string[];
+    featured_badge: string | null;
   } | null;
 }

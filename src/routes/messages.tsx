@@ -8,6 +8,7 @@ import { pageHead } from "@/lib/head";
 import { useAuth } from "@/lib/auth/use-auth";
 import { cn } from "@/lib/utils";
 import { findPerson } from "@/lib/social/stories";
+import { UserBadges } from "@/components/social/UserBadges";
 import {
   useConversations,
   useMarkThreadRead,
@@ -25,6 +26,8 @@ interface Partner {
   username: string;
   displayName: string;
   avatarUrl: string | null;
+  badges: string[];
+  featuredBadge: string | null;
 }
 
 function timeAgo(value: string) {
@@ -77,6 +80,8 @@ function Messages() {
         username: person.username,
         displayName: person.display_name,
         avatarUrl: person.avatar_url,
+        badges: person.badges ?? [],
+        featuredBadge: person.featured_badge ?? null,
       });
       setHandle("");
     } catch {
@@ -138,6 +143,8 @@ function Messages() {
                       username: conversation.username,
                       displayName: conversation.displayName,
                       avatarUrl: conversation.avatarUrl,
+                      badges: conversation.badges,
+                      featuredBadge: conversation.featuredBadge,
                     })
                   }
                   className={cn(
@@ -156,8 +163,17 @@ function Messages() {
                   )}
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center justify-between gap-2">
-                      <span className="truncate text-[13.5px] font-semibold">
-                        {conversation.displayName}
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <span className="truncate text-[13.5px] font-semibold">
+                          {conversation.displayName}
+                        </span>
+                        <UserBadges
+                          profile={{
+                            badges: conversation.badges,
+                            featured_badge: conversation.featuredBadge,
+                          }}
+                          limit={1}
+                        />
                       </span>
                       <span className="shrink-0 text-[10.5px] text-muted-foreground">
                         {timeAgo(conversation.lastAt)}
@@ -197,16 +213,25 @@ function Messages() {
                 >
                   <ArrowLeft className="size-4" />
                 </button>
-                <Link
-                  to="/u/$username"
-                  params={{ username: partner.username }}
-                  className="truncate text-[13.5px] font-semibold hover:underline"
-                >
-                  {partner.displayName || partner.username}
-                </Link>
-                <span className="truncate text-[11.5px] text-muted-foreground">
-                  @{partner.username}
-                </span>
+                <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                  <Link
+                    to="/u/$username"
+                    params={{ username: partner.username }}
+                    className="truncate text-[13.5px] font-semibold hover:underline"
+                  >
+                    {partner.displayName || partner.username}
+                  </Link>
+                  <UserBadges
+                    profile={{
+                      badges: partner.badges,
+                      featured_badge: partner.featuredBadge,
+                    }}
+                    limit={2}
+                  />
+                  <span className="truncate text-[11.5px] text-muted-foreground">
+                    @{partner.username}
+                  </span>
+                </div>
               </div>
 
               <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-3 py-3">

@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { ImagePlus, Loader2 } from "lucide-react";
+import { ImagePlus, Link2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { uploadProfileImage } from "@/lib/social/feed";
 import { useMyProfile, useUpdateProfile } from "@/lib/social/feed-queries";
+import { orderedBadges, type BadgeId } from "@/lib/social/badges";
+import { BadgeGlyph, UserBadges } from "@/components/social/UserBadges";
+import { cn } from "@/lib/utils";
 
 const field =
   "h-10 w-full rounded-[9px] border border-white/10 bg-white/[0.04] px-3 text-[14px] outline-none transition placeholder:text-muted-foreground/60 focus:border-white/25";
@@ -19,6 +22,9 @@ export function ProfileEditor() {
   const [accent, setAccent] = useState("#c9dd93");
   const [avatarUrl, setAvatarUrl] = useState("");
   const [bannerUrl, setBannerUrl] = useState("");
+  const [pronouns, setPronouns] = useState("");
+  const [linkUrl, setLinkUrl] = useState("");
+  const [featuredBadge, setFeaturedBadge] = useState<BadgeId | "">("");
   const [uploading, setUploading] = useState<"avatar" | "banner" | null>(null);
   const avatarInput = useRef<HTMLInputElement | null>(null);
   const bannerInput = useRef<HTMLInputElement | null>(null);
@@ -33,9 +39,20 @@ export function ProfileEditor() {
     setAccent(data.accent || "#c9dd93");
     setAvatarUrl(data.avatar_url ?? "");
     setBannerUrl(data.banner_url ?? "");
+    setPronouns(data.pronouns ?? "");
+    setLinkUrl(data.link_url ?? "");
+    setFeaturedBadge((data.featured_badge as BadgeId | null) ?? "");
   }, [profile.data]);
 
+  const data = profile.data;
+  const earned = orderedBadges(data?.badges);
+
   const save = () => {
+    const cleanLink = linkUrl.trim();
+    if (cleanLink && !/^https?:\/\/[^\s]+$/i.test(cleanLink)) {
+      toast.error("El enlace debe empezar por http:// o https://.");
+      return;
+    }
     update.mutate({
       display_name: displayName,
       username,
@@ -44,6 +61,9 @@ export function ProfileEditor() {
       accent,
       avatar_url: avatarUrl,
       banner_url: bannerUrl,
+      pronouns,
+      link_url: cleanLink || null,
+      featured_badge: featuredBadge || null,
     });
   };
 
@@ -135,6 +155,61 @@ export function ProfileEditor() {
         </div>
       )}
 
+      {data && (
+        <div className="mt-3">
+          <span className="mb-1.5 block text-[12px] text-muted-foreground">Así se verá</span>
+          <div className="overflow-hidden rounded-[14px] border border-white/[0.08] bg-[#0b0d0a]">
+            <div
+              className="h-16 w-full"
+              style={
+                bannerUrl
+                  ? {
+                      backgroundImage: `url(${bannerUrl})`,
+                      backgroundSize: "cover",
+                      backgroundPosition: "center",
+                    }
+                  : {
+                      background: `linear-gradient(135deg, ${accent}55 0%, rgba(11,12,10,0.45) 58%, rgba(11,12,10,0.95) 100%)`,
+                    }
+              }
+            />
+            <div className="relative px-3 pb-3">
+              <div className="-mt-6 flex items-end gap-2.5">
+                <div className="shrink-0 rounded-full p-[2px]" style={{ background: accent }}>
+                  {avatarUrl ? (
+                    <img
+                      src={avatarUrl}
+                      alt=""
+                      className="size-12 rounded-full border-2 border-[#0b0d0a] object-cover"
+                    />
+                  ) : (
+                    <span className="flex size-12 items-center justify-center rounded-full border-2 border-[#0b0d0a] bg-[#141610] text-[15px] font-bold text-white/80">
+                      {(displayName || username || "?").slice(0, 1).toUpperCase()}
+                    </span>
+                  )}
+                </div>
+                <div className="min-w-0 pb-0.5">
+                  <p className="truncate text-[13px] font-semibold">
+                    {displayName || username || "Tu nombre"}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-1">
+                    <span className="truncate text-[10.5px] text-muted-foreground">
+                      @{username || "usuario"}
+                      {pronouns ? ` · ${pronouns}` : ""}
+                    </span>
+                    <UserBadges
+                      profile={{ ...data, featured_badge: featuredBadge || null }}
+                      limit={3}
+                      showRank
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <label className="block">
           <span className="mb-1.5 block text-[12px] text-muted-foreground">Nombre visible</span>
@@ -189,7 +264,33 @@ export function ProfileEditor() {
         </span>
       </label>
 
-      <div className="mt-2">
+      <div className="mt-1 grid gap-3 sm:grid-cols-2">
+        <label className="block">
+          <span className="mb-1.5 block text-[12px] text-muted-foreground">Pronombres</span>
+          <input
+            value={pronouns}
+            onChange={(event) => setPronouns(event.target.value)}
+            maxLength={24}
+            placeholder="ej. ella/she"
+            className={field}
+          />
+        </label>
+        <label className="block">
+          <span className="mb-1.5 block text-[12px] text-muted-foreground">Enlace</span>
+          <div className="relative">
+            <Link2 className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+            <input
+              value={linkUrl}
+              onChange={(event) => setLinkUrl(event.target.value)}
+              maxLength={200}
+              placeholder="https://tuweb.com"
+              className={`${field} pl-8`}
+            />
+          </div>
+        </label>
+      </div>
+
+      <div className="mt-3">
         <span className="mb-1.5 block text-[12px] text-muted-foreground">Color de acento</span>
         <div className="flex flex-wrap items-center gap-2">
           {ACCENTS.map((color) => (
@@ -220,6 +321,51 @@ export function ProfileEditor() {
             className="h-8 w-[92px] rounded-[8px] border border-white/10 bg-white/[0.04] px-2 text-[12.5px] outline-none"
           />
         </div>
+      </div>
+
+      <div className="mt-3">
+        <span className="mb-1.5 block text-[12px] text-muted-foreground">Etiqueta destacada</span>
+        <p className="mb-2 text-[11.5px] text-muted-foreground/70">
+          Aparece justo después de OG, junto a tu nombre.
+        </p>
+        {earned.length ? (
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => setFeaturedBadge("")}
+              aria-pressed={!featuredBadge}
+              className={cn(
+                "inline-flex h-7 items-center rounded-full border px-2.5 text-[10.5px] font-semibold transition-colors",
+                !featuredBadge
+                  ? "border-white/25 bg-white/[0.1] text-white"
+                  : "border-white/10 bg-white/[0.04] text-muted-foreground hover:text-foreground",
+              )}
+            >
+              Automática
+            </button>
+            {earned.map((badge) => (
+              <button
+                key={badge.id}
+                type="button"
+                onClick={() => setFeaturedBadge(badge.id)}
+                aria-pressed={featuredBadge === badge.id}
+                className={cn(
+                  "inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-[10.5px] font-semibold transition-colors",
+                  featuredBadge === badge.id
+                    ? "border-white/25 bg-white/[0.1] text-white"
+                    : "border-white/10 bg-white/[0.04] text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <BadgeGlyph badge={badge} className="size-3" />
+                {badge.label}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <p className="rounded-[9px] border border-dashed border-white/10 bg-white/[0.02] px-3 py-2.5 text-[11.5px] text-muted-foreground">
+            Todavía no tienes etiquetas. Abre tu perfil y completa las misiones para ganarlas.
+          </p>
+        )}
       </div>
 
       <div className="mt-3 grid gap-3 sm:grid-cols-2">

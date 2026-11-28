@@ -42,9 +42,11 @@ export const pt: Record<MessageKey, string> = {
   "home.greetingNight": "Boa noite",
   "home.tagline":
     "{greeting}. As tuas misturas, os teus favoritos e cada palavra das tuas canções.",
+  "home.waveFirst": "Minha",
+  "home.waveSecond": "Wave",
   "home.play": "Reproduzir",
   "home.shuffle": "Reproduzir aleatoriamente",
-  "home.mixTitle": "A tua Mi Wave",
+  "home.mixTitle": "As tuas mixes",
   "home.mixSubtitle": "Misturas que mudam contigo, todos os dias.",
   "home.change": "Mudar",
   "home.changeHint": "Gerar outras misturas",

@@ -13,6 +13,7 @@ import {
   listUserPublicPlaylists,
   publishPost,
   setPostLike,
+  syncMyBadges,
   updateProfile,
   type Profile,
   type ProfilePatch,
@@ -22,6 +23,7 @@ export const feedKeys = {
   feed: ["social", "feed"] as const,
   profile: (username: string) => ["social", "profile", username] as const,
   me: ["social", "me"] as const,
+  badgeProgress: ["social", "badge-progress"] as const,
   userPlaylists: (userId: string) => ["social", "user-playlists", userId] as const,
 };
 
@@ -53,7 +55,7 @@ export function useMyProfile() {
       const { data, error } = await getSupabase()
         .from("profiles")
         .select(
-          "id, username, display_name, avatar_url, bio, status, accent, banner_url, role, created_at",
+          "id, username, display_name, avatar_url, bio, status, accent, banner_url, role, created_at, badges, featured_badge, pronouns, link_url",
         )
         .eq("id", userId)
         .maybeSingle();
@@ -70,11 +72,34 @@ export function useUpdateProfile() {
     onSuccess: () => {
       toast.success("Perfil actualizado");
       void qc.invalidateQueries({ queryKey: feedKeys.me });
+      void qc.invalidateQueries({ queryKey: ["social", "profile"] });
+      void qc.invalidateQueries({ queryKey: feedKeys.badgeProgress });
       void qc.invalidateQueries({ queryKey: socialKeys.people });
       void qc.invalidateQueries({ queryKey: feedKeys.feed });
     },
     onError: (error: unknown) => {
       toast.error(error instanceof Error ? error.message : "No se pudo guardar el perfil.");
+    },
+  });
+}
+
+// Runs the server-side mission check once when the player opens their own
+// profile. The RPC returns the counters, so the panel can draw every bar
+// without a pile of separate queries.
+export function useBadgeProgress() {
+  const signedIn = Boolean(useAuth().user?.id);
+  const qc = useQueryClient();
+  return useQuery({
+    queryKey: feedKeys.badgeProgress,
+    enabled: signedIn,
+    staleTime: 60_000,
+    queryFn: async () => {
+      const progress = await syncMyBadges();
+      void qc.invalidateQueries({ queryKey: feedKeys.me });
+      void qc.invalidateQueries({ queryKey: ["social", "profile"] });
+      void qc.invalidateQueries({ queryKey: socialKeys.people });
+      void qc.invalidateQueries({ queryKey: feedKeys.feed });
+      return progress;
     },
   });
 }

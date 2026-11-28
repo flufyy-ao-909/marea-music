@@ -14,7 +14,6 @@ import { usePlaylists } from "@/lib/library/queries";
 import { mediaUrl } from "@/lib/music/model";
 import type { MessageKey } from "@/lib/i18n";
 import { useT } from "@/lib/i18n";
-import type { MareaUser } from "@/lib/auth/user";
 import { cn } from "@/lib/utils";
 
 const NAV: readonly {
@@ -39,14 +38,13 @@ function RailTip({ children }: { children: string }) {
   );
 }
 
-export function Sidebar({ user }: { user: MareaUser }) {
+export function Sidebar() {
   const t = useT();
   const { data: playlists } = usePlaylists();
-  const name = user.displayName || user.username || user.email || "Tu cuenta";
   const saves = playlists?.slice(0, 4) ?? [];
 
   return (
-    <aside className="relative z-20 hidden w-[62px] shrink-0 flex-col items-center border-r border-white/[0.055] bg-[#080908]/50 py-4 backdrop-blur-xl md:flex">
+    <aside className="relative z-20 hidden w-[54px] shrink-0 flex-col items-center border-r border-white/[0.055] bg-[#080908]/50 py-4 backdrop-blur-xl md:flex">
       <Link
         to="/"
         aria-label={t("nav.home")}
@@ -55,7 +53,7 @@ export function Sidebar({ user }: { user: MareaUser }) {
         <img
           src="/marea-icon.png"
           alt=""
-          className="size-11 rounded-[11px] transition-transform duration-200 group-hover:scale-105"
+          className="size-10 rounded-[10px] transition-transform duration-200 group-hover:scale-105"
         />
         <RailTip>Marea</RailTip>
       </Link>
@@ -75,7 +73,7 @@ export function Sidebar({ user }: { user: MareaUser }) {
                   "!bg-white/[0.09] !text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]",
               }}
             >
-              <Icon className="size-[19px]" />
+              <Icon className="size-[18px]" />
               <RailTip>{name}</RailTip>
             </Link>
           );
@@ -120,23 +118,6 @@ export function Sidebar({ user }: { user: MareaUser }) {
             ))}
           </div>
         )}
-      </div>
-
-      <div className="mt-auto flex flex-col items-center gap-1 pt-4">
-        <Link
-          to="/settings"
-          aria-label={name}
-          className="group relative rounded-full outline-none ring-2 ring-white/[0.09] ring-offset-2 ring-offset-[#080908] transition-transform hover:scale-105 focus-visible:ring-headline"
-        >
-          {user.avatarUrl ? (
-            <Cover src={user.avatarUrl} alt={name} round className="size-8" />
-          ) : (
-            <span className="flex size-8 items-center justify-center rounded-full bg-[linear-gradient(145deg,#c9dd93,#70864a)] text-[12px] font-bold text-[#14180e]">
-              {name.slice(0, 1).toUpperCase()}
-            </span>
-          )}
-          <RailTip>{name}</RailTip>
-        </Link>
       </div>
     </aside>
   );

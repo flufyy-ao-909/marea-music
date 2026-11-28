@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Play, RefreshCw, Shuffle } from "lucide-react";
+import { Play, RefreshCw, SlidersHorizontal } from "lucide-react";
 import { MediaCard, Section, Shelf } from "@/components/app/Shelf";
 import { MixCard } from "@/components/app/MixCard";
 import { ListeningNow } from "@/components/app/ListeningNow";
@@ -14,25 +14,14 @@ import {
 } from "@/lib/library/queries";
 import { useMixes } from "@/lib/music/weekly";
 import { player } from "@/lib/player/engine";
-import { getPlayerState, setPlayerState } from "@/lib/player/store";
 import { coverOf } from "@/lib/music/model";
-import { useT, type MessageKey } from "@/lib/i18n";
+import { useT } from "@/lib/i18n";
+import { setUi } from "@/lib/ui-state";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [{ title: "Marea — música en el navegador" }] }),
   component: Home,
 });
-
-function greetingKey(): MessageKey {
-  const hour = new Date().getHours();
-  return hour < 6
-    ? "home.greetingNight"
-    : hour < 13
-      ? "home.greetingMorning"
-      : hour < 20
-        ? "home.greetingAfternoon"
-        : "home.greetingNight";
-}
 
 function Home() {
   const t = useT();
@@ -46,17 +35,8 @@ function Home() {
   const listening = (recent.tracks.length ? recent.tracks : (popular.data ?? [])).slice(0, 3);
   useBackdrop(heroCover);
 
-  const play = (shuffle: boolean) => {
+  const play = () => {
     if (!quickTracks.length) return;
-    if (shuffle) {
-      if (!getPlayerState().shuffle) setPlayerState({ shuffle: true });
-      player().playTracks(
-        quickTracks,
-        Math.floor(Math.random() * quickTracks.length),
-        "home:quick",
-      );
-      return;
-    }
     player().playTracks(quickTracks, 0, "home:quick");
   };
 
@@ -83,35 +63,32 @@ function Home() {
         </div>
 
         <div className="relative z-10">
-          <p className="flex items-center gap-2 text-[9.5px] font-semibold uppercase tracking-[0.22em] text-white/40">
-            <span className="size-1.5 rounded-full bg-headline" />
-            Marea
-          </p>
-          <h1 className="mt-4 font-display font-extrabold leading-[0.74] tracking-[-0.07em] text-headline">
-            <span className="block text-[clamp(48px,6.4vw,78px)]">Mi</span>
-            <span className="block text-[clamp(72px,10vw,124px)]">Wave</span>
+          <h1 className="font-display font-extrabold leading-[0.74] tracking-[-0.075em]">
+            <span className="block text-[clamp(50px,6.4vw,80px)] text-[#f3f4ee]">
+              {t("home.waveFirst")}
+            </span>
+            <span className="block bg-[linear-gradient(180deg,#f7fdea_0%,#e6f8b8_56%,#d3eb90_100%)] bg-clip-text text-[clamp(76px,10.6vw,132px)] text-transparent">
+              {t("home.waveSecond")}
+            </span>
           </h1>
-          <p className="mt-5 max-w-[330px] text-[13px] leading-relaxed text-white/45">
-            {t("home.tagline", { greeting: t(greetingKey()) })}
-          </p>
-          <div className="mt-5 flex items-center gap-2">
+          <div className="mt-4 flex items-center gap-2.5">
             <button
               type="button"
               disabled={!quickTracks.length}
-              onClick={() => play(false)}
-              className="inline-flex h-9 items-center gap-2 rounded-[9px] bg-headline px-3.5 text-[12.5px] font-semibold text-[#111308] transition-transform active:scale-[0.97] disabled:opacity-40"
+              onClick={play}
+              className="inline-flex h-9 min-w-[124px] items-center justify-center gap-2 rounded-[10px] bg-headline px-4 text-[13px] font-semibold text-[#111308] transition-transform active:scale-[0.97] disabled:opacity-40"
             >
               <Play className="size-3.5 fill-current" />
               {t("home.play")}
             </button>
             <button
               type="button"
-              aria-label={t("home.shuffle")}
-              disabled={!quickTracks.length}
-              onClick={() => play(true)}
-              className="flex size-9 items-center justify-center rounded-[9px] bg-white/[0.09] text-white/80 transition-colors hover:bg-white/[0.14] hover:text-white disabled:opacity-40"
+              aria-label={t("settings.taste")}
+              title={t("settings.taste")}
+              onClick={() => setUi({ tasteOpen: true })}
+              className="flex size-9 items-center justify-center rounded-[10px] bg-white/[0.08] text-white/80 transition-colors hover:bg-white/[0.14] hover:text-white"
             >
-              <Shuffle className="size-4" />
+              <SlidersHorizontal className="size-[17px]" />
             </button>
           </div>
         </div>
@@ -143,7 +120,7 @@ function Home() {
       )}
 
       {listening.length > 0 && (
-        <Section title={t("home.listening")} className="mt-9">
+        <Section title={t("home.listening")} tone="lime" className="mt-9">
           <ListeningNow tracks={listening} context="home:listening" />
         </Section>
       )}

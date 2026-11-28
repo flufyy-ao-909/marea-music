@@ -8,6 +8,7 @@ import { pageHead } from "@/lib/head";
 import { cn } from "@/lib/utils";
 import { useSharedPlaylists } from "@/lib/social/queries";
 import { StoriesBar } from "@/components/feed/StoriesBar";
+import { UserBadges } from "@/components/social/UserBadges";
 import { player } from "@/lib/player/engine";
 import type { Track } from "@/lib/music/model";
 import {
@@ -148,8 +149,11 @@ function Feed() {
                       </span>
                     )}
                     <span className="min-w-0">
-                      <span className="block truncate text-[13.5px] font-semibold">
-                        {post.display_name || post.username}
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <span className="truncate text-[13.5px] font-semibold">
+                          {post.display_name || post.username}
+                        </span>
+                        <UserBadges profile={post} limit={2} />
                       </span>
                       <span className="block truncate text-[11.5px] text-muted-foreground">
                         @{post.username} · {timeAgo(post.created_at)}

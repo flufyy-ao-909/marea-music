@@ -6,6 +6,7 @@ import { MediaCard, Section, Shelf } from "@/components/app/Shelf";
 import { useAuth } from "@/lib/auth/use-auth";
 import { pageHead } from "@/lib/head";
 import { usePeople, usePublicPlaylists } from "@/lib/social/queries";
+import { UserBadges } from "@/components/social/UserBadges";
 
 export const Route = createFileRoute("/people")({
   head: pageHead("Personas"),
@@ -43,8 +44,11 @@ function People() {
                   </span>
                 )}
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[14px] font-medium">
-                    {person.display_name || person.username}
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    <span className="truncate text-[14px] font-medium">
+                      {person.display_name || person.username}
+                    </span>
+                    <UserBadges profile={person} limit={2} />
                   </span>
                   <span className="block truncate text-[12px] text-muted-foreground">
                     @{person.username}

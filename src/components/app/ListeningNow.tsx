@@ -6,13 +6,7 @@ import { currentTrack, usePlayer } from "@/lib/player/store";
 import { formatTime, type Track } from "@/lib/music/model";
 import { cn } from "@/lib/utils";
 
-export function ListeningNow({
-  tracks,
-  context,
-}: {
-  tracks: Track[];
-  context: string;
-}) {
+export function ListeningNow({ tracks, context }: { tracks: Track[]; context: string }) {
   const playing = usePlayer((state) => ({
     id: currentTrack(state)?.id,
     context: state.context,
@@ -21,7 +15,7 @@ export function ListeningNow({
   if (!tracks.length) return null;
 
   return (
-    <div className="grid gap-x-6 gap-y-0.5 px-3 md:grid-cols-2 md:px-6 xl:grid-cols-3">
+    <div className="grid gap-x-6 gap-y-0.5 px-3 md:grid-cols-3 md:px-6">
       {tracks.map((track, index) => {
         const active = playing.id === track.id && playing.context === context;
         return (
@@ -32,14 +26,10 @@ export function ListeningNow({
             <button
               type="button"
               onClick={() =>
-                active
-                  ? player().toggle()
-                  : player().playTracks(tracks, index, context)
+                active ? player().toggle() : player().playTracks(tracks, index, context)
               }
               aria-label={
-                active && playing.isPlaying
-                  ? `Pausar ${track.title}`
-                  : `Reproducir ${track.title}`
+                active && playing.isPlaying ? `Pausar ${track.title}` : `Reproducir ${track.title}`
               }
               className="relative size-11 shrink-0 overflow-hidden rounded-[6px] outline-none focus-visible:ring-2 focus-visible:ring-headline"
             >
@@ -66,9 +56,7 @@ export function ListeningNow({
               >
                 {track.title}
               </p>
-              <p className="mt-0.5 truncate text-[12px] text-white/45">
-                {track.artists}
-              </p>
+              <p className="mt-0.5 truncate text-[12px] text-white/45">{track.artists}</p>
             </div>
             <span className="shrink-0 text-[11.5px] tabular-nums text-white/40">
               {formatTime(track.durationMs)}

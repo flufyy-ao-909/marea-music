@@ -1,5 +1,6 @@
 import { getSupabase } from "@/lib/auth/client";
 import type { Track } from "@/lib/music/model";
+import type { BadgeProgress } from "./badges";
 import type { SharedPlaylist } from "./api";
 
 export interface Profile {
@@ -13,6 +14,10 @@ export interface Profile {
   banner_url: string | null;
   role: "user" | "admin";
   created_at: string;
+  badges: string[];
+  featured_badge: string | null;
+  pronouns: string;
+  link_url: string | null;
 }
 
 export interface FeedPost {
@@ -29,6 +34,10 @@ export interface FeedPost {
   accent: string;
   like_count: number;
   liked_by_me: boolean;
+  badges: string[];
+  featured_badge: string | null;
+  pronouns: string;
+  link_url: string | null;
 }
 
 export interface ProfilePatch {
@@ -39,6 +48,9 @@ export interface ProfilePatch {
   accent?: string;
   avatar_url?: string | null;
   banner_url?: string | null;
+  featured_badge?: string | null;
+  pronouns?: string;
+  link_url?: string | null;
 }
 
 function db() {
@@ -56,7 +68,7 @@ export async function getProfileByUsername(username: string): Promise<Profile | 
   const { data, error } = await db()
     .from("profiles")
     .select(
-      "id, username, display_name, avatar_url, bio, status, accent, banner_url, role, created_at",
+      "id, username, display_name, avatar_url, bio, status, accent, banner_url, role, created_at, badges, featured_badge, pronouns, link_url",
     )
     .eq("username", username.trim().toLowerCase())
     .maybeSingle();
@@ -80,6 +92,15 @@ export async function updateProfile(patch: ProfilePatch): Promise<void> {
   if (patch.accent !== undefined) clean.accent = patch.accent;
   if (patch.avatar_url !== undefined) clean.avatar_url = patch.avatar_url?.trim() || null;
   if (patch.banner_url !== undefined) clean.banner_url = patch.banner_url?.trim() || null;
+  if (patch.pronouns !== undefined) clean.pronouns = patch.pronouns.trim().slice(0, 24);
+  if (patch.featured_badge !== undefined) clean.featured_badge = patch.featured_badge || null;
+  if (patch.link_url !== undefined) {
+    const url = patch.link_url?.trim() ?? "";
+    if (url && !/^https?:\/\/[^\s]+$/i.test(url)) {
+      throw new Error("El enlace debe empezar por http:// o https://.");
+    }
+    clean.link_url = url || null;
+  }
   const { error } = await db().from("profiles").update(clean).eq("id", id);
   if (error) {
     if (/duplicate key|unique/i.test(error.message)) {
@@ -87,6 +108,12 @@ export async function updateProfile(patch: ProfilePatch): Promise<void> {
     }
     throw error;
   }
+}
+
+export async function syncMyBadges(): Promise<BadgeProgress> {
+  const { data, error } = await db().rpc("sync_my_badges");
+  if (error) throw error;
+  return data as BadgeProgress;
 }
 
 export async function listFeed(limit = 40): Promise<FeedPost[]> {

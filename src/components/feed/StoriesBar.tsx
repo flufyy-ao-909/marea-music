@@ -5,6 +5,7 @@ import { useAuth } from "@/lib/auth/use-auth";
 import { cn } from "@/lib/utils";
 import { useDeleteStory, usePublishStory, useStories } from "@/lib/social/story-queries";
 import type { Story } from "@/lib/social/stories";
+import { UserBadges } from "@/components/social/UserBadges";
 
 function initials(name: string) {
   return (name || "?").slice(0, 1).toUpperCase();
@@ -93,6 +94,7 @@ export function StoriesBar() {
                   {open.display_name || open.username}
                 </p>
                 <p className="text-[11px] text-muted-foreground">@{open.username} · 24 h</p>
+                <UserBadges profile={open} limit={2} className="mt-1" />
               </div>
               <div className="flex items-center gap-1">
                 {open.user_id === user?.id && (

@@ -166,7 +166,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="relative flex h-dvh flex-col overflow-hidden">
       <PageBackdrop />
       <div className="relative flex min-h-0 flex-1">
-        <Sidebar user={mareaUser} />
+        <Sidebar />
         <div className="relative flex min-w-0 flex-1 flex-col pt-[env(safe-area-inset-top)] md:pt-0">
           <main
             id="main"

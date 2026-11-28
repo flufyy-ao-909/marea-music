@@ -45,6 +45,10 @@ export interface Person {
   display_name: string;
   avatar_url: string | null;
   role: "user" | "admin";
+  badges: string[];
+  featured_badge: string | null;
+  pronouns: string;
+  link_url: string | null;
 }
 
 function db() {
@@ -179,7 +183,9 @@ export async function removePlaylistMember(id: string, userId: string): Promise<
 export async function listPeople(): Promise<Person[]> {
   const { data, error } = await db()
     .from("profiles")
-    .select("id, username, display_name, avatar_url, role")
+    .select(
+      "id, username, display_name, avatar_url, role, badges, featured_badge, pronouns, link_url",
+    )
     .order("username", { ascending: true });
   if (error) throw error;
   return (data ?? []) as Person[];

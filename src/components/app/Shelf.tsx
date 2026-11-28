@@ -12,6 +12,7 @@ export function Section({
   big,
   action,
   subtitle,
+  tone = "cream",
 }: {
   title: string;
   icon?: ReactNode;
@@ -20,6 +21,7 @@ export function Section({
   big?: boolean;
   action?: ReactNode;
   subtitle?: string;
+  tone?: "cream" | "lime";
 }) {
   return (
     <section className={cn("mt-10 first:mt-3", className)}>
@@ -27,11 +29,12 @@ export function Section({
         <div className="min-w-0">
           <h2
             className={cn(
-              "flex items-center gap-2 font-display font-semibold tracking-[-0.035em] text-headline",
-              big ? "text-[30px] md:text-[38px]" : "text-[23px] md:text-[27px]",
+              "flex items-center gap-2 font-display font-semibold tracking-[-0.045em]",
+              tone === "lime" ? "text-headline" : "text-[#f2f3eb]",
+              big ? "text-[34px] md:text-[42px]" : "text-[26px] md:text-[31px]",
             )}
           >
-            {icon && <span className="text-headline/70 [&_svg]:size-5">{icon}</span>}
+            {icon && <span className="opacity-75 [&_svg]:size-5">{icon}</span>}
             {title}
           </h2>
           {subtitle && <p className="mt-1 text-[12.5px] text-white/45">{subtitle}</p>}
@@ -45,7 +48,7 @@ export function Section({
 
 export function Shelf({ children }: { children: ReactNode }) {
   return (
-    <div className="no-scrollbar flex snap-x gap-3.5 overflow-x-auto scroll-px-5 px-5 pb-2 md:gap-4 md:scroll-px-8 md:px-8">
+    <div className="no-scrollbar flex snap-x gap-3.5 overflow-x-auto scroll-px-5 px-5 pb-2 md:scroll-px-8 md:px-8">
       {children}
     </div>
   );
