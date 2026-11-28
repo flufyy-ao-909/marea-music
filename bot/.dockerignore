@@ -1,0 +1,6 @@
+node_modules
+.env
+npm-debug.log
+start-bot.cmd
+Dockerfile
+.dockerignore

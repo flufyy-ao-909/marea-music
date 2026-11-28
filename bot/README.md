@@ -81,6 +81,18 @@ cerrado tras `#✅・verify` tampoco puede dar `Verified`.
 ## Dónde ejecutarlo
 
 El Worker de Cloudflare no puede mantener una conexión de gateway, así que el bot va en un proceso
-propio: tu equipo con `npm start`, un VPS con `pm2 start index.js --name marea-bot`, o cualquier
-host que ejecute Node de forma continua. Si el proceso se cae, los canales siguen ahí pero dejan de
-llegar bienvenidas, votos y logs: conviene un supervisor que lo reinicie.
+propio. Un bot no puede "parecer" conectado sin estarlo: el punto verde de Discord es literalmente
+la sesión de gateway abierta, así que la única forma de que siempre se vea dentro es que siempre
+haya un proceso corriendo (si se cae, desaparece de la lista de miembros en línea).
+
+| Dónde | Cómo | Aguanta reinicios |
+| --- | --- | --- |
+| Tu equipo | `npm start` | No |
+| Tu equipo, con reinicio | doble clic en `start-bot.cmd` (relanza el bot 10 s después de cada caída) | Mientras el PC esté encendido |
+| Tu equipo, desde el arranque | acceso directo a `start-bot.cmd` en `shell:startup` | Al iniciar sesión |
+| VPS o contenedor | `docker build -t marea-bot . && docker run -d --restart unless-stopped --env-file .env marea-bot` | Sí, 24/7 |
+| VPS con pm2 | `pm2 start index.js --name marea-bot && pm2 save` | Sí, con `pm2 startup` |
+
+El `Dockerfile` ya está en esta carpeta y no copia `.env`: pásale las variables con `--env-file` o
+como secretos del host. Es la opción realista para que el bot esté siempre dentro, porque tu equipo
+se apaga y el servidor debe seguir respondiendo a las reacciones del canal de verificación.
