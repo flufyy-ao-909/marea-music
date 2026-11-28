@@ -2,9 +2,11 @@ import { Client, Events, GatewayIntentBits, Partials } from "discord.js";
 import { config } from "./config.js";
 import { createAudit } from "./logger.js";
 import { registerAutomod } from "./features/automod.js";
+import { registerHoneypot } from "./features/honeypot.js";
 import { registerOnboarding } from "./features/onboarding.js";
 import { registerSelfRoles } from "./features/self-roles.js";
 import { registerSuggestions } from "./features/suggestions.js";
+import { registerVerification } from "./features/verification.js";
 
 const intents = [
   GatewayIntentBits.Guilds,
@@ -32,6 +34,8 @@ registerOnboarding(client, config, audit);
 registerAutomod(client, config, audit);
 registerSuggestions(client, config, audit);
 registerSelfRoles(client, config);
+registerVerification(client, config, audit);
+registerHoneypot(client, config, audit);
 
 client.once(Events.ClientReady, (ready) => {
   console.log(`[marea-bot] Conectado como ${ready.user.tag} (${ready.guilds.cache.size} servidor(es)).`);

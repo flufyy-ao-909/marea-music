@@ -41,6 +41,8 @@ export const CHANNELS = {
   bugReports: "1576165730049597491",
   beta: "1576165729785348156",
   botCommands: "1576177711729213455",
+  verify: "1576187398704857170",
+  honeypot: "1576187398348476426",
   staff: "1576177716837748757",
   auditLog: "1576177712509358101",
 };
@@ -76,6 +78,8 @@ const DEFAULT_IGNORED_CHANNELS = [
   CHANNELS.selfRoles,
   CHANNELS.suggestions,
   CHANNELS.botCommands,
+  CHANNELS.verify,
+  CHANNELS.honeypot,
   CHANNELS.staff,
   CHANNELS.auditLog,
 ];
@@ -131,6 +135,14 @@ export const config = {
     moderator: read("MOD_ROLE_ID", ROLES.moderator),
   },
   selfRolesMessageId: read("SELF_ROLES_MESSAGE_ID", "1576185512560165008"),
+  verifyChannelId: read("VERIFY_CHANNEL_ID", "1576187398704857170"),
+  /** Se rellena con el ID del mensaje publicado en #✅・verify. */
+  verifyMessageId: read("VERIFY_MESSAGE_ID", "1576187602175000620"),
+  verifyRoleId: read("VERIFY_ROLE_ID", "1576187325220917320"),
+  honeypot: {
+    channelId: read("HONEYPOT_CHANNEL_ID", "1576187398348476426"),
+    timeoutMinutes: readNumber("HONEYPOT_TIMEOUT_MINUTES", 1440),
+  },
   /** El intent de miembros es privilegiado y solo se activa desde el portal. */
   memberIntent: read("MEMBER_INTENT", "true") !== "false",
   automod: {

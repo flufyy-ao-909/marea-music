@@ -12,6 +12,8 @@ conexión de gateway con Discord para reaccionar a los eventos del servidor.
 | Automoderación | `messageCreate` en canales públicos | Borra el mensaje, registra `[MOD]`, avisa por DM y, al llegar al límite, aplica un timeout de 1 h y avisa en `#🛡️・staff-chat` |
 | Sugerencias | `messageCreate` en `#💡・suggestions` | Añade 👍 y 👎, abre un hilo de debate y registra `[SUGGESTION]` |
 | Self-roles | Reacciones en el mensaje fijado de `#🎭・self-roles` | Da o quita `Beta Tester`, `Announcements` y `Recommendations` |
+| Verificación | Reacción ✅ en el mensaje de `#✅・verify` | Da el rol `Verified`, que abre el resto del servidor |
+| Honeypot | `messageCreate` en `#🍯・spam-trap` | Borra el mensaje, aplica timeout de 24 h y registra `[MOD]` |
 | Auditoría | Todos los flujos | Publica embeds con las cabeceras `[JOIN]`, `[MOD]`, `[SUGGESTION]` y `[SYSTEM]` en `#📋・audit-logs` |
 
 La automoderación cubre términos de estafa configurables, invitaciones a otros servidores y
@@ -53,6 +55,9 @@ reaccionar, abrir hilos ni asignar roles.
 | `DISCORD_GUILD_ID` | `1575554789453070530` | Servidor donde actúa |
 | `INTRODUCTIONS_CHANNEL_ID` | `1576165703323492403` | Bienvenidas |
 | `SELF_ROLES_CHANNEL_ID` / `SELF_ROLES_MESSAGE_ID` | `1576177660172967986` / `1576185512560165008` | Mensaje de self-roles |
+| `VERIFY_CHANNEL_ID` / `VERIFY_MESSAGE_ID` | `1576187398704857170` / `1576187602175000620` | Mensaje con la reacción ✅ que da `Verified` |
+| `VERIFY_ROLE_ID` | `1576187325220917320` | Rol que abre el servidor |
+| `HONEYPOT_CHANNEL_ID` / `HONEYPOT_TIMEOUT_MINUTES` | `1576187398348476426` / `1440` | Canal trampa y minutos de timeout |
 | `SUGGESTIONS_CHANNEL_ID` | `1576165731203026944` | Votos e hilos |
 | `AUDIT_LOG_CHANNEL_ID` | `1576177712509358101` | Feed de auditoría |
 | `STAFF_CHANNEL_ID` | `1576177716837748757` | Avisos al equipo |
