@@ -17,7 +17,7 @@ export function registerOnboarding(client, config, audit) {
       const me = member.guild.members.me;
       if (me && me.roles.highest.comparePositionTo(memberRole) > 0) {
         try {
-          await member.roles.add(memberRole, "Marea: alta de miembro");
+          await member.roles.add(memberRole, "Marea: member onboarding");
           roleAssigned = true;
         } catch (error) {
           console.warn(`[marea-bot] No se pudo dar el rol Miembro a ${member.id}: ${error.message}`);
@@ -30,10 +30,10 @@ export function registerOnboarding(client, config, audit) {
       await welcomeChannel
         .send({
           content: [
-            `👋 ¡Bienvenido, ${member}!`,
+            `👋 Welcome, ${member}!`,
             "",
-            `Aquí se empieza: lee <#${config.channels.rules}> y elige tus roles en <#${config.channels.selfRoles}>.`,
-            `Cuéntanos qué escuchas en <#${config.channels.introductions}> — con una línea basta.`,
+            `Start here: read <#${config.channels.rules}> and pick your roles in <#${config.channels.selfRoles}>.`,
+            `Tell us what you are listening to in <#${config.channels.introductions}> — one line is enough.`,
           ].join("\n"),
           allowedMentions: { users: [member.id] },
         })
@@ -43,14 +43,14 @@ export function registerOnboarding(client, config, audit) {
     await member
       .send({
         content: [
-          `¡Bienvenido a Marea Music, ${member.user.username}!`,
+          `Welcome to Marea Music, ${member.user.username}!`,
           "",
-          "En el servidor tienes todo:",
-          "• Reglas y convivencia",
-          "• Roles de notificaciones (beta, anuncios, recomendaciones)",
-          "• Sugerencias y reportes de errores para la app",
+          "Everything lives on the server:",
+          "• Rules and how we get along",
+          "• Notification roles (beta, announcements, recommendations)",
+          "• Suggestions and bug reports for the app",
           "",
-          "Si algo no funciona en la app, cuéntalo en el canal de bug-reports.",
+          "If something is broken in the app, tell us in the bug-reports channel.",
         ].join("\n"),
       })
       .catch(() => {
@@ -58,13 +58,13 @@ export function registerOnboarding(client, config, audit) {
       });
 
     await audit.join({
-      title: "Miembro añadido",
+      title: "Member joined",
       description: `${member} (\`${member.user.username}\`)`,
       fields: [
-        { name: "Usuario", value: `\`${member.id}\``, inline: true },
-        { name: "Cuenta creada", value: `<t:${Math.floor(member.user.createdTimestamp / 1000)}:R>`, inline: true },
-        { name: "Rol Miembro", value: roleAssigned ? "asignado" : "pendiente (jerarquía)", inline: true },
-        { name: "Miembros", value: `${member.guild.memberCount}`, inline: true },
+        { name: "User", value: `\`${member.id}\``, inline: true },
+        { name: "Account created", value: `<t:${Math.floor(member.user.createdTimestamp / 1000)}:R>`, inline: true },
+        { name: "Member role", value: roleAssigned ? "assigned" : "pending (role hierarchy)", inline: true },
+        { name: "Members", value: `${member.guild.memberCount}`, inline: true },
       ],
     });
   });
@@ -77,11 +77,11 @@ export function registerOnboarding(client, config, audit) {
       : null;
 
     await audit.join({
-      title: "Miembro salió",
+      title: "Member left",
       description: `${member.user.username} (\`${member.id}\`)`,
       fields: [
-        ...(joinedDays === null ? [] : [{ name: "Estuvo", value: `${joinedDays} día(s)`, inline: true }]),
-        { name: "Miembros", value: `${member.guild.memberCount}`, inline: true },
+        ...(joinedDays === null ? [] : [{ name: "Stayed", value: `${joinedDays} day(s)`, inline: true }]),
+        { name: "Members", value: `${member.guild.memberCount}`, inline: true },
       ],
     });
   });

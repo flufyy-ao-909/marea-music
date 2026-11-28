@@ -30,19 +30,19 @@ function inspect(content, config) {
 
   for (const term of config.automod.blockedTerms) {
     if (haystack.includes(term.toLowerCase())) {
-      return { label: "Término bloqueado", detail: `\`${term}\`` };
+      return { label: "Blocked term", detail: `\`${term}\`` };
     }
   }
 
   if (INVITE_PATTERN.test(content)) {
-    return { label: "Invitación a otro servidor", detail: "enlace de Discord" };
+    return { label: "Invite to another server", detail: "Discord invite link" };
   }
 
   for (const match of content.matchAll(URL_PATTERN)) {
     const domain = match[1]?.toLowerCase().replace(/^www\./, "");
     if (!domain) continue;
     if (config.automod.blockedDomains.some((blocked) => domain === blocked || domain.endsWith(`.${blocked}`))) {
-      return { label: "Enlace bloqueado", detail: `\`${domain}\`` };
+      return { label: "Blocked link", detail: `\`${domain}\`` };
     }
   }
 
@@ -77,15 +77,17 @@ export function registerAutomod(client, config, audit) {
 
     await audit.mod({
       title: verdict.label,
-      description: deleted ? "Mensaje borrado." : "Mensaje detectado (no se pudo borrar: faltan permisos).",
+      description: deleted
+        ? "Message deleted."
+        : "Message detected (could not delete it: missing permissions).",
       fields: [
-        { name: "Autor", value: `${member} (\`${member.id}\`)`, inline: true },
-        { name: "Canal", value: `<#${message.channelId}>`, inline: true },
-        { name: "Coincidencia", value: verdict.detail, inline: true },
-        { name: "Mensaje", value: truncate(message.content || "(sin texto)", 300) },
+        { name: "Author", value: `${member} (\`${member.id}\`)`, inline: true },
+        { name: "Channel", value: `<#${message.channelId}>`, inline: true },
+        { name: "Match", value: verdict.detail, inline: true },
+        { name: "Message", value: truncate(message.content || "(no text)", 300) },
         {
-          name: "Infracciones",
-          value: `${count} en ${config.automod.strikeWindowHours} h`,
+          name: "Strikes",
+          value: `${count} in ${config.automod.strikeWindowHours} h`,
           inline: true,
         },
       ],
@@ -94,10 +96,10 @@ export function registerAutomod(client, config, audit) {
     await member
       .send({
         content: [
-          `Tu mensaje en **Marea Music** (#${message.channel?.name ?? "canal"}) se borró.`,
-          `Motivo: ${verdict.label.toLowerCase()}.`,
+          `Your message in **Marea Music** (#${message.channel?.name ?? "channel"}) was deleted.`,
+          `Reason: ${verdict.label.toLowerCase()}.`,
           "",
-          "Repasa las reglas del servidor; si crees que es un error, escribe al equipo.",
+          "Please read the server rules; if you think this is a mistake, contact the team.",
         ].join("\n"),
       })
       .catch(() => {});
@@ -106,7 +108,7 @@ export function registerAutomod(client, config, audit) {
 
     const timeoutMs = config.automod.timeoutMinutes * 60 * 1000;
     const muted = await member
-      .timeout(timeoutMs, `Marea: ${verdict.label} (${count} infracciones)`)
+      .timeout(timeoutMs, `Marea: ${verdict.label} (${count} strikes)`)
       .then(() => true)
       .catch((error) => {
         console.warn(`[marea-bot] No se pudo aplicar timeout a ${member.id}: ${error.message}`);
@@ -115,11 +117,11 @@ export function registerAutomod(client, config, audit) {
 
     await audit.staffAlert(
       muted
-        ? `${member} silenciado ${config.automod.timeoutMinutes} min tras ${count} infracciones.`
-        : `${member} acumula ${count} infracciones, pero el bot no pudo aplicar el timeout (revisa permisos y jerarquía).`,
+        ? `${member} timed out for ${config.automod.timeoutMinutes} min after ${count} strikes.`
+        : `${member} has ${count} strikes, but the bot could not apply the timeout (check permissions and role hierarchy).`,
       [
-        { name: "Canal", value: `<#${message.channelId}>`, inline: true },
-        { name: "Motivo", value: `${verdict.label} (${verdict.detail})`, inline: true },
+        { name: "Channel", value: `<#${message.channelId}>`, inline: true },
+        { name: "Reason", value: `${verdict.label} (${verdict.detail})`, inline: true },
       ],
     );
 

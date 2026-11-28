@@ -5,9 +5,9 @@ const UP = "👍";
 const DOWN = "👎";
 
 function threadName(content) {
-  const firstLine = content.split("\n").find((line) => line.trim().length > 0) ?? "Sugerencia";
+  const firstLine = content.split("\n").find((line) => line.trim().length > 0) ?? "Suggestion";
   const clean = firstLine.replace(/[`*_~|>#]/g, "").replace(/\s+/g, " ").trim();
-  return truncate(clean || "Sugerencia", 90);
+  return truncate(clean || "Suggestion", 90);
 }
 
 /**
@@ -31,16 +31,16 @@ export function registerSuggestions(client, config, audit) {
       const thread = await message.startThread({
         name: threadName(message.content),
         autoArchiveDuration: 10_080,
-        reason: "Marea: hilo de debate de la sugerencia",
+        reason: "Marea: suggestion discussion thread",
       });
       threadId = thread.id;
 
       await thread.send({
         content: [
-          `Debate de la sugerencia de ${message.author}.`,
+          `Discussion thread for the suggestion from ${message.author}.`,
           "",
-          "Qué ayuda a decidir: el caso de uso, cómo lo resuelves hoy y qué esperarías de Marea.",
-          "Los votos del mensaje original son los que cuentan.",
+          "What helps us decide: the use case, how you solve it today and what you would expect from Marea.",
+          "The votes on the original message are the ones that count.",
         ].join("\n"),
         allowedMentions: { parse: [] },
       });
@@ -49,12 +49,12 @@ export function registerSuggestions(client, config, audit) {
     }
 
     await audit.suggestion({
-      title: "Nueva sugerencia",
-      description: truncate(message.content || "(sin texto)", 500),
+      title: "New suggestion",
+      description: truncate(message.content || "(no text)", 500),
       fields: [
-        { name: "Autor", value: `${message.author} (\`${message.author.id}\`)`, inline: true },
-        { name: "Mensaje", value: `\`${message.id}\``, inline: true },
-        { name: "Hilo", value: threadId ? `<#${threadId}>` : "no creado", inline: true },
+        { name: "Author", value: `${message.author} (\`${message.author.id}\`)`, inline: true },
+        { name: "Message", value: `\`${message.id}\``, inline: true },
+        { name: "Thread", value: threadId ? `<#${threadId}>` : "not created", inline: true },
       ],
     });
   });

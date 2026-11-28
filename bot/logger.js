@@ -57,7 +57,7 @@ export function createAudit(client, config) {
         if (!channel?.isTextBased()) return;
         await channel.send({
           content: `<@&${config.roles.moderator}>`,
-          embeds: [embed({ tag: "[MOD]", title: "Requiere revisión", description, fields, color: COLORS.mod })],
+          embeds: [embed({ tag: "[MOD]", title: "Needs review", description, fields, color: COLORS.mod })],
           allowedMentions: { roles: [config.roles.moderator] },
         });
       } catch (error) {
