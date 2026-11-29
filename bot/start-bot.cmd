@@ -4,7 +4,6 @@ rem Doble clic para probarlo; para que arranque con Windows, crea un acceso
 rem directo a este archivo en shell:startup (Win+R -> shell:startup).
 setlocal
 cd /d "%~dp0"
-set MESSAGE_CONTENT_INTENT=false
 
 :loop
 echo [%date% %time%] arrancando marea-bot...
