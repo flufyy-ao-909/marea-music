@@ -1,15 +1,12 @@
 import { useState } from "react";
 import { Plus, Trash2, X } from "lucide-react";
 import { Cover } from "@/components/app/Cover";
+import { UserAvatar } from "@/components/app/UserAvatar";
 import { useAuth } from "@/lib/auth/use-auth";
 import { cn } from "@/lib/utils";
 import { useDeleteStory, usePublishStory, useStories } from "@/lib/social/story-queries";
 import type { Story } from "@/lib/social/stories";
 import { UserBadges } from "@/components/social/UserBadges";
-
-function initials(name: string) {
-  return (name || "?").slice(0, 1).toUpperCase();
-}
 
 export function StoriesBar() {
   const { user } = useAuth();
@@ -50,18 +47,12 @@ export function StoriesBar() {
                   background: `linear-gradient(140deg, ${story.accent || "#c9dd93"}, #70864a)`,
                 }}
               >
-                {story.avatar_url ? (
-                  <Cover
-                    src={story.avatar_url}
-                    alt=""
-                    round
-                    className="size-[54px] border-2 border-[#080908]"
-                  />
-                ) : (
-                  <span className="flex size-[54px] items-center justify-center rounded-full border-2 border-[#080908] bg-[#141610] text-[16px] font-bold text-white/85">
-                    {initials(story.display_name || story.username)}
-                  </span>
-                )}
+                <UserAvatar
+                  src={story.avatar_url}
+                  name={story.display_name || story.username}
+                  accent={story.accent}
+                  className="size-[54px] border-2 border-[#080908] text-[16px]"
+                />
               </span>
               <span className="w-full truncate text-center text-[10.5px] text-muted-foreground">
                 {mine ? "Tú" : story.username}

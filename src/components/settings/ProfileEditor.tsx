@@ -1,5 +1,17 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, ImagePlus, Link2, Loader2, Lock, Plus, Trash2, X } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import {
+  Check,
+  ExternalLink,
+  ImagePlus,
+  Link2,
+  Loader2,
+  Lock,
+  Plus,
+  Share2,
+  Trash2,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 import { uploadProfileImage, type ProfileLink } from "@/lib/social/feed";
 import { useMyProfile, useUpdateProfile } from "@/lib/social/feed-queries";
@@ -13,12 +25,34 @@ import {
 } from "@/lib/social/badges";
 import { processProfileImage } from "@/lib/social/image";
 import { BadgeGlyph, UserBadges } from "@/components/social/UserBadges";
+import { UserAvatar } from "@/components/app/UserAvatar";
 import { cn } from "@/lib/utils";
 
 const field =
   "h-10 w-full rounded-[9px] border border-white/10 bg-white/[0.04] px-3 text-[14px] outline-none transition placeholder:text-muted-foreground/60 focus:border-white/25";
 
-const ACCENTS = ["#c9dd93", "#8fb7ff", "#f0a6c8", "#f5c26b", "#9de6d0", "#c9a7ff"];
+const ACCENTS = [
+  "#c9dd93",
+  "#8fb7ff",
+  "#f0a6c8",
+  "#f5c26b",
+  "#9de6d0",
+  "#c9a7ff",
+  "#ff9a76",
+  "#7fe0c8",
+  "#ffe08a",
+  "#a8b6ff",
+  "#ff8f8f",
+  "#d9c2ff",
+];
+
+const STATUS_PRESETS = [
+  "Escuchando mucho indie últimamente",
+  "En modo chill",
+  "Buscando canciones nuevas",
+  "Modo fiesta activado",
+  "Trabajando con música de fondo",
+];
 
 function linksOf(value: ProfileLink[] | null | undefined): ProfileLink[] {
   return (value ?? [])
@@ -135,11 +169,38 @@ export function ProfileEditor() {
     }
   };
 
+  const shareProfile = async () => {
+    const handle = username.trim();
+    if (!handle) {
+      toast.info("Elige un usuario antes de compartir tu perfil.");
+      return;
+    }
+    const url = `${window.location.origin}/u/${handle}`;
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: displayName || `@${handle}`,
+          text: "Mi perfil en Marea",
+          url,
+        });
+        return;
+      } catch {
+        // The person closed the share sheet: fall through to copying.
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success("Enlace del perfil copiado");
+    } catch {
+      toast.error("No se pudo copiar el enlace.");
+    }
+  };
+
   const toggleShowcase = (id: BadgeId) => {
     setShowcase((current) => {
       if (current.includes(id)) return current.filter((badge) => badge !== id);
-      if (current.length >= 3) {
-        toast.info("Puedes mostrar hasta 3 etiquetas. Quita una para añadir otra.");
+      if (current.length >= 5) {
+        toast.info("Puedes mostrar hasta 5 etiquetas. Quita una para añadir otra.");
         return current;
       }
       return [...current, id];
@@ -158,6 +219,28 @@ export function ProfileEditor() {
 
   return (
     <div className="px-4 py-3.5">
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => void shareProfile()}
+          className="inline-flex h-8 items-center gap-1.5 rounded-[8px] bg-white/[0.07] px-2.5 text-[12px] font-medium text-white/85 transition-colors hover:bg-white/[0.12] hover:text-white"
+        >
+          <Share2 className="size-3.5" /> Compartir perfil
+        </button>
+        {username.trim() && (
+          <Link
+            to="/u/$username"
+            params={{ username: username.trim() }}
+            className="inline-flex h-8 items-center gap-1.5 rounded-[8px] bg-white/[0.04] px-2.5 text-[12px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <ExternalLink className="size-3.5" /> Ver cómo queda
+          </Link>
+        )}
+        <span className="ml-auto text-[11px] text-muted-foreground/70">
+          La foto sustituye a la inicial en toda la app
+        </span>
+      </div>
+
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="flex items-center gap-3">
           <div
@@ -312,17 +395,12 @@ export function ProfileEditor() {
                   className="shrink-0 rounded-full p-[2px]"
                   style={{ background: activeFrame.gradient }}
                 >
-                  {avatarUrl ? (
-                    <img
-                      src={avatarUrl}
-                      alt=""
-                      className="size-12 rounded-full border-2 border-[#0b0d0a] object-cover"
-                    />
-                  ) : (
-                    <span className="flex size-12 items-center justify-center rounded-full border-2 border-[#0b0d0a] bg-[#141610] text-[15px] font-bold text-white/80">
-                      {(displayName || username || "?").slice(0, 1).toUpperCase()}
-                    </span>
-                  )}
+                  <UserAvatar
+                    src={avatarUrl}
+                    name={displayName || username}
+                    accent={accent}
+                    className="size-12 border-2 border-[#0b0d0a] text-[15px]"
+                  />
                 </div>
                 <div className="min-w-0 pb-0.5">
                   <p className="truncate text-[13px] font-semibold">
@@ -379,6 +457,23 @@ export function ProfileEditor() {
           placeholder="Escuchando… algo que diga cómo vas"
           className={field}
         />
+        <span className="mt-1.5 flex flex-wrap gap-1.5">
+          {STATUS_PRESETS.map((preset) => (
+            <button
+              key={preset}
+              type="button"
+              onClick={() => setStatus(preset)}
+              className={cn(
+                "rounded-full border px-2.5 py-1 text-[11px] transition-colors",
+                status === preset
+                  ? "border-white/30 bg-white/[0.1] text-white"
+                  : "border-white/10 bg-white/[0.03] text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {preset}
+            </button>
+          ))}
+        </span>
       </label>
 
       <label className="mt-3 block">
@@ -537,10 +632,10 @@ export function ProfileEditor() {
       <div className="mt-3">
         <div className="mb-1.5 flex items-center justify-between">
           <span className="block text-[12px] text-muted-foreground">Etiquetas que se muestran</span>
-          <span className="text-[11px] text-muted-foreground/60">{showcase.length}/3</span>
+          <span className="text-[11px] text-muted-foreground/60">{showcase.length}/5</span>
         </div>
         <p className="mb-2 text-[11.5px] text-muted-foreground/70">
-          Elige hasta 3 etiquetas propias para llevarlas junto a tu nombre. Si no eliges ninguna, se
+          Elige hasta 5 etiquetas propias para llevarlas junto a tu nombre. Si no eliges ninguna, se
           usa OG y tu destacada.
         </p>
         {earned.length ? (

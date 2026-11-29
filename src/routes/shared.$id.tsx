@@ -16,6 +16,7 @@ import {
 import { EntityHero, HeroIconButton } from "@/components/app/EntityHero";
 import { TrackList } from "@/components/app/TrackList";
 import { Cover } from "@/components/app/Cover";
+import { UserAvatar } from "@/components/app/UserAvatar";
 import { useBackdrop } from "@/components/app/Backdrop";
 import { EmptyState, Loading } from "@/components/app/Status";
 import { catalog } from "@/lib/catalog/catalog";
@@ -208,9 +209,11 @@ function SharedPlaylistPage() {
 
         <ul className="mt-3 space-y-2">
           <li className="flex items-center gap-3">
-            <span className="flex size-8 items-center justify-center rounded-full bg-[linear-gradient(145deg,#c9dd93,#70864a)] text-[11px] font-bold text-[#14180e]">
-              {playlist.owner_name.slice(0, 1).toUpperCase()}
-            </span>
+            <UserAvatar
+              src={playlist.owner_avatar}
+              name={playlist.owner_name || playlist.owner_username}
+              className="size-8 text-[11px]"
+            />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[13px] font-medium">
                 {playlist.owner_name || playlist.owner_username}
@@ -225,13 +228,11 @@ function SharedPlaylistPage() {
           </li>
           {q.data.members.map((member) => (
             <li key={member.user_id} className="flex items-center gap-3">
-              {member.avatar_url ? (
-                <Cover src={member.avatar_url} alt="" round className="size-8" />
-              ) : (
-                <span className="flex size-8 items-center justify-center rounded-full bg-white/[0.08] text-[11px] font-bold">
-                  {(member.display_name || member.username).slice(0, 1).toUpperCase()}
-                </span>
-              )}
+              <UserAvatar
+                src={member.avatar_url}
+                name={member.display_name || member.username}
+                className="size-8 text-[11px]"
+              />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[13px] font-medium">
                   {member.display_name || member.username}

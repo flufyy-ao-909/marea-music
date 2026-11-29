@@ -16,13 +16,14 @@ import {
   Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
-import { Cover } from "@/components/app/Cover";
+import { UserAvatar } from "@/components/app/UserAvatar";
 import { LyricsStyleButton } from "@/components/app/LyricsStyleMenu";
 import { Switch } from "@/components/ui/switch";
 import { signOut } from "@/lib/auth/actions";
 import { getSupabase } from "@/lib/auth/client";
 import { useAuth } from "@/lib/auth/use-auth";
-import { discordIdentity, userFromSupabase, userInitials } from "@/lib/auth/user";
+import { discordIdentity, userFromSupabase } from "@/lib/auth/user";
+import { useMyAvatar } from "@/lib/social/feed-queries";
 import { setPlayerState, usePlayer } from "@/lib/player/store";
 import { setUi } from "@/lib/ui-state";
 import { pageHead } from "@/lib/head";
@@ -131,7 +132,7 @@ function Settings() {
   }, [qc, t]);
 
   const name = account?.displayName || account?.username || account?.email || "Tu cuenta";
-  const initials = userInitials(account);
+  const avatar = useMyAvatar();
 
   const changePassword = async () => {
     if (newPassword.length < 8) {
@@ -179,17 +180,11 @@ function Settings() {
           className="pointer-events-none absolute -right-16 -top-20 size-52 rounded-full bg-accent/15 blur-3xl"
         />
         <div className="relative flex items-center gap-4">
-          {account?.avatarUrl ? (
-            <Cover
-              src={account.avatarUrl}
-              round
-              className="size-16 shadow-[0_16px_40px_-18px_rgba(0,0,0,0.9)]"
-            />
-          ) : (
-            <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-[linear-gradient(145deg,#c9dd93,#70864a)] text-[22px] font-bold text-[#14180e] shadow-[0_16px_40px_-18px_rgba(0,0,0,0.9)]">
-              {initials}
-            </span>
-          )}
+          <UserAvatar
+            src={avatar}
+            name={name}
+            className="size-16 shrink-0 text-[22px] shadow-[0_16px_40px_-18px_rgba(0,0,0,0.9)]"
+          />
           <div className="min-w-0 flex-1">
             <p className="truncate text-[18px] font-bold tracking-[-0.02em]">{name}</p>
             <p className="mt-0.5 truncate text-[13px] text-muted-foreground">

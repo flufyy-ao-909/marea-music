@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/auth/use-auth";
+import { userFromSupabase } from "@/lib/auth/user";
 import { catalog } from "@/lib/catalog/catalog";
 import { toClientTrack, type Track } from "@/lib/music/model";
 import { useLikedTracks } from "@/lib/library/queries";
@@ -75,6 +76,17 @@ export function useMyProfile() {
       return (data as Profile | null) ?? null;
     },
   });
+}
+
+/**
+ * The signed-in avatar, with the uploaded profile picture first and the auth
+ * metadata as a fallback for accounts that have not saved a profile yet.
+ */
+export function useMyAvatar(): string | null {
+  const { user } = useAuth();
+  const profile = useMyProfile();
+  const metadata = userFromSupabase(user)?.avatarUrl ?? null;
+  return profile.data?.avatar_url || metadata;
 }
 
 export function useUpdateProfile() {

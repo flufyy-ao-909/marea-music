@@ -291,6 +291,18 @@ export const FRAMES: readonly ProfileFrame[] = [
     minInvites: 1,
   },
   {
+    id: "hielo",
+    label: "Hielo",
+    gradient: "linear-gradient(145deg, #bfe9ff, #7aa7d8 55%, #4a6f9c)",
+    minInvites: 2,
+  },
+  {
+    id: "coral",
+    label: "Coral",
+    gradient: "linear-gradient(145deg, #ffb59a, #ff8a5c 55%, #b4523f)",
+    minInvites: 3,
+  },
+  {
     id: "aurora",
     label: "Aurora",
     gradient: "linear-gradient(145deg, #f0a6c8, #c9a7ff 55%, #8fb7ff)",
@@ -303,10 +315,22 @@ export const FRAMES: readonly ProfileFrame[] = [
     minInvites: 10,
   },
   {
+    id: "prisma",
+    label: "Prisma",
+    gradient: "linear-gradient(145deg, #9de6d0, #8fb7ff 40%, #f0a6c8 72%, #f5c26b)",
+    minInvites: 15,
+  },
+  {
     id: "corona",
     label: "Corona",
     gradient: "linear-gradient(145deg, #f8dc9a, #f5c26b 40%, #9de6d0)",
     minInvites: 20,
+  },
+  {
+    id: "tinta",
+    label: "Tinta",
+    gradient: "linear-gradient(145deg, #d7ff5c, #7db84a 45%, #2f4a26)",
+    minInvites: 30,
   },
 ];
 
@@ -338,6 +362,13 @@ export const INVITE_REWARDS: readonly InviteReward[] = [
     badge: "invitador",
   },
   {
+    at: 3,
+    title: "Ritmo propio",
+    description: "Marco Coral y acento coral para tu perfil.",
+    frame: "coral",
+    accent: "#ff9a76",
+  },
+  {
     at: 5,
     title: "Marea crece",
     description: "Marco Aurora y el acento Aurora para tu perfil.",
@@ -356,6 +387,12 @@ export const INVITE_REWARDS: readonly InviteReward[] = [
     title: "Leyenda de Marea",
     description: "Marco Corona y prioridad en las funciones nuevas.",
     frame: "corona",
+  },
+  {
+    at: 30,
+    title: "Marea infinita",
+    description: "Marco Tinta, el más difícil de ver en la app.",
+    frame: "tinta",
   },
 ];
 

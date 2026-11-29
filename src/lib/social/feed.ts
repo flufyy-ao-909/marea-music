@@ -136,7 +136,7 @@ export async function updateProfile(patch: ProfilePatch): Promise<void> {
   if (patch.pronouns !== undefined) clean["pronouns"] = patch.pronouns.trim().slice(0, 24);
   if (patch.featured_badge !== undefined) clean["featured_badge"] = patch.featured_badge || null;
   if (patch.showcase_badges !== undefined) {
-    clean["showcase_badges"] = [...new Set(patch.showcase_badges)].slice(0, 3);
+    clean["showcase_badges"] = [...new Set(patch.showcase_badges)].slice(0, 5);
   }
   if (patch.avatar_frame !== undefined) {
     clean["avatar_frame"] = FRAMES.some((frame) => frame.id === patch.avatar_frame)
@@ -162,6 +162,23 @@ export async function updateProfile(patch: ProfilePatch): Promise<void> {
       throw new Error("Ese nombre de usuario ya está ocupado.");
     }
     throw error;
+  }
+
+  // Mirror the identity into the auth metadata. Everything that reads the
+  // session (the player, headers, share sheets) then shows the uploaded picture
+  // and the new name instead of an initial from the signup email.
+  const metadata: Record<string, string> = {};
+  if (clean["avatar_url"] !== undefined) {
+    metadata["avatar_url"] = typeof clean["avatar_url"] === "string" ? clean["avatar_url"] : "";
+  }
+  if (clean["display_name"] !== undefined) metadata["display_name"] = String(clean["display_name"]);
+  if (clean["username"] !== undefined) metadata["username"] = String(clean["username"]);
+  if (Object.keys(metadata).length) {
+    try {
+      await db().auth.updateUser({ data: metadata });
+    } catch {
+      // The profile row is already saved: a metadata hiccup must not fail it.
+    }
   }
 }
 

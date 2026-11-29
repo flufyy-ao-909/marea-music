@@ -1,16 +1,20 @@
+import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   BadgeCheck,
+  Check,
   ExternalLink,
   Gift,
   Link2,
   Loader2,
   Settings as SettingsIcon,
+  Share2,
   UserCheck,
   UserPlus,
   UserRound,
 } from "lucide-react";
-import { Cover } from "@/components/app/Cover";
+import { toast } from "sonner";
+import { UserAvatar } from "@/components/app/UserAvatar";
 import { EmptyState, Loading } from "@/components/app/Status";
 import { MediaCard, Section, Shelf } from "@/components/app/Shelf";
 import { useAuth } from "@/lib/auth/use-auth";
@@ -44,6 +48,7 @@ function ProfilePage() {
   const counts = useFollowCounts(profile?.id);
   const toggleFollow = useToggleFollow();
   const invites = useInviteStats();
+  const [copied, setCopied] = useState(false);
 
   if (query.isLoading) return <Loading />;
   if (!profile) {
@@ -68,6 +73,30 @@ function ProfilePage() {
         ? [{ label: "", url: profile.link_url }]
         : [];
 
+  const shareProfile = async () => {
+    const url = `${window.location.origin}/u/${profile.username}`;
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: profile.display_name || `@${profile.username}`,
+          text: `Mira el perfil de @${profile.username} en Marea`,
+          url,
+        });
+        return;
+      } catch {
+        // The person closed the share sheet: fall through to copying.
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+      toast.success("Enlace del perfil copiado");
+    } catch {
+      toast.error("No se pudo copiar el enlace.");
+    }
+  };
+
   return (
     <div className="pb-10">
       <div className="relative h-40 w-full overflow-hidden md:h-52">
@@ -77,7 +106,7 @@ function ProfilePage() {
           <div
             className="size-full"
             style={{
-              background: `linear-gradient(135deg, ${accent}44 0%, rgba(11,12,10,0.2) 55%, rgba(11,12,10,0.9) 100%)`,
+              background: `radial-gradient(120% 150% at 12% 0%, ${accent}5c 0%, transparent 55%), radial-gradient(90% 120% at 85% 8%, ${accent}26 0%, transparent 62%), linear-gradient(135deg, ${accent}33 0%, rgba(11,12,10,0.25) 55%, rgba(11,12,10,0.92) 100%)`,
             }}
           />
         )}
@@ -87,21 +116,13 @@ function ProfilePage() {
       <div className="relative -mt-12 px-5 md:px-8">
         <div className="flex items-end gap-4">
           <div className="shrink-0 rounded-full p-[3px]" style={{ background: frame.gradient }}>
-            {profile.avatar_url ? (
-              <Cover
-                src={profile.avatar_url}
-                alt={profile.display_name || profile.username}
-                round
-                className="size-24 border-[3px] border-[#080908] shadow-2xl md:size-28"
-              />
-            ) : (
-              <span
-                className="flex size-24 items-center justify-center rounded-full border-[3px] border-[#080908] text-[32px] font-bold text-[#14180e] shadow-2xl md:size-28"
-                style={{ background: `linear-gradient(145deg, ${accent}, #70864a)` }}
-              >
-                {(profile.display_name || profile.username).slice(0, 1).toUpperCase()}
-              </span>
-            )}
+            <UserAvatar
+              src={profile.avatar_url}
+              name={profile.display_name || profile.username}
+              accent={accent}
+              alt={profile.display_name || profile.username}
+              className="size-24 border-[3px] border-[#080908] text-[32px] shadow-2xl md:size-28"
+            />
           </div>
 
           <div className="mb-1 flex flex-wrap items-center gap-2">
@@ -136,6 +157,18 @@ function ProfilePage() {
                 {following.data ? "Siguiendo" : "Seguir"}
               </button>
             )}
+            <button
+              type="button"
+              onClick={() => void shareProfile()}
+              className="inline-flex h-9 items-center gap-1.5 rounded-[9px] border border-white/10 bg-white/[0.05] px-3 text-[12.5px] font-semibold text-muted-foreground transition-colors hover:text-foreground"
+            >
+              {copied ? (
+                <Check className="size-3.5 text-accent" />
+              ) : (
+                <Share2 className="size-3.5" />
+              )}
+              {copied ? "Copiado" : "Compartir"}
+            </button>
           </div>
         </div>
 

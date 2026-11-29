@@ -15,6 +15,7 @@ import {
 import { currentTrack, setPlayerState, usePlayer } from "@/lib/player/store";
 import { useAuth } from "@/lib/auth/use-auth";
 import { userFromSupabase } from "@/lib/auth/user";
+import { useMyAvatar } from "@/lib/social/feed-queries";
 import { setUi } from "@/lib/ui-state";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -32,6 +33,7 @@ export function MiniPlayer() {
   const touchStart = useRef<number | null>(null);
   const { user } = useAuth();
   const account = userFromSupabase(user);
+  const avatar = useMyAvatar();
   const initial = (account?.displayName || account?.username || account?.email || "M")
     .slice(0, 1)
     .toUpperCase();
@@ -70,8 +72,8 @@ export function MiniPlayer() {
             aria-label={t("nav.settings")}
             className="hidden size-9 shrink-0 overflow-hidden rounded-[8px] bg-[#e7eae1] text-[#0c0e09] shadow-[0_6px_18px_-8px_rgba(0,0,0,0.9)] outline-none ring-offset-2 ring-offset-[#080908] focus-visible:ring-2 focus-visible:ring-headline md:block"
           >
-            {account?.avatarUrl ? (
-              <Cover src={account.avatarUrl} alt="" className="size-full" />
+            {avatar ? (
+              <Cover src={avatar} alt="" className="size-full" />
             ) : (
               <span className="flex size-full items-center justify-center text-[13px] font-semibold">
                 {initial}

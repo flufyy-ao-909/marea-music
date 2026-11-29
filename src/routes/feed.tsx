@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { Cover } from "@/components/app/Cover";
+import { UserAvatar } from "@/components/app/UserAvatar";
 import { EmptyState, Loading } from "@/components/app/Status";
 import { useAuth } from "@/lib/auth/use-auth";
 import { pageHead } from "@/lib/head";
@@ -74,18 +75,11 @@ function Avatar({
       className={cn("shrink-0 rounded-full p-[2px]", size === "md" ? "size-9" : "size-10")}
       style={{ background: ring.gradient }}
     >
-      {avatarUrl ? (
-        <Cover
-          src={avatarUrl}
-          alt=""
-          round
-          className="size-full border-2 border-[#080908] object-cover"
-        />
-      ) : (
-        <span className="flex size-full items-center justify-center rounded-full border-2 border-[#080908] bg-[linear-gradient(145deg,#c9dd93,#70864a)] text-[12px] font-bold text-[#14180e]">
-          {name.slice(0, 1).toUpperCase()}
-        </span>
-      )}
+      <UserAvatar
+        src={avatarUrl}
+        name={name}
+        className="size-full border-2 border-[#080908] text-[12px]"
+      />
     </span>
   );
 }

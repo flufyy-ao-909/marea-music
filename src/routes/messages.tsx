@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Loader2, MessageSquare, Search, Send } from "lucide-react";
 import { toast } from "sonner";
 import { Cover } from "@/components/app/Cover";
+import { UserAvatar } from "@/components/app/UserAvatar";
 import { EmptyState, Loading } from "@/components/app/Status";
 import { pageHead } from "@/lib/head";
 import { useAuth } from "@/lib/auth/use-auth";
@@ -152,15 +153,11 @@ function Messages() {
                     partner?.id === conversation.userId && "bg-white/[0.07]",
                   )}
                 >
-                  {conversation.avatarUrl ? (
-                    <Cover src={conversation.avatarUrl} alt="" round className="size-9" />
-                  ) : (
-                    <span className="flex size-9 items-center justify-center rounded-full bg-[linear-gradient(145deg,#c9dd93,#70864a)] text-[12px] font-bold text-[#14180e]">
-                      {(conversation.displayName || conversation.username)
-                        .slice(0, 1)
-                        .toUpperCase()}
-                    </span>
-                  )}
+                  <UserAvatar
+                    src={conversation.avatarUrl}
+                    name={conversation.displayName || conversation.username}
+                    className="size-9 text-[12px]"
+                  />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center justify-between gap-2">
                       <span className="flex min-w-0 items-center gap-1.5">

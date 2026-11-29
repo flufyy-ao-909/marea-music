@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Globe, Users } from "lucide-react";
-import { Cover } from "@/components/app/Cover";
+import { UserAvatar } from "@/components/app/UserAvatar";
 import { EmptyState, Loading } from "@/components/app/Status";
 import { MediaCard, Section, Shelf } from "@/components/app/Shelf";
 import { useAuth } from "@/lib/auth/use-auth";
@@ -36,13 +36,11 @@ function People() {
           <ul className="mx-5 mt-2 divide-y divide-white/[0.05] rounded-[16px] border border-white/[0.07] bg-white/[0.02] md:mx-8">
             {people.data.map((person) => (
               <li key={person.id} className="flex items-center gap-3 px-4 py-3">
-                {person.avatar_url ? (
-                  <Cover src={person.avatar_url} alt="" round className="size-9" />
-                ) : (
-                  <span className="flex size-9 items-center justify-center rounded-full bg-[linear-gradient(145deg,#c9dd93,#70864a)] text-[12px] font-bold text-[#14180e]">
-                    {(person.display_name || person.username).slice(0, 1).toUpperCase()}
-                  </span>
-                )}
+                <UserAvatar
+                  src={person.avatar_url}
+                  name={person.display_name || person.username}
+                  className="size-9 text-[12px]"
+                />
                 <span className="min-w-0 flex-1">
                   <span className="flex min-w-0 items-center gap-1.5">
                     <span className="truncate text-[14px] font-medium">
