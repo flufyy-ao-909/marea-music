@@ -8,11 +8,13 @@ import {
   Layers,
   ListMusic,
   MessageCircle,
+  ShieldCheck,
   Sparkles,
   Users,
   type LucideIcon,
 } from "lucide-react";
 import {
+  badgesForProfile,
   isVerified,
   orderedBadges,
   rankForBadges,
@@ -25,6 +27,7 @@ import {
 import { cn } from "@/lib/utils";
 
 const ICONS: Record<BadgeIcon, LucideIcon> = {
+  shield: ShieldCheck,
   flame: Flame,
   crown: Crown,
   verified: BadgeCheck,
@@ -62,6 +65,7 @@ export function BadgeChip({
   const Icon = ICONS[badge.icon];
   const isGold = badge.id === "og" || badge.id === "padrino";
   const isVerified = badge.id === "verificado";
+  const isAdmin = badge.id === "admin";
 
   return (
     <span
@@ -70,26 +74,33 @@ export function BadgeChip({
       className={cn(
         "inline-flex shrink-0 items-center gap-1 rounded-full border px-1.5 py-[2px] text-[9px] font-bold uppercase leading-none tracking-[0.08em]",
         isGold && "shadow-[0_0_14px_rgba(245,194,107,0.18)]",
+        isAdmin && "shadow-[0_0_14px_rgba(255,139,107,0.22)]",
         className,
       )}
       style={
-        isGold
+        isAdmin
           ? {
-              color: "#1b160a",
-              borderColor: "#f5c26b",
-              background: "linear-gradient(135deg, #f8dc9a, #e9b45a)",
+              color: "#1b0f0c",
+              borderColor: "#ff8b6b",
+              background: "linear-gradient(135deg, #ffb49a, #ff8b6b)",
             }
-          : isVerified
+          : isGold
             ? {
-                color: "#0c1220",
-                borderColor: "#8fb7ff",
-                background: "linear-gradient(135deg, #bcd2ff, #8fb7ff)",
+                color: "#1b160a",
+                borderColor: "#f5c26b",
+                background: "linear-gradient(135deg, #f8dc9a, #e9b45a)",
               }
-            : {
-                color: badge.color,
-                borderColor: `${badge.color}4d`,
-                background: `${badge.color}14`,
-              }
+            : isVerified
+              ? {
+                  color: "#0c1220",
+                  borderColor: "#8fb7ff",
+                  background: "linear-gradient(135deg, #bcd2ff, #8fb7ff)",
+                }
+              : {
+                  color: badge.color,
+                  borderColor: `${badge.color}4d`,
+                  background: `${badge.color}14`,
+                }
       }
     >
       <Icon className="size-2.5" strokeWidth={2.5} />
@@ -153,8 +164,10 @@ export function UserBadges({
   showRank?: boolean;
   className?: string | undefined;
 }) {
-  const badges = limit ? showcaseBadges(profile, limit) : orderedBadges(profile.badges);
-  const rank = rankForBadges(profile.badges);
+  const ids = badgesForProfile(profile);
+  const withBadges = { ...profile, badges: ids };
+  const badges = limit ? showcaseBadges(withBadges, limit) : orderedBadges(ids);
+  const rank = rankForBadges(ids);
 
   if (!badges.length && !showRank) return null;
 

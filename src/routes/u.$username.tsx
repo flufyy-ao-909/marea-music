@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
-  BadgeCheck,
   Check,
   ExternalLink,
   Gift,
@@ -178,11 +177,6 @@ function ProfilePage() {
           </h1>
           <VerifiedMark profile={profile} />
           <UserBadges profile={profile} showRank className="max-w-full" />
-          {profile.role === "admin" && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-accent/15 px-2.5 py-1 text-[11px] font-semibold text-accent">
-              <BadgeCheck className="size-3.5" /> Admin
-            </span>
-          )}
         </div>
         <p className="mt-0.5 text-[13.5px] text-muted-foreground">
           @{profile.username}

@@ -1,4 +1,5 @@
 export type BadgeId =
+  | "admin"
   | "og"
   | "fundador"
   | "verificado"
@@ -13,6 +14,7 @@ export type BadgeId =
   | "padrino";
 
 export type BadgeIcon =
+  | "shield"
   | "flame"
   | "crown"
   | "verified"
@@ -27,6 +29,7 @@ export type BadgeIcon =
   | "star";
 
 export type BadgeMetric =
+  | "admin"
   | "og"
   | "founder"
   | "verified"
@@ -51,6 +54,17 @@ export interface BadgeDefinition {
 }
 
 export const BADGES: readonly BadgeDefinition[] = [
+  {
+    id: "admin",
+    label: "Admin",
+    short: "ADM",
+    description: "Forma parte del equipo que mantiene Marea.",
+    icon: "shield",
+    color: "#ff8b6b",
+    metric: "admin",
+    target: 1,
+    requirement: "Forma parte del equipo de Marea",
+  },
   {
     id: "og",
     label: "OG",
@@ -238,6 +252,17 @@ export interface BadgeProfile {
   avatar_url?: string | null;
   bio?: string | null;
   status?: string | null;
+  role?: string | null;
+}
+
+/**
+ * The team tag follows the account role, so it shows even on a profile whose
+ * badge list has not been synced yet (and on rows that only carry `role`).
+ */
+export function badgesForProfile(profile: BadgeProfile): string[] {
+  const badges = [...(profile.badges ?? [])];
+  if (profile.role === "admin" && !badges.includes("admin")) badges.unshift("admin");
+  return badges;
 }
 
 export interface BadgeProgress {
@@ -452,6 +477,8 @@ export function showcaseBadges(profile: BadgeProfile, limit = 3): BadgeDefinitio
     ordered.push(id);
   };
 
+  // The team tag always rides first so it is never hidden by the limit.
+  push("admin");
   for (const id of profile.showcase_badges ?? []) push(id);
   if (!ordered.length) {
     push("og");
