@@ -107,6 +107,10 @@ function Radio() {
   );
   const query = personal ? personalQuery : stationQuery;
 
+  // A disabled query stays "pending" forever, so the empty personal station
+  // must not be mistaken for a loading one.
+  const pending = (!personal || likedTracks.length > 0) && query.isPending;
+
   const base = useMemo(() => query.data ?? [], [query.data]);
   const tracks = useMemo(() => {
     const seen = new Set<string>();
@@ -300,7 +304,7 @@ function Radio() {
                 {personal ? "Para ti" : (station?.title ?? "Radio")}
               </h2>
               <p className="mt-0.5 truncate text-[12px] text-white/40">
-                {query.isPending
+                {pending
                   ? "Buscando canciones…"
                   : `${tracks.length} canciones${isStationPlaying ? " · sonando" : ""}`}
               </p>
@@ -344,7 +348,7 @@ function Radio() {
           </div>
         </div>
 
-        {query.isPending ? (
+        {pending ? (
           <div className="mt-4 space-y-2">
             {Array.from({ length: 6 }).map((_, index) => (
               <div
