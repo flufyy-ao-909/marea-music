@@ -1,9 +1,6 @@
 import type { AlbumDetails, CatalogPlaylistDetails } from "@/lib/music/contracts";
 import { InnertubeError, postInnertube } from "./innertubeClient";
-import {
-  mapInnertubeAlbumDetails,
-  mapInnertubePlaylistDetails,
-} from "./innertubeCollectionMapper";
+import { mapInnertubeAlbumDetails, mapInnertubePlaylistDetails } from "./innertubeCollectionMapper";
 
 const ALBUM_PLAYLIST_PREFIX = "OLAK5uy_";
 const ALBUM_BROWSE_ID = /MPREb_[\w-]+/;
@@ -20,10 +17,7 @@ export function isAlbumPlaylistId(id: string): boolean {
   return id.startsWith(ALBUM_PLAYLIST_PREFIX);
 }
 
-async function resolveAlbumBrowseId(
-  albumId: string,
-  signal?: AbortSignal,
-): Promise<string> {
+async function resolveAlbumBrowseId(albumId: string, signal?: AbortSignal): Promise<string> {
   if (!isAlbumPlaylistId(albumId)) return albumId;
   const body = await browse(`VL${albumId}`, signal);
   const browseId = JSON.stringify(body).match(ALBUM_BROWSE_ID)?.[0];
@@ -31,15 +25,9 @@ async function resolveAlbumBrowseId(
   return browseId;
 }
 
-export async function getAlbum(
-  albumId: string,
-  signal?: AbortSignal,
-): Promise<AlbumDetails> {
+export async function getAlbum(albumId: string, signal?: AbortSignal): Promise<AlbumDetails> {
   const browseId = await resolveAlbumBrowseId(albumId, signal);
-  const album = mapInnertubeAlbumDetails(
-    browseId,
-    await browse(browseId, signal),
-  );
+  const album = mapInnertubeAlbumDetails(browseId, await browse(browseId, signal));
   if (!album) throw notFound("Album");
   return album;
 }
@@ -48,13 +36,8 @@ export async function getPlaylist(
   playlistId: string,
   signal?: AbortSignal,
 ): Promise<CatalogPlaylistDetails> {
-  const browseId = /^(VL|MPRE|UC|FE)/.test(playlistId)
-    ? playlistId
-    : `VL${playlistId}`;
-  const playlist = mapInnertubePlaylistDetails(
-    playlistId,
-    await browse(browseId, signal),
-  );
+  const browseId = /^(VL|MPRE|UC|FE)/.test(playlistId) ? playlistId : `VL${playlistId}`;
+  const playlist = mapInnertubePlaylistDetails(playlistId, await browse(browseId, signal));
   if (!playlist) throw notFound("Playlist");
   return playlist;
 }

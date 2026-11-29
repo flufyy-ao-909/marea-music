@@ -9,6 +9,13 @@ import { isYoutubeId, nextIndex, previousIndex, shuffleAround } from "./queue";
 import { YoutubeBackend } from "./youtube";
 import { PlayTracker } from "./telemetry";
 import { isIOSDevice, isMobilePlaybackDevice } from "./platform";
+import { isLoopWrap } from "./loop";
+
+interface PrefetchedStream {
+  trackId: string;
+  videoId: string;
+  url: string;
+}
 
 class PlayerEngine {
   private audio: HTMLAudioElement;
@@ -23,6 +30,10 @@ class PlayerEngine {
   private fallbackVideoId: string | null = null;
   private readonly mobilePlayback = isMobilePlaybackDevice();
   private lastNativeTime = 0;
+  private prefetched: PrefetchedStream | null = null;
+  private prefetchingFor: string | null = null;
+  private wrapHandledAt = 0;
+  private manualSeekUntil = 0;
   private loading = false;
   private mediaPrimed = false;
   private keepAlive: HTMLAudioElement | null = null;
@@ -57,18 +68,12 @@ class PlayerEngine {
       const mount = () => {
         document.body?.appendChild(this.audio);
         if (!isIOSDevice()) return;
-        // A second, permanently silent element keeps WebKit's audio session
-        // active while the real element swaps streams (WebKit bug 261554). It
-        // also makes hardware/lock-screen transport actions survive suspension.
-        // iOS Safari needs the playback audio session to stay active so that
-      // audio continues when the screen locks. Call enablePlaybackAudioSession
-      // early so the session is established before any async track load.
-      this.enablePlaybackAudioSession();
-      const keepAlive = new Audio(this.silenceUrl);
-        // iOS Safari needs the playback audio session to stay active so that
-        // audio continues when the screen locks. Call enablePlaybackAudioSession
-        // early so the session is established before any async track load.
+        // WebKit bug 261554 needs a second silent media element in the DOM for
+        // source switches while the page is suspended. It must NOT play: a
+        // second playing element competes for the iOS audio session and can
+        // pause the real track when the screen locks.
         this.enablePlaybackAudioSession();
+        const keepAlive = new Audio(this.silenceUrl);
         keepAlive.id = "marea-audio-keepalive";
         keepAlive.loop = true;
         keepAlive.preload = "auto";
@@ -89,21 +94,17 @@ class PlayerEngine {
     });
     a.addEventListener("waiting", () => setPlayerState({ buffering: true }));
     a.addEventListener("timeupdate", () => {
-      if (!this.isNative() || this.loading) return;
+      if (!this.isNative() || this.loading || a.seeking) return;
       const time = a.currentTime;
       // Mobile playback loops the element so iOS keeps its audio session open.
       // A jump from the end to the start is therefore the real "track ended".
       if (
         this.mobilePlayback &&
         a.loop &&
-        Number.isFinite(a.duration) &&
-        a.duration > 2 &&
-        !a.seeking &&
-        this.lastNativeTime > a.duration - 1.25 &&
-        time < 0.75
+        Date.now() >= this.manualSeekUntil &&
+        isLoopWrap(this.lastNativeTime, time, a.duration)
       ) {
-        this.lastNativeTime = 0;
-        this.onEnded();
+        this.handleLoopWrap();
         return;
       }
       this.lastNativeTime = time;
@@ -119,6 +120,17 @@ class PlayerEngine {
     });
     a.addEventListener("loadedmetadata", () => this.syncMediaSessionPosition());
     a.addEventListener("seeking", () => {
+      if (!this.isNative() || this.loading) return;
+      const manual = Date.now() < this.manualSeekUntil;
+      if (
+        !manual &&
+        this.mobilePlayback &&
+        a.loop &&
+        isLoopWrap(this.lastNativeTime, a.currentTime, a.duration)
+      ) {
+        this.handleLoopWrap();
+        return;
+      }
       this.lastNativeTime = a.currentTime;
     });
     document.addEventListener("visibilitychange", () => {
@@ -326,8 +338,10 @@ class PlayerEngine {
 
   private startKeepAlive() {
     const keepAlive = this.keepAlive;
-    if (!keepAlive || !keepAlive.paused) return;
-    void keepAlive.play().catch(() => undefined);
+    if (!keepAlive || keepAlive.readyState >= 1) return;
+    // Only load it: a second playing element can take the audio session away
+    // from the real track on iOS.
+    keepAlive.load();
   }
 
   private stopKeepAlive() {
@@ -366,6 +380,7 @@ class PlayerEngine {
     const list = tracks.filter((t) => t.id);
     if (!list.length) return;
     this.unlock();
+    this.prefetched = null;
     const { shuffle } = getPlayerState();
     const start = Math.min(Math.max(0, startIndex), list.length - 1);
     const queue = shuffle ? shuffleAround(list, start) : list;
@@ -377,6 +392,7 @@ class PlayerEngine {
     const { queue } = getPlayerState();
     if (!queue[index]) return;
     this.unlock();
+    this.prefetched = null;
     setPlayerState({ index });
     void this.load();
   }
@@ -413,6 +429,7 @@ class PlayerEngine {
     forceProxy = false,
     startAt = 0,
     autoplay = true,
+    direct = false,
   ) {
     setPlayerState({ source });
     this.lastNativeTime = 0;
@@ -422,16 +439,23 @@ class PlayerEngine {
     // Direct audio can be played by the media element on phones. YouTube's
     // signed URLs need relay headers, and any processed/equalized path needs
     // the same-origin relay for CORS, so those stay proxied.
-    this.nativeProxied =
-      forceProxy ||
-      !this.mobilePlayback ||
-      source === "stream" ||
-      (this.mobilePlayback && getPlayerState().eqMobile);
+    // Community uploads already live on a CORS-friendly public bucket, so the
+    // element can play them straight: the relay only understands YouTube.
+    this.nativeProxied = direct
+      ? forceProxy || (this.mobilePlayback && getPlayerState().eqMobile)
+      : forceProxy ||
+        !this.mobilePlayback ||
+        source === "stream" ||
+        (this.mobilePlayback && getPlayerState().eqMobile);
     this.enablePlaybackAudioSession();
     this.applyCrossOrigin();
     this.audio.loop = this.mobilePlayback;
+    // Pause inside the same event that detected the track change. iOS will not
+    // start a new source after an await while the screen is locked.
+    this.audio.pause();
     this.audio.src = this.nativeProxied ? audioProxyUrl(url) : url;
     if (startAt > 0) {
+      this.manualSeekUntil = Date.now() + 1_500;
       const seek = () => {
         if (token !== this.token) return;
         try {
@@ -444,6 +468,9 @@ class PlayerEngine {
       else this.audio.addEventListener("loadedmetadata", seek, { once: true });
     }
     this.applyEq();
+    // Start resolving the next URL while this stream is still loading. The
+    // play event will reuse the in-flight lookup instead of starting one late.
+    this.prefetchNext();
     if (!autoplay) {
       setPlayerState({ buffering: false, isPlaying: false });
       return;
@@ -482,16 +509,34 @@ class PlayerEngine {
   }
 
   private async playFallback(track: Track, token: number) {
+    // Uploaded music brings its own audio URL: there is nothing to resolve.
+    if (track.audioUrl) {
+      this.fallbackVideoId = null;
+      await this.startNative(track.audioUrl, "stream", token, false, 0, true, true);
+      return;
+    }
+    const prefetched = this.prefetched?.trackId === track.id ? this.prefetched : null;
+    if (prefetched) {
+      if (token !== this.token) return;
+      this.prefetched = null;
+      this.fallbackVideoId = prefetched.videoId;
+      await this.startNative(prefetched.url, "stream", token);
+      return;
+    }
     const videoId = await this.resolveVideoId(track);
     if (token !== this.token) return;
     if (!videoId) {
+      // Unlike the async stream lookup, an unresolvable track has no later
+      // source swap, so stop any previous audio instead of leaving it playing.
+      this.audio.pause();
       this.loading = false;
       setPlayerState({ buffering: false, error: "Esta canción no se puede reproducir." });
       return;
     }
     this.fallbackVideoId = videoId;
-    this.audio.pause();
-    this.audio.removeAttribute("src");
+    // Do not pause or remove the current source while the stream is being
+    // resolved: if the page is hidden, that ends the iOS audio session before
+    // the new URL exists. startNative swaps the source when it is ready.
     try {
       const stream = await catalog.stream(videoId, this.preferredCodec());
       if (token !== this.token) return;
@@ -504,6 +549,88 @@ class PlayerEngine {
     }
     if (token !== this.token) return;
     await this.playIframe(videoId, token);
+  }
+
+  // Start a stream URL that was resolved while the current track was playing.
+  // This runs inside the loop event, so iOS swaps sources synchronously instead
+  // of waiting for a network request after the screen is locked.
+  private playPrefetched(index: number, prefetched: PrefetchedStream): boolean {
+    const s = getPlayerState();
+    const track = s.queue[index];
+    if (!track || track.id !== prefetched.trackId) return false;
+    const token = ++this.token;
+    this.prefetched = null;
+    this.loading = false;
+    this.yt.pause();
+    if (this.ytTimer) clearInterval(this.ytTimer);
+    this.ytTimer = null;
+    this.tracker.start(track, s.context);
+    this.updateMetadata(track);
+    setPlayerState({
+      index,
+      positionMs: 0,
+      durationMs: track.durationMs,
+      buffering: true,
+      error: null,
+      isPlaying: false,
+    });
+    this.fallbackVideoId = prefetched.videoId;
+    void this.startNative(prefetched.url, "stream", token);
+    return true;
+  }
+
+  // Resolve the next track while the current one is still audible. The URL is
+  // ready before the loop wrap, which is essential when iOS suspends the page.
+  private prefetchNext() {
+    if (!this.mobilePlayback || this.src() !== "stream") return;
+    const s = getPlayerState();
+    // Repeat-one loops the same element, but a manual "next" from the lock
+    // screen still advances, so keep that track warm too.
+    const next = nextIndex(s.queue.length, s.index, s.repeat === "one" ? "all" : s.repeat);
+    if (next === null) return;
+    const track = s.queue[next];
+    const current = currentTrack(s);
+    // Uploads are not in the YouTube catalog, so there is no stream to warm up.
+    if (!track || track.audioUrl || !current || track.id === current.id) return;
+    if (this.prefetched?.trackId === track.id || this.prefetchingFor === track.id) return;
+    this.prefetchingFor = track.id;
+    const currentId = current.id;
+    void this.fetchStream(track)
+      .then((stream) => {
+        if (!stream) return;
+        // Ignore a result if the current track or the next slot moved on.
+        const now = getPlayerState();
+        const nextNow = nextIndex(
+          now.queue.length,
+          now.index,
+          now.repeat === "one" ? "all" : now.repeat,
+        );
+        if (!currentTrack(now) || currentTrack(now)?.id !== currentId) return;
+        if (nextNow === null || now.queue[nextNow]?.id !== stream.trackId) return;
+        this.prefetched = stream;
+      })
+      .finally(() => {
+        if (this.prefetchingFor === track.id) this.prefetchingFor = null;
+      });
+  }
+
+  private async fetchStream(track: Track): Promise<PrefetchedStream | null> {
+    const videoId = await this.resolveVideoId(track);
+    if (!videoId) return null;
+    try {
+      const stream = await catalog.stream(videoId, this.preferredCodec());
+      return stream?.url ? { trackId: track.id, videoId, url: stream.url } : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private handleLoopWrap() {
+    const now = Date.now();
+    if (now - this.wrapHandledAt < 1_000) return;
+    this.wrapHandledAt = now;
+    this.lastNativeTime = 0;
+    this.onEnded();
   }
 
   private async playIframe(videoId: string, token: number) {
@@ -541,6 +668,10 @@ class PlayerEngine {
     if (this.ctx?.state === "suspended") void this.ctx.resume();
     setPlayerState({ isPlaying: true, buffering: false, error: null });
     this.tracker.playing();
+    // Re-register after playback starts: iOS sometimes ignores handlers
+    // registered before the Now Playing session exists.
+    this.setupMediaSession();
+    this.prefetchNext();
     this.syncMediaSessionState("playing");
     this.syncMediaSessionPosition();
   }
@@ -555,6 +686,9 @@ class PlayerEngine {
     const { repeat } = getPlayerState();
     this.tracker.completed(repeat === "one");
     if (repeat === "one") {
+      // The mobile element is already looping. Pausing or seek(0) here
+      // closes the background session on iOS.
+      if (this.mobilePlayback && this.src() === "stream" && this.audio.loop) return;
       this.seek(0);
       this.resume();
       return;
@@ -592,7 +726,24 @@ class PlayerEngine {
       s.index,
       s.repeat === "one" && !auto ? "all" : s.repeat === "one" ? "off" : s.repeat,
     );
+    // With one track on repeat-all, the looping element already continues; do
+    // not pause it to reload the same stream while the screen is locked.
+    if (
+      auto &&
+      n === s.index &&
+      this.mobilePlayback &&
+      this.src() === "stream" &&
+      this.audio.loop
+    ) {
+      return;
+    }
     if (n !== null) {
+      const nextTrack = s.queue[n];
+      const prefetched = this.prefetched;
+      if (nextTrack && prefetched?.trackId === nextTrack.id) {
+        if (this.playPrefetched(n, prefetched)) return;
+      }
+      this.prefetched = null;
       setPlayerState({ index: n });
       void this.load();
       return;
@@ -601,6 +752,7 @@ class PlayerEngine {
       void this.appendRadio(true);
       return;
     }
+    this.prefetched = null;
     this.tracker.flush();
     this.stopBackends();
     this.stopKeepAlive();
@@ -614,11 +766,13 @@ class PlayerEngine {
       this.seek(0);
       return;
     }
+    this.prefetched = null;
     setPlayerState({ index: previousIndex(s.queue.length, s.index, s.repeat) });
     void this.load();
   }
 
   seek(ms: number) {
+    this.manualSeekUntil = Date.now() + 1_500;
     const s = getPlayerState();
     if (ms < s.positionMs) this.tracker.seekBack();
     if (s.source === "youtube") this.yt.seek(ms);
@@ -650,17 +804,20 @@ class PlayerEngine {
       const base = idx >= 0 ? s.original : s.queue;
       setPlayerState({ shuffle: false, queue: base, index: idx >= 0 ? idx : s.index });
     }
+    this.prefetchNext();
   }
 
   cycleRepeat() {
     const r = getPlayerState().repeat;
     setPlayerState({ repeat: r === "off" ? "all" : r === "all" ? "one" : "off" });
+    this.prefetchNext();
   }
 
   addToQueue(track: Track) {
     const s = getPlayerState();
     if (!currentTrack(s)) return this.playTracks([track]);
     setPlayerState({ queue: [...s.queue, track], original: [...s.original, track] });
+    this.prefetchNext();
   }
 
   playNext(track: Track) {
@@ -669,6 +826,7 @@ class PlayerEngine {
     const queue = s.queue.slice();
     queue.splice(s.index + 1, 0, track);
     setPlayerState({ queue, original: [...s.original, track] });
+    this.prefetchNext();
   }
 
   removeFromQueue(index: number) {
@@ -681,6 +839,7 @@ class PlayerEngine {
       original: s.original.filter((t) => t !== removed),
       index: index < s.index ? s.index - 1 : s.index,
     });
+    this.prefetchNext();
   }
 
   async startRadio(track: Track) {
@@ -691,7 +850,8 @@ class PlayerEngine {
   private async appendRadio(playAfter: boolean) {
     const s = getPlayerState();
     const seed = currentTrack(s);
-    if (!seed || this.radioLoading) return;
+    // Uploads are not catalog tracks: there is no radio seed for them.
+    if (!seed || seed.audioUrl || this.radioLoading) return;
     this.radioLoading = true;
     try {
       const res = await catalog.radio(seed.id, 25);
@@ -707,6 +867,7 @@ class PlayerEngine {
         setPlayerState({ index: now.queue.length });
         void this.load();
       }
+      this.prefetchNext();
     } catch {
       if (playAfter) setPlayerState({ isPlaying: false });
     } finally {
@@ -719,6 +880,8 @@ class PlayerEngine {
     this.stopBackends();
     this.stopKeepAlive();
     this.audio.removeAttribute("src");
+    this.prefetched = null;
+    this.prefetchingFor = null;
     this.nativeUrl = null;
     this.nativeToken = this.token;
     this.loading = false;
@@ -748,25 +911,22 @@ class PlayerEngine {
   private setupMediaSession() {
     if (!("mediaSession" in navigator)) return;
     const ms = navigator.mediaSession;
-    const set = (a: MediaSessionAction, h: MediaSessionActionHandler) => {
+    const set = (a: MediaSessionAction, h: MediaSessionActionHandler | null) => {
       try {
         ms.setActionHandler(a, h);
       } catch {
         // Some platforms expose only a subset of the hardware actions.
       }
     };
-    const seekBy = (seconds: number) => {
-      const { positionMs, durationMs } = getPlayerState();
-      const max = durationMs > 0 ? durationMs : Number.POSITIVE_INFINITY;
-      this.seek(Math.max(0, Math.min(max, positionMs + seconds * 1000)));
-    };
     set("play", () => this.resume());
     set("pause", () => this.pause());
     set("stop", () => this.pause());
     set("previoustrack", () => this.previous());
     set("nexttrack", () => this.next());
-    set("seekbackward", (d) => seekBy(-(d.seekOffset ?? 10)));
-    set("seekforward", (d) => seekBy(d.seekOffset ?? 10));
+    // iOS falls back to its ±10s buttons when these are present and then hides
+    // previous/next on the Dynamic Island. The app still supports seekto.
+    set("seekbackward", null);
+    set("seekforward", null);
     set("seekto", (d) => {
       if (d.seekTime !== undefined) this.seek(d.seekTime * 1000);
     });

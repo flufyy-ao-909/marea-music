@@ -126,11 +126,7 @@ export function getQueryTokens(query: string): string[] {
 export function isJunkVideo(title: string, query: string): boolean {
   const normTitle = normalizeSearchText(title);
   const normQuery = normalizeSearchText(query);
-  if (
-    JUNK_PHRASES.some(
-      (phrase) => normTitle.includes(phrase) && !normQuery.includes(phrase),
-    )
-  ) {
+  if (JUNK_PHRASES.some((phrase) => normTitle.includes(phrase) && !normQuery.includes(phrase))) {
     return true;
   }
   const userWantsMod = MOD_WORDS.some((mod) => normQuery.includes(mod));
@@ -146,7 +142,6 @@ export function matchesQueryWell(
   if (tokens.length === 0) return true;
   const combined = normalizeSearchText(`${title} ${artistNames.join(" ")}`);
   const matched = tokens.filter((token) => combined.includes(token)).length;
-  const threshold =
-    tokens.length <= 2 ? tokens.length : Math.ceil(tokens.length * 0.75);
+  const threshold = tokens.length <= 2 ? tokens.length : Math.ceil(tokens.length * 0.75);
   return matched >= threshold;
 }

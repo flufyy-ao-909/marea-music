@@ -9,13 +9,8 @@ describe("cover palette", () => {
 
   it("extracts colourful buckets and ignores dark or transparent pixels", () => {
     const pixels = new Uint8ClampedArray([
-      230, 40, 55, 255,
-      230, 40, 55, 255,
-      30, 30, 30, 255,
-      250, 250, 250, 255,
-      40, 90, 220, 255,
-      40, 90, 220, 255,
-      0, 0, 0, 0,
+      230, 40, 55, 255, 230, 40, 55, 255, 30, 30, 30, 255, 250, 250, 250, 255, 40, 90, 220, 255, 40,
+      90, 220, 255, 0, 0, 0, 0,
     ]);
     const palette = paletteFromPixels(pixels, "cover");
     expect(palette.primary).toMatch(/^hsl\(\d+ \d+% \d+%\)$/);

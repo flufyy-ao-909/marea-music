@@ -1,6 +1,15 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
-import { Disc3, Heart, Library as LibraryIcon, Loader2, Plus, Users } from "lucide-react";
+import {
+  Disc3,
+  Heart,
+  Library as LibraryIcon,
+  Loader2,
+  Plus,
+  Radio as RadioIcon,
+  Upload,
+  Users,
+} from "lucide-react";
 import { MediaCard, Section, Shelf } from "@/components/app/Shelf";
 import { useBackdrop } from "@/components/app/Backdrop";
 import { useCreatePlaylist, usePlaylists, useSaved } from "@/lib/library/queries";
@@ -66,6 +75,21 @@ function Library() {
             </button>
           ))}
         </div>
+      </div>
+
+      <div className="flex flex-wrap gap-2 px-5 pt-4 md:px-8">
+        <Link
+          to="/radio"
+          className="inline-flex h-9 items-center gap-2 rounded-[10px] bg-white/[0.05] px-3.5 text-[12.5px] font-semibold text-white/75 transition-colors hover:bg-white/[0.09] hover:text-white"
+        >
+          <RadioIcon className="size-4" /> Radios
+        </Link>
+        <Link
+          to="/uploads"
+          className="inline-flex h-9 items-center gap-2 rounded-[10px] bg-white/[0.05] px-3.5 text-[12.5px] font-semibold text-white/75 transition-colors hover:bg-white/[0.09] hover:text-white"
+        >
+          <Upload className="size-4" /> Subidas de la comunidad
+        </Link>
       </div>
 
       {tab === "playlists" && (

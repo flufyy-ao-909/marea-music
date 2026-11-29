@@ -21,11 +21,7 @@ export async function searchRaw(
   signal?: AbortSignal,
 ): Promise<SearchResult[]> {
   const params = filter ? SEARCH_PARAMS[filter] : undefined;
-  const body = await postInnertube(
-    "search",
-    { query, ...(params ? { params } : {}) },
-    { signal },
-  );
+  const body = await postInnertube("search", { query, ...(params ? { params } : {}) }, { signal });
   return mapSearchResponse(body);
 }
 
@@ -33,15 +29,11 @@ function onlyTracks(results: SearchResult[]): TrackResult[] {
   return results.filter((item): item is TrackResult => item.type === "track");
 }
 
-function settledOrEmpty(
-  result: PromiseSettledResult<SearchResult[]>,
-): SearchResult[] {
+function settledOrEmpty(result: PromiseSettledResult<SearchResult[]>): SearchResult[] {
   return result.status === "fulfilled" ? result.value : [];
 }
 
-function throwIfAllFailed(
-  results: PromiseSettledResult<SearchResult[]>[],
-): void {
+function throwIfAllFailed(results: PromiseSettledResult<SearchResult[]>[]): void {
   const firstFailure = results.find((result) => result.status === "rejected");
   if (firstFailure && results.every((result) => result.status === "rejected")) {
     throw firstFailure.reason;
@@ -69,9 +61,7 @@ function createCollector(enrichment: Map<string, TrackResult>) {
     }
     const detailed = enrichment.get(item.id);
     results.push(
-      detailed && detailed.durationMs > 0 && !item.durationMs
-        ? { ...item, ...detailed }
-        : item,
+      detailed && detailed.durationMs > 0 && !item.durationMs ? { ...item, ...detailed } : item,
     );
   };
   return { results, add };
@@ -93,9 +83,7 @@ async function searchTracksAndMixed(
     onlyTracks(settledOrEmpty(settled[1])),
     onlyTracks(settledOrEmpty(settled[2])),
   ];
-  const enrichment = new Map(
-    [...tracks, ...videos].map((track) => [track.id, track] as const),
-  );
+  const enrichment = new Map([...tracks, ...videos].map((track) => [track.id, track] as const));
   const qualifiedVideos = videos.filter(
     (video) => !isJunkVideo(video.title, query) && matches(query, video),
   );

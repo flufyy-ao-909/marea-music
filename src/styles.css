@@ -945,3 +945,77 @@ input[type="range"].marea-range::-moz-range-thumb {
     opacity: 0.42;
   }
 }
+
+/* Firefox (Gecko) paints these full-screen blurs and blend modes far more
+   slowly than Chromium, which made the whole app feel sluggish on laptops and
+   phones. Keep the look with static gradients and cheaper blur radii there. */
+@supports (-moz-appearance: none) {
+  .marea-glass,
+  .backdrop-blur,
+  .backdrop-blur-sm,
+  .backdrop-blur-md,
+  .backdrop-blur-lg,
+  .backdrop-blur-xl,
+  .backdrop-blur-2xl,
+  .backdrop-blur-3xl {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background-color: color-mix(in oklab, var(--background) 88%, transparent);
+  }
+
+  .ambient-cover {
+    filter: blur(44px) saturate(1.3);
+    will-change: auto;
+  }
+
+  .ambient-cover-page {
+    filter: blur(40px) saturate(1.25);
+  }
+
+  .ambient-cover-echo,
+  .ambient-beam {
+    display: none;
+  }
+
+  .ambient-wash {
+    filter: blur(12px);
+    opacity: 0.44;
+    will-change: auto;
+  }
+
+  .ambient-orb {
+    filter: blur(52px);
+    will-change: auto;
+  }
+
+  .animate-cover-drift,
+  .animate-cover-drift-reverse,
+  .animate-ambient-pan,
+  .animate-beam,
+  .animate-float-a,
+  .animate-float-b,
+  .animate-drift,
+  .animate-sheen {
+    animation: none;
+  }
+
+  .ambient-grain {
+    display: none;
+  }
+}
+
+/* Anyone who asks the system for less motion gets the still version. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-cover-drift,
+  .animate-cover-drift-reverse,
+  .animate-ambient-pan,
+  .animate-beam,
+  .animate-float-a,
+  .animate-float-b,
+  .animate-drift,
+  .animate-sheen,
+  .lyric-line-enter,
+  .lyric-dust {
+    animation: none !important;
+  }
+}

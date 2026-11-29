@@ -1,13 +1,17 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   AudioLines,
   ExternalLink,
+  Gift,
   Languages,
   LockKeyhole,
   LogOut,
   MessageCircle,
   MicVocal,
+  Music4,
+  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
 } from "lucide-react";
@@ -23,8 +27,12 @@ import { setPlayerState, usePlayer } from "@/lib/player/store";
 import { setUi } from "@/lib/ui-state";
 import { pageHead } from "@/lib/head";
 import { ProfileEditor } from "@/components/settings/ProfileEditor";
+import { ImportFavoritesDialog } from "@/components/settings/ImportFavoritesDialog";
 import { InstallRow } from "@/components/settings/InstallRow";
 import { LibraryUploadRow } from "@/components/settings/LibraryUploadRow";
+import { useInviteStats } from "@/lib/social/invites-queries";
+import { linkDiscordAccount } from "@/lib/social/invites";
+import { useMyProfile } from "@/lib/social/feed-queries";
 import { cn } from "@/lib/utils";
 import { LOCALES, useI18n, type Locale } from "@/lib/i18n";
 
@@ -52,7 +60,11 @@ function Settings() {
   const { user } = useAuth();
   const account = userFromSupabase(user);
   const autoplay = usePlayer((s) => s.autoplay);
+  const qc = useQueryClient();
+  const invites = useInviteStats();
+  const profile = useMyProfile();
   const [signingOut, setSigningOut] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [newPassword, setNewPassword] = useState("");
   const [savingPassword, setSavingPassword] = useState(false);
   const [inDiscord, setInDiscord] = useState(() => {
@@ -71,6 +83,23 @@ function Settings() {
     const query = new URLSearchParams(window.location.search);
     const result = query.get("discord");
     if (!result) return;
+    const linkedId = query.get("discord_id") ?? "";
+    const linkedName = query.get("discord_username") ?? "";
+    if ((result === "joined" || result === "already") && /^[0-9]{5,25}$/.test(linkedId)) {
+      void linkDiscordAccount(linkedId, linkedName)
+        .then(() => {
+          void qc.invalidateQueries({ queryKey: ["social"] });
+          void qc.invalidateQueries({ queryKey: ["library"] });
+          toast.success("Cuenta de Discord vinculada y verificada");
+        })
+        .catch((error: unknown) => {
+          toast.error(
+            error instanceof Error ? error.message : "No se pudo vincular la cuenta de Discord.",
+          );
+        });
+    }
+    query.delete("discord_id");
+    query.delete("discord_username");
     if (result === "joined") {
       toast.success(t("settings.discordConnected"));
       setInDiscord(true);
@@ -99,7 +128,7 @@ function Settings() {
       "",
       `${window.location.pathname}${search ? `?${search}` : ""}`,
     );
-  }, [t]);
+  }, [qc, t]);
 
   const name = account?.displayName || account?.username || account?.email || "Tu cuenta";
   const initials = userInitials(account);
@@ -224,6 +253,23 @@ function Settings() {
         </button>
       </Group>
 
+      <Group title="Tu música">
+        <button type="button" onClick={() => setImportOpen(true)} className={row}>
+          <span className="flex min-w-0 items-center gap-3">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-white/[0.06]">
+              <Music4 className="size-4 text-accent" />
+            </span>
+            <span>
+              <span className="block text-[14px] font-medium">Importar favoritos</span>
+              <span className="block text-[12px] text-muted-foreground">
+                Trae a Me gusta tus canciones de Spotify o YouTube, o pega tu lista.
+              </span>
+            </span>
+          </span>
+          <span className="shrink-0 text-[12px] font-semibold text-accent">Abrir</span>
+        </button>
+      </Group>
+
       <Group title={t("settings.playback")}>
         <div className={row}>
           <span className="flex min-w-0 items-center gap-3">
@@ -284,19 +330,19 @@ function Settings() {
       </Group>
 
       <Group title={t("settings.community")}>
-        {discord || inDiscord ? (
+        {profile.data?.verified_at || discord || inDiscord ? (
           <div className={row}>
             <span className="flex min-w-0 items-center gap-3">
               <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-accent/10 text-accent">
-                <MessageCircle className="size-4" />
+                <ShieldCheck className="size-4" />
               </span>
               <span>
-                <span className="block text-[14px] font-medium">
-                  {t("settings.discordConnected")}
-                </span>
+                <span className="block text-[14px] font-medium">Cuenta verificada</span>
                 <span className="block text-[12px] text-muted-foreground">
-                  {discord?.username ? `@${discord.username} · ` : ""}
-                  {t("settings.discordConnectedText")}
+                  {profile.data?.discord_username || discord?.username
+                    ? `@${profile.data?.discord_username || discord?.username} · `
+                    : ""}
+                  Discord vinculado al bot de Marea.
                 </span>
               </span>
             </span>
@@ -309,15 +355,32 @@ function Settings() {
                 <MessageCircle className="size-4 text-accent" />
               </span>
               <span>
-                <span className="block text-[14px] font-medium">{t("settings.linkDiscord")}</span>
+                <span className="block text-[14px] font-medium">Verificar con Discord</span>
                 <span className="block text-[12px] text-muted-foreground">
-                  {t("settings.linkDiscordText")}
+                  Vincula tu cuenta, entra al servidor y el bot te da el rol al reaccionar ✅.
                 </span>
               </span>
             </span>
             <ExternalLink className="size-4 shrink-0 text-muted-foreground" />
           </button>
         )}
+        <div className="mx-4 h-px bg-white/[0.05]" />
+        <Link to="/invite" className={row}>
+          <span className="flex min-w-0 items-center gap-3">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-white/[0.06]">
+              <Gift className="size-4 text-[#f5c26b]" />
+            </span>
+            <span>
+              <span className="block text-[14px] font-medium">Invitaciones</span>
+              <span className="block text-[12px] text-muted-foreground">
+                {invites.data?.count
+                  ? `${invites.data.count} personas con tu código · premios de personalización`
+                  : "Comparte tu código y desbloquea marcos y etiquetas."}
+              </span>
+            </span>
+          </span>
+          <span className="shrink-0 text-[12px] font-semibold text-accent">Ver</span>
+        </Link>
       </Group>
 
       <Group title={t("settings.security")}>
@@ -371,6 +434,8 @@ function Settings() {
           </span>
         </button>
       </Group>
+
+      <ImportFavoritesDialog open={importOpen} onClose={() => setImportOpen(false)} />
 
       <div className="mt-8 px-1 text-[11px] leading-relaxed text-muted-foreground/50">
         <p>Marea · beta</p>

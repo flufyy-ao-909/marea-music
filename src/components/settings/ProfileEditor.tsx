@@ -1,9 +1,17 @@
 import { useEffect, useRef, useState } from "react";
-import { ImagePlus, Link2, Loader2 } from "lucide-react";
+import { Check, ImagePlus, Link2, Loader2, Lock, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
-import { uploadProfileImage } from "@/lib/social/feed";
+import { uploadProfileImage, type ProfileLink } from "@/lib/social/feed";
 import { useMyProfile, useUpdateProfile } from "@/lib/social/feed-queries";
-import { orderedBadges, type BadgeId } from "@/lib/social/badges";
+import { useInviteStats } from "@/lib/social/invites-queries";
+import {
+  FRAMES,
+  frameById,
+  orderedBadges,
+  unlockedFrames,
+  type BadgeId,
+} from "@/lib/social/badges";
+import { processProfileImage } from "@/lib/social/image";
 import { BadgeGlyph, UserBadges } from "@/components/social/UserBadges";
 import { cn } from "@/lib/utils";
 
@@ -12,9 +20,16 @@ const field =
 
 const ACCENTS = ["#c9dd93", "#8fb7ff", "#f0a6c8", "#f5c26b", "#9de6d0", "#c9a7ff"];
 
+function linksOf(value: ProfileLink[] | null | undefined): ProfileLink[] {
+  return (value ?? [])
+    .slice(0, 4)
+    .map((link) => ({ label: link.label ?? "", url: link.url ?? "" }));
+}
+
 export function ProfileEditor() {
   const profile = useMyProfile();
   const update = useUpdateProfile();
+  const invites = useInviteStats();
   const [displayName, setDisplayName] = useState("");
   const [username, setUsername] = useState("");
   const [bio, setBio] = useState("");
@@ -23,9 +38,12 @@ export function ProfileEditor() {
   const [avatarUrl, setAvatarUrl] = useState("");
   const [bannerUrl, setBannerUrl] = useState("");
   const [pronouns, setPronouns] = useState("");
-  const [linkUrl, setLinkUrl] = useState("");
+  const [links, setLinks] = useState<ProfileLink[]>([]);
+  const [frame, setFrame] = useState("none");
+  const [showcase, setShowcase] = useState<BadgeId[]>([]);
   const [featuredBadge, setFeaturedBadge] = useState<BadgeId | "">("");
   const [uploading, setUploading] = useState<"avatar" | "banner" | null>(null);
+  const [dragging, setDragging] = useState<"avatar" | "banner" | null>(null);
   const avatarInput = useRef<HTMLInputElement | null>(null);
   const bannerInput = useRef<HTMLInputElement | null>(null);
 
@@ -40,17 +58,33 @@ export function ProfileEditor() {
     setAvatarUrl(data.avatar_url ?? "");
     setBannerUrl(data.banner_url ?? "");
     setPronouns(data.pronouns ?? "");
-    setLinkUrl(data.link_url ?? "");
+    setLinks(
+      linksOf(data.profile_links).length
+        ? linksOf(data.profile_links)
+        : data.link_url
+          ? [{ label: "", url: data.link_url }]
+          : [],
+    );
+    setFrame(data.avatar_frame || "none");
+    setShowcase(
+      (data.showcase_badges ?? []).filter((id): id is BadgeId => Boolean(id)) as BadgeId[],
+    );
     setFeaturedBadge((data.featured_badge as BadgeId | null) ?? "");
   }, [profile.data]);
 
   const data = profile.data;
   const earned = orderedBadges(data?.badges);
+  const inviteCount = invites.data?.count ?? 0;
+  const frames = unlockedFrames(inviteCount);
+  const activeFrame = frameById(frame);
 
   const save = () => {
-    const cleanLink = linkUrl.trim();
-    if (cleanLink && !/^https?:\/\/[^\s]+$/i.test(cleanLink)) {
-      toast.error("El enlace debe empezar por http:// o https://.");
+    const cleanLinks = links
+      .map((link) => ({ label: link.label.trim(), url: link.url.trim() }))
+      .filter((link) => link.url.length > 0);
+    const bad = cleanLinks.find((link) => !/^https?:\/\/[^\s]+$/i.test(link.url));
+    if (bad) {
+      toast.error("Cada enlace debe empezar por http:// o https://.");
       return;
     }
     update.mutate({
@@ -62,7 +96,10 @@ export function ProfileEditor() {
       avatar_url: avatarUrl,
       banner_url: bannerUrl,
       pronouns,
-      link_url: cleanLink || null,
+      link_url: cleanLinks[0]?.url ?? null,
+      profile_links: cleanLinks,
+      avatar_frame: frame,
+      showcase_badges: showcase,
       featured_badge: featuredBadge || null,
     });
   };
@@ -71,7 +108,8 @@ export function ProfileEditor() {
     if (!file) return;
     setUploading(kind);
     try {
-      const url = await uploadProfileImage(file, kind);
+      const processed = await processProfileImage(file, kind);
+      const url = await uploadProfileImage(processed, kind);
       if (kind === "avatar") {
         setAvatarUrl(url);
         update.mutate({ avatar_url: url });
@@ -83,48 +121,111 @@ export function ProfileEditor() {
       toast.error(error instanceof Error ? error.message : "No se pudo subir la imagen.");
     } finally {
       setUploading(null);
+      setDragging(null);
     }
   };
 
+  const clearImage = (kind: "avatar" | "banner") => {
+    if (kind === "avatar") {
+      setAvatarUrl("");
+      update.mutate({ avatar_url: null });
+    } else {
+      setBannerUrl("");
+      update.mutate({ banner_url: null });
+    }
+  };
+
+  const toggleShowcase = (id: BadgeId) => {
+    setShowcase((current) => {
+      if (current.includes(id)) return current.filter((badge) => badge !== id);
+      if (current.length >= 3) {
+        toast.info("Puedes mostrar hasta 3 etiquetas. Quita una para añadir otra.");
+        return current;
+      }
+      return [...current, id];
+    });
+  };
+
+  const updateLink = (index: number, patch: Partial<ProfileLink>) => {
+    setLinks((current) =>
+      current.map((link, position) => (position === index ? { ...link, ...patch } : link)),
+    );
+  };
+
+  const previewProfile = data
+    ? { ...data, featured_badge: featuredBadge || null, showcase_badges: showcase }
+    : null;
+
   return (
     <div className="px-4 py-3.5">
-      <div className="flex items-center gap-3">
-        <button
-          type="button"
-          onClick={() => avatarInput.current?.click()}
-          className="group relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/10 bg-white/[0.05]"
-          aria-label="Cambiar avatar"
-        >
-          {avatarUrl ? (
-            <img src={avatarUrl} alt="" className="size-full object-cover" />
-          ) : (
-            <ImagePlus className="size-5 text-muted-foreground" />
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="flex items-center gap-3">
+          <div
+            className="shrink-0 rounded-full p-[2px]"
+            style={{ background: activeFrame.gradient }}
+            onDragOver={(event) => {
+              event.preventDefault();
+              setDragging("avatar");
+            }}
+            onDragLeave={() => setDragging(null)}
+            onDrop={(event) => {
+              event.preventDefault();
+              void pick(event.dataTransfer.files?.[0], "avatar");
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => avatarInput.current?.click()}
+              className={cn(
+                "group relative flex size-16 items-center justify-center overflow-hidden rounded-full border-2 border-[#0b0d0a] bg-white/[0.05] transition",
+                dragging === "avatar" && "ring-2 ring-accent",
+              )}
+              aria-label="Cambiar avatar"
+            >
+              {avatarUrl ? (
+                <img src={avatarUrl} alt="" className="size-full object-cover" />
+              ) : (
+                <ImagePlus className="size-5 text-muted-foreground" />
+              )}
+              {uploading === "avatar" && (
+                <span className="absolute inset-0 flex items-center justify-center bg-black/60">
+                  <Loader2 className="size-5 animate-spin" />
+                </span>
+              )}
+            </button>
+          </div>
+          {avatarUrl && (
+            <button
+              type="button"
+              onClick={() => clearImage("avatar")}
+              className="inline-flex size-7 items-center justify-center rounded-full bg-white/[0.07] text-muted-foreground transition-colors hover:bg-white/[0.12] hover:text-foreground"
+              aria-label="Quitar avatar"
+            >
+              <X className="size-3.5" />
+            </button>
           )}
-          {uploading === "avatar" && (
-            <span className="absolute inset-0 flex items-center justify-center bg-black/60">
-              <Loader2 className="size-5 animate-spin" />
-            </span>
-          )}
-        </button>
-        <input
-          ref={avatarInput}
-          type="file"
-          accept="image/*"
-          className="hidden"
-          onChange={(event) => void pick(event.target.files?.[0], "avatar")}
-        />
+          <input
+            ref={avatarInput}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(event) => void pick(event.target.files?.[0], "avatar")}
+          />
+        </div>
+
         <div className="min-w-0 flex-1">
           <p className="text-[13px] font-medium">Avatar y portada</p>
           <p className="text-[11.5px] text-muted-foreground">
-            Sube una imagen (máx. 5 MB) o pega un enlace.
+            Arrastra una imagen o elige un archivo. La recortamos sola: avatar cuadrado y portada
+            3:1 (máx. 5 MB).
           </p>
-          <div className="mt-1.5 flex gap-2">
+          <div className="mt-1.5 flex flex-wrap gap-2">
             <button
               type="button"
               onClick={() => avatarInput.current?.click()}
               className="inline-flex h-8 items-center gap-1.5 rounded-[8px] bg-white/[0.07] px-2.5 text-[12px] font-medium"
             >
-              Avatar
+              <ImagePlus className="size-3.5" /> Avatar
             </button>
             <button
               type="button"
@@ -138,6 +239,15 @@ export function ProfileEditor() {
               )}
               Portada
             </button>
+            {bannerUrl && (
+              <button
+                type="button"
+                onClick={() => clearImage("banner")}
+                className="inline-flex h-8 items-center gap-1.5 rounded-[8px] bg-white/[0.04] px-2.5 text-[12px] text-muted-foreground transition-colors hover:text-foreground"
+              >
+                <Trash2 className="size-3.5" /> Quitar portada
+              </button>
+            )}
           </div>
           <input
             ref={bannerInput}
@@ -149,13 +259,36 @@ export function ProfileEditor() {
         </div>
       </div>
 
-      {bannerUrl && (
-        <div className="mt-3 h-20 w-full overflow-hidden rounded-[10px] border border-white/10">
+      <div
+        className={cn(
+          "mt-3 h-24 w-full overflow-hidden rounded-[10px] border border-white/10 transition",
+          dragging === "banner" ? "border-accent/60 ring-2 ring-accent/40" : "border-dashed",
+        )}
+        onDragOver={(event) => {
+          event.preventDefault();
+          setDragging("banner");
+        }}
+        onDragLeave={() => setDragging(null)}
+        onDrop={(event) => {
+          event.preventDefault();
+          void pick(event.dataTransfer.files?.[0], "banner");
+        }}
+      >
+        {bannerUrl ? (
           <img src={bannerUrl} alt="" className="size-full object-cover" />
-        </div>
-      )}
+        ) : (
+          <button
+            type="button"
+            onClick={() => bannerInput.current?.click()}
+            className="flex size-full flex-col items-center justify-center gap-1 text-[11.5px] text-muted-foreground"
+          >
+            <ImagePlus className="size-4" />
+            Suelta aquí tu portada (1500×500)
+          </button>
+        )}
+      </div>
 
-      {data && (
+      {previewProfile && (
         <div className="mt-3">
           <span className="mb-1.5 block text-[12px] text-muted-foreground">Así se verá</span>
           <div className="overflow-hidden rounded-[14px] border border-white/[0.08] bg-[#0b0d0a]">
@@ -175,7 +308,10 @@ export function ProfileEditor() {
             />
             <div className="relative px-3 pb-3">
               <div className="-mt-6 flex items-end gap-2.5">
-                <div className="shrink-0 rounded-full p-[2px]" style={{ background: accent }}>
+                <div
+                  className="shrink-0 rounded-full p-[2px]"
+                  style={{ background: activeFrame.gradient }}
+                >
                   {avatarUrl ? (
                     <img
                       src={avatarUrl}
@@ -197,11 +333,7 @@ export function ProfileEditor() {
                       @{username || "usuario"}
                       {pronouns ? ` · ${pronouns}` : ""}
                     </span>
-                    <UserBadges
-                      profile={{ ...data, featured_badge: featuredBadge || null }}
-                      limit={3}
-                      showRank
-                    />
+                    <UserBadges profile={previewProfile} limit={3} showRank />
                   </div>
                 </div>
               </div>
@@ -264,30 +396,68 @@ export function ProfileEditor() {
         </span>
       </label>
 
-      <div className="mt-1 grid gap-3 sm:grid-cols-2">
-        <label className="block">
-          <span className="mb-1.5 block text-[12px] text-muted-foreground">Pronombres</span>
-          <input
-            value={pronouns}
-            onChange={(event) => setPronouns(event.target.value)}
-            maxLength={24}
-            placeholder="ej. ella/she"
-            className={field}
-          />
-        </label>
-        <label className="block">
-          <span className="mb-1.5 block text-[12px] text-muted-foreground">Enlace</span>
-          <div className="relative">
-            <Link2 className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-            <input
-              value={linkUrl}
-              onChange={(event) => setLinkUrl(event.target.value)}
-              maxLength={200}
-              placeholder="https://tuweb.com"
-              className={`${field} pl-8`}
-            />
-          </div>
-        </label>
+      <label className="mt-1 block">
+        <span className="mb-1.5 block text-[12px] text-muted-foreground">Pronombres</span>
+        <input
+          value={pronouns}
+          onChange={(event) => setPronouns(event.target.value)}
+          maxLength={24}
+          placeholder="ej. ella/she"
+          className={`${field} sm:max-w-[220px]`}
+        />
+      </label>
+
+      <div className="mt-3">
+        <div className="mb-1.5 flex items-center justify-between">
+          <span className="block text-[12px] text-muted-foreground">Enlaces del perfil</span>
+          <span className="text-[11px] text-muted-foreground/60">{links.length}/4</span>
+        </div>
+        <p className="mb-2 text-[11.5px] text-muted-foreground/70">
+          Tu web, tu Instagram, tu canal… aparecen como botones en tu perfil.
+        </p>
+        <div className="space-y-2">
+          {links.map((link, index) => (
+            <div key={index} className="flex items-center gap-1.5">
+              <input
+                value={link.label}
+                onChange={(event) => updateLink(index, { label: event.target.value })}
+                maxLength={24}
+                placeholder="Nombre"
+                className={`${field} w-[104px] shrink-0`}
+              />
+              <div className="relative min-w-0 flex-1">
+                <Link2 className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                <input
+                  value={link.url}
+                  onChange={(event) => updateLink(index, { url: event.target.value })}
+                  maxLength={200}
+                  inputMode="url"
+                  placeholder="https://…"
+                  className={`${field} pl-8`}
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setLinks((current) => current.filter((_, position) => position !== index))
+                }
+                className="inline-flex size-9 shrink-0 items-center justify-center rounded-[8px] bg-white/[0.04] text-muted-foreground transition-colors hover:text-destructive"
+                aria-label="Quitar enlace"
+              >
+                <Trash2 className="size-3.5" />
+              </button>
+            </div>
+          ))}
+        </div>
+        {links.length < 4 && (
+          <button
+            type="button"
+            onClick={() => setLinks((current) => [...current, { label: "", url: "" }])}
+            className="mt-2 inline-flex h-8 items-center gap-1.5 rounded-[8px] bg-white/[0.06] px-2.5 text-[12px] font-medium text-white/80 transition-colors hover:bg-white/[0.1] hover:text-white"
+          >
+            <Plus className="size-3.5" /> Añadir enlace
+          </button>
+        )}
       </div>
 
       <div className="mt-3">
@@ -324,69 +494,136 @@ export function ProfileEditor() {
       </div>
 
       <div className="mt-3">
-        <span className="mb-1.5 block text-[12px] text-muted-foreground">Etiqueta destacada</span>
+        <span className="mb-1.5 block text-[12px] text-muted-foreground">Marco del avatar</span>
         <p className="mb-2 text-[11.5px] text-muted-foreground/70">
-          Aparece justo después de OG, junto a tu nombre.
+          Se desbloquean con invitaciones. Tienes {inviteCount}.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {FRAMES.map((item) => {
+            const unlocked = frames.some((entry) => entry.id === item.id);
+            const selected = frame === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                disabled={!unlocked}
+                onClick={() => setFrame(item.id)}
+                aria-pressed={selected}
+                className={cn(
+                  "inline-flex items-center gap-2 rounded-full border px-2.5 py-1.5 text-[11.5px] font-medium transition-colors",
+                  selected
+                    ? "border-white/30 bg-white/[0.1] text-white"
+                    : "border-white/10 bg-white/[0.03] text-muted-foreground hover:text-foreground",
+                  !unlocked && "cursor-not-allowed opacity-50",
+                )}
+                title={unlocked ? item.label : `${item.label} · ${item.minInvites} invitaciones`}
+              >
+                <span
+                  className="size-4 rounded-full"
+                  style={{
+                    background: item.id === "none" ? "transparent" : item.gradient,
+                    border: item.id === "none" ? "1px dashed rgba(255,255,255,0.4)" : "none",
+                  }}
+                />
+                {item.label}
+                {!unlocked && <Lock className="size-3" />}
+                {selected && <Check className="size-3 text-accent" />}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="mt-3">
+        <div className="mb-1.5 flex items-center justify-between">
+          <span className="block text-[12px] text-muted-foreground">Etiquetas que se muestran</span>
+          <span className="text-[11px] text-muted-foreground/60">{showcase.length}/3</span>
+        </div>
+        <p className="mb-2 text-[11.5px] text-muted-foreground/70">
+          Elige hasta 3 etiquetas propias para llevarlas junto a tu nombre. Si no eliges ninguna, se
+          usa OG y tu destacada.
         </p>
         {earned.length ? (
           <div className="flex flex-wrap gap-1.5">
-            <button
-              type="button"
-              onClick={() => setFeaturedBadge("")}
-              aria-pressed={!featuredBadge}
-              className={cn(
-                "inline-flex h-7 items-center rounded-full border px-2.5 text-[10.5px] font-semibold transition-colors",
-                !featuredBadge
-                  ? "border-white/25 bg-white/[0.1] text-white"
-                  : "border-white/10 bg-white/[0.04] text-muted-foreground hover:text-foreground",
-              )}
-            >
-              Automática
-            </button>
-            {earned.map((badge) => (
+            {earned.map((badge) => {
+              const selected = showcase.includes(badge.id);
+              return (
+                <button
+                  key={badge.id}
+                  type="button"
+                  onClick={() => toggleShowcase(badge.id)}
+                  aria-pressed={selected}
+                  className={cn(
+                    "inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-[10.5px] font-semibold transition-colors",
+                    selected
+                      ? "border-white/30 bg-white/[0.12] text-white"
+                      : "border-white/10 bg-white/[0.04] text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {selected ? (
+                    <Check className="size-3" />
+                  ) : (
+                    <BadgeGlyph badge={badge} className="size-3" />
+                  )}
+                  {badge.label}
+                </button>
+              );
+            })}
+            {showcase.length > 0 && (
               <button
-                key={badge.id}
                 type="button"
-                onClick={() => setFeaturedBadge(badge.id)}
-                aria-pressed={featuredBadge === badge.id}
-                className={cn(
-                  "inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-[10.5px] font-semibold transition-colors",
-                  featuredBadge === badge.id
-                    ? "border-white/25 bg-white/[0.1] text-white"
-                    : "border-white/10 bg-white/[0.04] text-muted-foreground hover:text-foreground",
-                )}
+                onClick={() => setShowcase([])}
+                className="inline-flex h-7 items-center rounded-full border border-white/10 px-2.5 text-[10.5px] text-muted-foreground hover:text-foreground"
               >
-                <BadgeGlyph badge={badge} className="size-3" />
-                {badge.label}
+                Automática
               </button>
-            ))}
+            )}
           </div>
         ) : (
           <p className="rounded-[9px] border border-dashed border-white/10 bg-white/[0.02] px-3 py-2.5 text-[11.5px] text-muted-foreground">
             Todavía no tienes etiquetas. Abre tu perfil y completa las misiones para ganarlas.
           </p>
         )}
-      </div>
 
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <label className="block">
-          <span className="mb-1.5 block text-[12px] text-muted-foreground">URL del avatar</span>
-          <input
-            value={avatarUrl}
-            onChange={(event) => setAvatarUrl(event.target.value)}
-            placeholder="https://…"
-            className={field}
-          />
-        </label>
-        <label className="block">
-          <span className="mb-1.5 block text-[12px] text-muted-foreground">URL de la portada</span>
-          <input
-            value={bannerUrl}
-            onChange={(event) => setBannerUrl(event.target.value)}
-            placeholder="https://…"
-            className={field}
-          />
-        </label>
+        {earned.length > 0 && (
+          <div className="mt-3">
+            <span className="mb-1.5 block text-[12px] text-muted-foreground">
+              Etiqueta destacada
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => setFeaturedBadge("")}
+                aria-pressed={!featuredBadge}
+                className={cn(
+                  "inline-flex h-7 items-center rounded-full border px-2.5 text-[10.5px] font-semibold transition-colors",
+                  !featuredBadge
+                    ? "border-white/25 bg-white/[0.1] text-white"
+                    : "border-white/10 bg-white/[0.04] text-muted-foreground hover:text-foreground",
+                )}
+              >
+                Sin destacada
+              </button>
+              {earned.map((badge) => (
+                <button
+                  key={badge.id}
+                  type="button"
+                  onClick={() => setFeaturedBadge(badge.id)}
+                  aria-pressed={featuredBadge === badge.id}
+                  className={cn(
+                    "inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-[10.5px] font-semibold transition-colors",
+                    featuredBadge === badge.id
+                      ? "border-white/25 bg-white/[0.1] text-white"
+                      : "border-white/10 bg-white/[0.04] text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  <BadgeGlyph badge={badge} className="size-3" />
+                  {badge.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       <button

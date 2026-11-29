@@ -5,9 +5,11 @@ import {
   Library,
   ListMusic,
   MessageSquare,
+  Radio,
   Rss,
   Search,
   Settings,
+  Upload,
 } from "lucide-react";
 import { Cover } from "./Cover";
 import { usePlaylists } from "@/lib/library/queries";
@@ -81,6 +83,31 @@ export function Sidebar() {
       </nav>
 
       <div className="my-3.5 h-px w-7 bg-white/[0.08]" />
+
+      <div className="mb-3 flex flex-col items-center gap-1">
+        <Link
+          to="/radio"
+          aria-label="Radios"
+          className="group rail-button outline-none focus-visible:ring-2 focus-visible:ring-headline"
+          activeProps={{
+            className: "!bg-white/[0.09] !text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]",
+          }}
+        >
+          <Radio className="size-[18px]" />
+          <RailTip>Radios</RailTip>
+        </Link>
+        <Link
+          to="/uploads"
+          aria-label="Subidas"
+          className="group rail-button outline-none focus-visible:ring-2 focus-visible:ring-headline"
+          activeProps={{
+            className: "!bg-white/[0.09] !text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]",
+          }}
+        >
+          <Upload className="size-[18px]" />
+          <RailTip>Subidas</RailTip>
+        </Link>
+      </div>
 
       <div className="flex flex-col items-center gap-1">
         <Link

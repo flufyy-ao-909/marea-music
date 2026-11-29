@@ -9,11 +9,7 @@ import {
   yearFromRuns,
 } from "./innertubeJson";
 import { coverFromThumbnail } from "./innertubeThumbnail";
-import {
-  durationFromRuns,
-  hasExplicitBadge,
-  parseDurationMs,
-} from "./innertubeTrackMapper";
+import { durationFromRuns, hasExplicitBadge, parseDurationMs } from "./innertubeTrackMapper";
 
 function endpointFrom(
   card: JsonRecord,
@@ -21,18 +17,13 @@ function endpointFrom(
   kind: string,
   idKey: string,
 ): JsonRecord | undefined {
-  const candidates = [
-    card["onTap"],
-    titleRun?.["navigationEndpoint"],
-    card["navigationEndpoint"],
-  ];
+  const candidates = [card["onTap"], titleRun?.["navigationEndpoint"], card["navigationEndpoint"]];
   const overlay = asRecord(
-    asRecord(asRecord(card["thumbnailOverlay"])?.["musicItemThumbnailOverlayRenderer"])
-      ?.["content"],
+    asRecord(asRecord(card["thumbnailOverlay"])?.["musicItemThumbnailOverlayRenderer"])?.[
+      "content"
+    ],
   );
-  candidates.push(
-    asRecord(overlay?.["musicPlayButtonRenderer"])?.["playNavigationEndpoint"],
-  );
+  candidates.push(asRecord(overlay?.["musicPlayButtonRenderer"])?.["playNavigationEndpoint"]);
   for (const button of asArray(card["buttons"])) {
     const renderer = asRecord(asRecord(button)?.["buttonRenderer"]);
     candidates.push(renderer?.["command"], renderer?.["navigationEndpoint"]);
@@ -44,9 +35,7 @@ function endpointFrom(
   return undefined;
 }
 
-function plainSubtitleArtist(
-  runs: JsonRecord[],
-): { id: string; name: string }[] {
+function plainSubtitleArtist(runs: JsonRecord[]): { id: string; name: string }[] {
   const candidate = runs.find((run) => {
     const text = typeof run["text"] === "string" ? run["text"].trim() : "";
     if (!text || text === "•") return false;
@@ -73,21 +62,16 @@ export function mapCardShelf(raw: unknown): SearchResult | null {
   const browse = endpointFrom(card, titleRun, "browseEndpoint", "browseId");
   const watch = endpointFrom(card, titleRun, "watchEndpoint", "videoId");
   const pageType = getPageType(browse);
-  const browseId =
-    typeof browse?.["browseId"] === "string" ? browse["browseId"] : undefined;
+  const browseId = typeof browse?.["browseId"] === "string" ? browse["browseId"] : undefined;
   const subtitleRuns = getRuns(card["subtitle"]);
   const isArtist = pageType === "MUSIC_PAGE_TYPE_ARTIST";
   const cover = coverFromThumbnail(card["thumbnail"], { isArtist });
   const coverPart = cover ? { cover } : {};
 
-  if (isArtist && browseId)
-    return { type: "artist", id: browseId, name: title, ...coverPart };
+  if (isArtist && browseId) return { type: "artist", id: browseId, name: title, ...coverPart };
 
   if (pageType === "MUSIC_PAGE_TYPE_ALBUM" && browseId) {
-    const artists = runsToArtists(
-      subtitleRuns,
-      (type) => type === "MUSIC_PAGE_TYPE_ARTIST",
-    );
+    const artists = runsToArtists(subtitleRuns, (type) => type === "MUSIC_PAGE_TYPE_ARTIST");
     return {
       type: "album",
       id: browseId,
@@ -107,8 +91,7 @@ export function mapCardShelf(raw: unknown): SearchResult | null {
 
   if (typeof watch?.["videoId"] === "string") {
     const linked = runsToArtists(subtitleRuns);
-    const artists =
-      linked.length > 0 ? linked : plainSubtitleArtist(subtitleRuns);
+    const artists = linked.length > 0 ? linked : plainSubtitleArtist(subtitleRuns);
     return {
       type: "track",
       id: watch["videoId"],

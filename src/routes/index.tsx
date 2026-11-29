@@ -17,6 +17,7 @@ import { player } from "@/lib/player/engine";
 import { coverOf } from "@/lib/music/model";
 import { useT } from "@/lib/i18n";
 import { setUi } from "@/lib/ui-state";
+import { LaunchStrip } from "@/components/social/LaunchStrip";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [{ title: "Marea — música en el navegador" }] }),
@@ -93,6 +94,8 @@ function Home() {
           </div>
         </div>
       </section>
+
+      <LaunchStrip />
 
       {mixes.length > 0 && (
         <Section

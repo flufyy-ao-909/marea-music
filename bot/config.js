@@ -139,6 +139,10 @@ export const config = {
   /** Se rellena con el ID del mensaje publicado en #✅・verify. */
   verifyMessageId: read("VERIFY_MESSAGE_ID", "1576187602175000620"),
   verifyRoleId: read("VERIFY_ROLE_ID", "1576187325220917320"),
+  /** URL pública de Marea; se usa para comprobar el vínculo y mandar el OAuth. */
+  appUrl: read("MAREA_APP_URL", "").replace(/\/+$/, ""),
+  /** Secreto compartido con el Worker para el endpoint /api/discord/verify. */
+  sharedSecret: read("BOT_SHARED_SECRET", ""),
   honeypot: {
     channelId: read("HONEYPOT_CHANNEL_ID", "1576187398348476426"),
     timeoutMinutes: readNumber("HONEYPOT_TIMEOUT_MINUTES", 1440),

@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/auth/use-auth";
 import { catalog } from "@/lib/catalog/catalog";
@@ -8,16 +8,24 @@ import { getSupabase } from "@/lib/auth/client";
 import { socialKeys } from "./queries";
 import {
   deletePost,
+  followerCounts,
   getProfileByUsername,
+  isFollowing,
   listFeed,
   listUserPublicPlaylists,
+  PROFILE_COLUMNS,
   publishPost,
+  setFollow,
   setPostLike,
   syncMyBadges,
   updateProfile,
+  type FeedFilter,
+  type FeedPost,
   type Profile,
   type ProfilePatch,
 } from "./feed";
+
+const PAGE_SIZE = 20;
 
 export const feedKeys = {
   feed: ["social", "feed"] as const,
@@ -25,14 +33,20 @@ export const feedKeys = {
   me: ["social", "me"] as const,
   badgeProgress: ["social", "badge-progress"] as const,
   userPlaylists: (userId: string) => ["social", "user-playlists", userId] as const,
+  follow: (userId: string) => ["social", "follow", userId] as const,
+  counts: (userId: string) => ["social", "counts", userId] as const,
 };
 
-export function useFeed() {
+export function useFeed(filter: FeedFilter = "all") {
   const signedIn = Boolean(useAuth().user?.id);
-  return useQuery({
-    queryKey: feedKeys.feed,
+  return useInfiniteQuery({
+    queryKey: [...feedKeys.feed, filter],
     enabled: signedIn,
-    queryFn: () => listFeed(),
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) =>
+      listFeed({ filter, limit: PAGE_SIZE, before: pageParam as string | undefined }),
+    getNextPageParam: (lastPage) =>
+      lastPage.length < PAGE_SIZE ? undefined : lastPage[lastPage.length - 1]?.created_at,
     staleTime: 10_000,
   });
 }
@@ -54,9 +68,7 @@ export function useMyProfile() {
     queryFn: async (): Promise<Profile | null> => {
       const { data, error } = await getSupabase()
         .from("profiles")
-        .select(
-          "id, username, display_name, avatar_url, bio, status, accent, banner_url, role, created_at, badges, featured_badge, pronouns, link_url",
-        )
+        .select(PROFILE_COLUMNS)
         .eq("id", userId)
         .maybeSingle();
       if (error) throw error;
@@ -131,15 +143,84 @@ export function useDeletePost() {
   });
 }
 
+// Likes update every loaded page in place, so the feed never jumps while the
+// request is in flight and the count always matches the icon.
 export function useTogglePostLike() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ postId, liked }: { postId: string; liked: boolean }) =>
       setPostLike(postId, liked),
+    onMutate: async ({ postId, liked }) => {
+      await qc.cancelQueries({ queryKey: feedKeys.feed });
+      const snapshot = qc.getQueriesData<{ pages: FeedPost[][]; pageParams: unknown[] }>({
+        queryKey: feedKeys.feed,
+      });
+      qc.setQueriesData<{ pages: FeedPost[][]; pageParams: unknown[] }>(
+        { queryKey: feedKeys.feed },
+        (current) =>
+          current
+            ? {
+                ...current,
+                pages: current.pages.map((page) =>
+                  page.map((post) =>
+                    post.id === postId
+                      ? {
+                          ...post,
+                          liked_by_me: liked,
+                          like_count: Math.max(0, post.like_count + (liked ? 1 : -1)),
+                        }
+                      : post,
+                  ),
+                ),
+              }
+            : current,
+      );
+      return { snapshot };
+    },
+    onError: (_error, _variables, context) => {
+      for (const [key, data] of context?.snapshot ?? []) qc.setQueryData(key, data);
+      toast.error("No se pudo actualizar el me gusta.");
+    },
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: feedKeys.feed });
     },
-    onError: () => toast.error("No se pudo actualizar el me gusta."),
+  });
+}
+
+// ---- follows ----------------------------------------------------------------
+
+export function useIsFollowing(userId: string | undefined) {
+  const signedIn = Boolean(useAuth().user?.id);
+  return useQuery({
+    queryKey: feedKeys.follow(userId ?? ""),
+    enabled: signedIn && Boolean(userId),
+    queryFn: () => isFollowing(userId as string),
+  });
+}
+
+export function useFollowCounts(userId: string | undefined) {
+  return useQuery({
+    queryKey: feedKeys.counts(userId ?? ""),
+    enabled: Boolean(userId),
+    queryFn: () => followerCounts(userId as string),
+    staleTime: 60_000,
+  });
+}
+
+export function useToggleFollow() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ userId, following }: { userId: string; following: boolean }) =>
+      setFollow(userId, following),
+    onSuccess: (_data, { userId, following }) => {
+      toast.success(following ? "Ahora sigues a esta persona" : "Has dejado de seguirla");
+      void qc.invalidateQueries({ queryKey: feedKeys.follow(userId) });
+      void qc.invalidateQueries({ queryKey: feedKeys.counts(userId) });
+      void qc.invalidateQueries({ queryKey: feedKeys.feed });
+    },
+    onError: (error: unknown) => {
+      toast.error(error instanceof Error ? error.message : "No se pudo actualizar.");
+    },
   });
 }
 

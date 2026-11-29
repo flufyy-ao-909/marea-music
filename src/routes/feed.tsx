@@ -1,6 +1,17 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { Heart, Loader2, ListMusic, Send, Trash2, Users } from "lucide-react";
+import {
+  Heart,
+  ListMusic,
+  Loader2,
+  Music4,
+  Play,
+  Send,
+  Trash2,
+  UserPlus,
+  Users,
+  X,
+} from "lucide-react";
 import { Cover } from "@/components/app/Cover";
 import { EmptyState, Loading } from "@/components/app/Status";
 import { useAuth } from "@/lib/auth/use-auth";
@@ -8,8 +19,10 @@ import { pageHead } from "@/lib/head";
 import { cn } from "@/lib/utils";
 import { useSharedPlaylists } from "@/lib/social/queries";
 import { StoriesBar } from "@/components/feed/StoriesBar";
-import { UserBadges } from "@/components/social/UserBadges";
+import { UserBadges, VerifiedMark } from "@/components/social/UserBadges";
 import { player } from "@/lib/player/engine";
+import { currentTrack, usePlayer } from "@/lib/player/store";
+import { frameById } from "@/lib/social/badges";
 import type { Track } from "@/lib/music/model";
 import {
   useDeletePost,
@@ -20,11 +33,18 @@ import {
   useTogglePostLike,
   useTrendingTracks,
 } from "@/lib/social/feed-queries";
+import type { FeedFilter } from "@/lib/social/feed";
 
 export const Route = createFileRoute("/feed")({
   head: pageHead("Feed"),
   component: Feed,
 });
+
+const TABS: { id: FeedFilter; label: string }[] = [
+  { id: "all", label: "Todo" },
+  { id: "following", label: "Siguiendo" },
+  { id: "mine", label: "Tuyo" },
+];
 
 function timeAgo(value: string): string {
   const diff = Date.now() - new Date(value).getTime();
@@ -37,18 +57,56 @@ function timeAgo(value: string): string {
   return days === 1 ? "ayer" : `hace ${days} días`;
 }
 
+function Avatar({
+  avatarUrl,
+  frame,
+  name,
+  size = "md",
+}: {
+  avatarUrl: string | null;
+  frame?: string | null;
+  name: string;
+  size?: "md" | "lg";
+}) {
+  const ring = frameById(frame);
+  return (
+    <span
+      className={cn("shrink-0 rounded-full p-[2px]", size === "md" ? "size-9" : "size-10")}
+      style={{ background: ring.gradient }}
+    >
+      {avatarUrl ? (
+        <Cover
+          src={avatarUrl}
+          alt=""
+          round
+          className="size-full border-2 border-[#080908] object-cover"
+        />
+      ) : (
+        <span className="flex size-full items-center justify-center rounded-full border-2 border-[#080908] bg-[linear-gradient(145deg,#c9dd93,#70864a)] text-[12px] font-bold text-[#14180e]">
+          {name.slice(0, 1).toUpperCase()}
+        </span>
+      )}
+    </span>
+  );
+}
+
 function Feed() {
   const { user } = useAuth();
   const me = useMyProfile();
-  const feed = useFeed();
+  const [filter, setFilter] = useState<FeedFilter>("all");
+  const feed = useFeed(filter);
   const playlists = useSharedPlaylists();
   const publish = usePublishPost();
   const remove = useDeletePost();
   const like = useTogglePostLike();
+  const playing = usePlayer((state) => currentTrack(state));
   const [body, setBody] = useState("");
   const [playlistId, setPlaylistId] = useState("");
+  const [track, setTrack] = useState<Track | null>(null);
 
   const isAdmin = me.data?.role === "admin";
+  const posts = feed.data?.pages.flat() ?? [];
+  const canPublish = Boolean(body.trim() || playlistId || track);
 
   return (
     <div className="mx-auto max-w-2xl pb-10">
@@ -73,13 +131,14 @@ function Feed() {
         className="mx-5 mt-5 rounded-[16px] border border-white/[0.07] bg-white/[0.02] p-4 md:mx-8"
         onSubmit={(event) => {
           event.preventDefault();
-          if (!body.trim() && !playlistId) return;
+          if (!canPublish) return;
           publish.mutate(
-            { body, playlistId: playlistId || null },
+            { body, playlistId: playlistId || null, track },
             {
               onSuccess: () => {
                 setBody("");
                 setPlaylistId("");
+                setTrack(null);
               },
             },
           );
@@ -93,6 +152,27 @@ function Feed() {
           placeholder="Comparte una canción, una lista o lo que estés escuchando…"
           className="w-full resize-none bg-transparent text-[14px] leading-relaxed outline-none placeholder:text-muted-foreground/60"
         />
+
+        {track && (
+          <div className="mb-2 flex items-center gap-2.5 rounded-[10px] border border-white/[0.08] bg-white/[0.04] p-2">
+            <Cover src={track.coverUrl} alt="" className="size-9 rounded-[6px]" />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[12.5px] font-medium">{track.title}</span>
+              <span className="block truncate text-[11px] text-muted-foreground">
+                {track.artists}
+              </span>
+            </span>
+            <button
+              type="button"
+              onClick={() => setTrack(null)}
+              className="inline-flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-white/[0.08] hover:text-foreground"
+              aria-label="Quitar canción"
+            >
+              <X className="size-3.5" />
+            </button>
+          </div>
+        )}
+
         <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center">
           <select
             value={playlistId}
@@ -106,10 +186,21 @@ function Feed() {
               </option>
             ))}
           </select>
+
+          {playing && track?.id !== playing.id && (
+            <button
+              type="button"
+              onClick={() => setTrack(playing)}
+              className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-[9px] border border-white/10 px-3 text-[12.5px] font-medium text-white/80 transition-colors hover:bg-white/[0.06] hover:text-white"
+            >
+              <Music4 className="size-3.5" /> Añadir lo que suena
+            </button>
+          )}
+
           <button
             type="submit"
-            disabled={publish.isPending || (!body.trim() && !playlistId)}
-            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-[9px] bg-headline px-4 text-[13px] font-semibold text-[#111308] transition-transform active:scale-[0.97] disabled:opacity-40"
+            disabled={publish.isPending || !canPublish}
+            className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-[9px] bg-headline px-4 text-[13px] font-semibold text-[#111308] transition-transform active:scale-[0.97] disabled:opacity-40"
           >
             {publish.isPending ? (
               <Loader2 className="size-4 animate-spin" />
@@ -119,105 +210,189 @@ function Feed() {
             Publicar
           </button>
         </div>
+        {body.length > 400 && (
+          <p className="mt-1.5 text-right text-[11px] tabular-nums text-muted-foreground/60">
+            {body.length}/500
+          </p>
+        )}
       </form>
 
-      <Suggestions />
+      <div className="mx-5 mt-4 flex items-center gap-1 md:mx-8">
+        {TABS.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setFilter(tab.id)}
+            aria-pressed={filter === tab.id}
+            className={cn(
+              "h-8 rounded-[9px] px-3.5 text-[12.5px] font-semibold transition-colors",
+              filter === tab.id
+                ? "bg-white/[0.1] text-white"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
 
       {feed.isLoading ? (
         <Loading />
-      ) : feed.data?.length ? (
-        <ul className="mx-5 mt-5 space-y-3 md:mx-8">
-          {feed.data.map((post) => {
-            const mine = post.user_id === user?.id;
-            const canDelete = mine || isAdmin;
-            return (
-              <li
-                key={post.id}
-                className="rounded-[16px] border border-white/[0.07] bg-white/[0.02] p-4"
-              >
-                <div className="flex items-center gap-3">
-                  <Link
-                    to="/u/$username"
-                    params={{ username: post.username }}
-                    className="flex min-w-0 items-center gap-3"
-                  >
-                    {post.avatar_url ? (
-                      <Cover src={post.avatar_url} alt="" round className="size-9" />
-                    ) : (
-                      <span className="flex size-9 items-center justify-center rounded-full bg-[linear-gradient(145deg,#c9dd93,#70864a)] text-[12px] font-bold text-[#14180e]">
-                        {(post.display_name || post.username).slice(0, 1).toUpperCase()}
-                      </span>
-                    )}
-                    <span className="min-w-0">
-                      <span className="flex min-w-0 items-center gap-1.5">
-                        <span className="truncate text-[13.5px] font-semibold">
-                          {post.display_name || post.username}
+      ) : posts.length ? (
+        <>
+          <ul className="mx-5 mt-4 space-y-3 md:mx-8">
+            {posts.map((post) => {
+              const mine = post.user_id === user?.id;
+              const canDelete = mine || isAdmin;
+              return (
+                <li
+                  key={post.id}
+                  className="rounded-[16px] border border-white/[0.07] bg-white/[0.02] p-4"
+                >
+                  <div className="flex items-center gap-3">
+                    <Link
+                      to="/u/$username"
+                      params={{ username: post.username }}
+                      className="flex min-w-0 items-center gap-3"
+                    >
+                      <Avatar
+                        avatarUrl={post.avatar_url}
+                        frame={post.avatar_frame}
+                        name={post.display_name || post.username}
+                      />
+                      <span className="min-w-0">
+                        <span className="flex min-w-0 items-center gap-1.5">
+                          <span className="truncate text-[13.5px] font-semibold">
+                            {post.display_name || post.username}
+                          </span>
+                          <VerifiedMark profile={post} className="[&_svg]:size-3.5" />
+                          <UserBadges profile={post} limit={2} />
                         </span>
-                        <UserBadges profile={post} limit={2} />
+                        <span className="block truncate text-[11.5px] text-muted-foreground">
+                          @{post.username} · {timeAgo(post.created_at)}
+                        </span>
                       </span>
-                      <span className="block truncate text-[11.5px] text-muted-foreground">
-                        @{post.username} · {timeAgo(post.created_at)}
-                      </span>
-                    </span>
-                  </Link>
-                  {canDelete && (
+                    </Link>
+                    {canDelete && (
+                      <button
+                        type="button"
+                        onClick={() => remove.mutate(post.id)}
+                        aria-label="Eliminar publicación"
+                        className="ml-auto inline-flex size-8 items-center justify-center rounded-[8px] text-muted-foreground transition-colors hover:bg-white/[0.08] hover:text-foreground"
+                      >
+                        <Trash2 className="size-4" />
+                      </button>
+                    )}
+                  </div>
+
+                  {post.body && (
+                    <p className="mt-3 whitespace-pre-wrap text-[14px] leading-relaxed">
+                      {post.body}
+                    </p>
+                  )}
+
+                  {post.track && (
                     <button
                       type="button"
-                      onClick={() => remove.mutate(post.id)}
-                      aria-label="Eliminar publicación"
-                      className="ml-auto inline-flex size-8 items-center justify-center rounded-[8px] text-muted-foreground transition-colors hover:bg-white/[0.08] hover:text-foreground"
+                      onClick={() => {
+                        if (!post.track) return;
+                        player().playTracks([post.track], 0, "feed:post");
+                      }}
+                      className="mt-3 flex w-full items-center gap-3 rounded-[12px] border border-white/[0.08] bg-white/[0.03] p-2.5 text-left transition-colors hover:bg-white/[0.06]"
                     >
-                      <Trash2 className="size-4" />
+                      <Cover src={post.track.coverUrl} alt="" className="size-11 rounded-[7px]" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[13px] font-medium">
+                          {post.track.title}
+                        </span>
+                        <span className="block truncate text-[11.5px] text-muted-foreground">
+                          {post.track.artists}
+                        </span>
+                      </span>
+                      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-headline text-[#111308]">
+                        <Play className="size-3.5 fill-current" />
+                      </span>
                     </button>
                   )}
-                </div>
 
-                {post.body && (
-                  <p className="mt-3 whitespace-pre-wrap text-[14px] leading-relaxed">
-                    {post.body}
-                  </p>
-                )}
+                  {post.playlist_id && (
+                    <Link
+                      to="/shared/$id"
+                      params={{ id: post.playlist_id }}
+                      className="mt-3 inline-flex items-center gap-2 rounded-[10px] border border-white/[0.08] bg-white/[0.04] px-3 py-2 text-[12.5px] font-medium transition-colors hover:bg-white/[0.07]"
+                    >
+                      <ListMusic className="size-4 text-accent" />
+                      {post.playlist_title ?? "Lista compartida"}
+                    </Link>
+                  )}
 
-                {post.playlist_id && (
-                  <Link
-                    to="/shared/$id"
-                    params={{ id: post.playlist_id }}
-                    className="mt-3 inline-flex items-center gap-2 rounded-[10px] border border-white/[0.08] bg-white/[0.04] px-3 py-2 text-[12.5px] font-medium transition-colors hover:bg-white/[0.07]"
-                  >
-                    <ListMusic className="size-4 text-accent" />
-                    {post.playlist_title ?? "Lista compartida"}
-                  </Link>
-                )}
-
-                <div className="mt-3 flex items-center gap-4">
-                  <button
-                    type="button"
-                    onClick={() => like.mutate({ postId: post.id, liked: !post.liked_by_me })}
-                    className={cn(
-                      "inline-flex items-center gap-1.5 text-[12.5px] transition-colors",
-                      post.liked_by_me
-                        ? "text-accent"
-                        : "text-muted-foreground hover:text-foreground",
+                  <div className="mt-3 flex items-center gap-4">
+                    <button
+                      type="button"
+                      onClick={() => like.mutate({ postId: post.id, liked: !post.liked_by_me })}
+                      className={cn(
+                        "inline-flex items-center gap-1.5 text-[12.5px] transition-colors",
+                        post.liked_by_me
+                          ? "text-accent"
+                          : "text-muted-foreground hover:text-foreground",
+                      )}
+                      aria-pressed={post.liked_by_me}
+                    >
+                      <Heart className={cn("size-4", post.liked_by_me && "fill-current")} />
+                      {post.like_count}
+                    </button>
+                    {!mine && (
+                      <Link
+                        to="/u/$username"
+                        params={{ username: post.username }}
+                        className="inline-flex items-center gap-1.5 text-[12px] text-muted-foreground transition-colors hover:text-foreground"
+                      >
+                        <UserPlus className="size-3.5" /> Ver perfil
+                      </Link>
                     )}
-                    aria-pressed={post.liked_by_me}
-                  >
-                    <Heart className={cn("size-4", post.liked_by_me && "fill-current")} />
-                    {post.like_count}
-                  </button>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+
+          {feed.hasNextPage && (
+            <div className="mx-5 mt-4 flex justify-center md:mx-8">
+              <button
+                type="button"
+                onClick={() => void feed.fetchNextPage()}
+                disabled={feed.isFetchingNextPage}
+                className="inline-flex h-9 items-center gap-2 rounded-[9px] border border-white/10 bg-white/[0.04] px-4 text-[12.5px] font-semibold text-white/75 transition-colors hover:bg-white/[0.08] hover:text-white disabled:opacity-50"
+              >
+                {feed.isFetchingNextPage && <Loader2 className="size-3.5 animate-spin" />}
+                Cargar más
+              </button>
+            </div>
+          )}
+        </>
       ) : (
         <div className="mx-5 md:mx-8">
           <EmptyState
             icon={<Users className="size-5" />}
-            title="El feed está vacío"
-            text="Publica algo o comparte una lista para empezar."
+            title={
+              filter === "following"
+                ? "Aún no sigues a nadie"
+                : filter === "mine"
+                  ? "No has publicado nada"
+                  : "El feed está vacío"
+            }
+            text={
+              filter === "following"
+                ? "Abre un perfil y pulsa Seguir para ver sus novedades aquí."
+                : filter === "mine"
+                  ? "Comparte una canción o una lista para empezar."
+                  : "Publica algo o comparte una lista para empezar."
+            }
           />
         </div>
       )}
+
+      <Suggestions />
     </div>
   );
 }

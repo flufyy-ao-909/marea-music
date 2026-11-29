@@ -102,21 +102,82 @@ export async function getSharedMembers(id: string): Promise<SharedMember[]> {
   return (data ?? []) as SharedMember[];
 }
 
+// Supabase reports the most common creation failures as opaque PostgREST errors;
+// translate them so the toast says what to fix instead of "no se pudo".
+function playlistErrorMessage(message: string): string {
+  if (/row-level security|permission denied|42501/i.test(message)) {
+    return "Tu cuenta todavía no tiene permiso para crear listas. Vuelve a iniciar sesión e inténtalo de nuevo.";
+  }
+  if (/schema cache|kind/i.test(message)) {
+    return "La base de datos está desactualizada: aplica la migración pendiente y vuelve a intentarlo.";
+  }
+  if (/char_length|check constraint|violates/i.test(message)) {
+    return "Ese nombre de lista no es válido. Prueba con otro.";
+  }
+  return `No se pudo crear la lista: ${message}`;
+}
+
 export async function createSharedPlaylist(
   title: string,
   isPublic = false,
   kind: "personal" | "shared" = "shared",
 ): Promise<SharedPlaylist> {
   const owner = await currentUserId();
+  const clean = title.trim();
   const { data, error } = await db()
     .from("playlists")
-    .insert({ owner_id: owner, title: title.trim(), is_public: isPublic, kind })
+    .insert({ owner_id: owner, title: clean, is_public: isPublic, kind })
     .select("id")
-    .single();
-  if (error) throw error;
-  const created = await getSharedPlaylist((data as { id: string }).id);
-  if (!created) throw new Error("La lista se creó pero no se pudo leer.");
-  return created;
+    .maybeSingle();
+  if (error) throw new Error(playlistErrorMessage(error.message));
+
+  // The row exists now even when RETURNING is filtered out by a policy, so look
+  // it up before giving up: the playlist must appear right after creating it.
+  let id = (data as { id: string } | null)?.id ?? null;
+  if (!id) {
+    try {
+      const { data: found } = await db()
+        .from("playlists")
+        .select("id")
+        .eq("owner_id", owner)
+        .eq("title", clean)
+        .eq("kind", kind)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      id = (found as { id: string } | null)?.id ?? null;
+    } catch {
+      id = null;
+    }
+  }
+  if (!id) {
+    throw new Error("La lista se creó, pero no se pudo cargar. Actualiza la página para verla.");
+  }
+
+  const created = await getSharedPlaylist(id).catch(() => null);
+  if (created) return created;
+
+  // The view may lag behind a just-created row; show it with the data we have.
+  const now = new Date().toISOString();
+  return {
+    id,
+    title: clean,
+    description: "",
+    is_public: isPublic,
+    owner_id: owner,
+    owner_username: "",
+    owner_name: "",
+    owner_avatar: null,
+    is_owner: true,
+    my_role: null,
+    track_count: 0,
+    member_count: 0,
+    cover_url: null,
+    created_at: now,
+    updated_at: now,
+    viewer_is_admin: false,
+    kind,
+  };
 }
 
 export async function updateSharedPlaylist(

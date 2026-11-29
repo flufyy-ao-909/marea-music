@@ -11,10 +11,13 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as FeedRouteImport } from './routes/feed'
+import { Route as InviteRouteImport } from './routes/invite'
 import { Route as MessagesRouteImport } from './routes/messages'
 import { Route as PeopleRouteImport } from './routes/people'
+import { Route as RadioRouteImport } from './routes/radio'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as UploadsRouteImport } from './routes/uploads'
 import { Route as AlbumIdRouteImport } from './routes/album.$id'
 import { Route as ApiAudioRouteImport } from './routes/api/audio'
 import { Route as ArtistIdRouteImport } from './routes/artist.$id'
@@ -26,6 +29,7 @@ import { Route as PlaylistIdRouteImport } from './routes/playlist.$id'
 import { Route as SharedIdRouteImport } from './routes/shared.$id'
 import { Route as UUsernameRouteImport } from './routes/u.$username'
 import { Route as ApiDiscordJoinRouteImport } from './routes/api/discord.join'
+import { Route as ApiDiscordVerifyRouteImport } from './routes/api/discord.verify'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -35,6 +39,11 @@ const IndexRoute = IndexRouteImport.update({
 const FeedRoute = FeedRouteImport.update({
   id: '/feed',
   path: '/feed',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InviteRoute = InviteRouteImport.update({
+  id: '/invite',
+  path: '/invite',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MessagesRoute = MessagesRouteImport.update({
@@ -47,6 +56,11 @@ const PeopleRoute = PeopleRouteImport.update({
   path: '/people',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RadioRoute = RadioRouteImport.update({
+  id: '/radio',
+  path: '/radio',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SearchRoute = SearchRouteImport.update({
   id: '/search',
   path: '/search',
@@ -55,6 +69,11 @@ const SearchRoute = SearchRouteImport.update({
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UploadsRoute = UploadsRouteImport.update({
+  id: '/uploads',
+  path: '/uploads',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AlbumIdRoute = AlbumIdRouteImport.update({
@@ -112,14 +131,22 @@ const ApiDiscordJoinRoute = ApiDiscordJoinRouteImport.update({
   path: '/api/discord/join',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiDiscordVerifyRoute = ApiDiscordVerifyRouteImport.update({
+  id: '/api/discord/verify',
+  path: '/api/discord/verify',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/feed': typeof FeedRoute
+  '/invite': typeof InviteRoute
   '/messages': typeof MessagesRoute
   '/people': typeof PeopleRoute
+  '/radio': typeof RadioRoute
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
+  '/uploads': typeof UploadsRoute
   '/album/$id': typeof AlbumIdRoute
   '/api/audio': typeof ApiAudioRoute
   '/artist/$id': typeof ArtistIdRoute
@@ -131,14 +158,18 @@ export interface FileRoutesByFullPath {
   '/u/$username': typeof UUsernameRoute
   '/library/': typeof LibraryIndexRoute
   '/api/discord/join': typeof ApiDiscordJoinRoute
+  '/api/discord/verify': typeof ApiDiscordVerifyRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/feed': typeof FeedRoute
+  '/invite': typeof InviteRoute
   '/messages': typeof MessagesRoute
   '/people': typeof PeopleRoute
+  '/radio': typeof RadioRoute
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
+  '/uploads': typeof UploadsRoute
   '/album/$id': typeof AlbumIdRoute
   '/api/audio': typeof ApiAudioRoute
   '/artist/$id': typeof ArtistIdRoute
@@ -150,15 +181,19 @@ export interface FileRoutesByTo {
   '/u/$username': typeof UUsernameRoute
   '/library': typeof LibraryIndexRoute
   '/api/discord/join': typeof ApiDiscordJoinRoute
+  '/api/discord/verify': typeof ApiDiscordVerifyRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/feed': typeof FeedRoute
+  '/invite': typeof InviteRoute
   '/messages': typeof MessagesRoute
   '/people': typeof PeopleRoute
+  '/radio': typeof RadioRoute
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
+  '/uploads': typeof UploadsRoute
   '/album/$id': typeof AlbumIdRoute
   '/api/audio': typeof ApiAudioRoute
   '/artist/$id': typeof ArtistIdRoute
@@ -170,16 +205,20 @@ export interface FileRoutesById {
   '/u/$username': typeof UUsernameRoute
   '/library/': typeof LibraryIndexRoute
   '/api/discord/join': typeof ApiDiscordJoinRoute
+  '/api/discord/verify': typeof ApiDiscordVerifyRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/feed'
+    | '/invite'
     | '/messages'
     | '/people'
+    | '/radio'
     | '/search'
     | '/settings'
+    | '/uploads'
     | '/album/$id'
     | '/api/audio'
     | '/artist/$id'
@@ -191,14 +230,18 @@ export interface FileRouteTypes {
     | '/u/$username'
     | '/library/'
     | '/api/discord/join'
+    | '/api/discord/verify'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/feed'
+    | '/invite'
     | '/messages'
     | '/people'
+    | '/radio'
     | '/search'
     | '/settings'
+    | '/uploads'
     | '/album/$id'
     | '/api/audio'
     | '/artist/$id'
@@ -210,14 +253,18 @@ export interface FileRouteTypes {
     | '/u/$username'
     | '/library'
     | '/api/discord/join'
+    | '/api/discord/verify'
   id:
     | '__root__'
     | '/'
     | '/feed'
+    | '/invite'
     | '/messages'
     | '/people'
+    | '/radio'
     | '/search'
     | '/settings'
+    | '/uploads'
     | '/album/$id'
     | '/api/audio'
     | '/artist/$id'
@@ -229,15 +276,19 @@ export interface FileRouteTypes {
     | '/u/$username'
     | '/library/'
     | '/api/discord/join'
+    | '/api/discord/verify'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   FeedRoute: typeof FeedRoute
+  InviteRoute: typeof InviteRoute
   MessagesRoute: typeof MessagesRoute
   PeopleRoute: typeof PeopleRoute
+  RadioRoute: typeof RadioRoute
   SearchRoute: typeof SearchRoute
   SettingsRoute: typeof SettingsRoute
+  UploadsRoute: typeof UploadsRoute
   AlbumIdRoute: typeof AlbumIdRoute
   ApiAudioRoute: typeof ApiAudioRoute
   ArtistIdRoute: typeof ArtistIdRoute
@@ -249,6 +300,7 @@ export interface RootRouteChildren {
   UUsernameRoute: typeof UUsernameRoute
   LibraryIndexRoute: typeof LibraryIndexRoute
   ApiDiscordJoinRoute: typeof ApiDiscordJoinRoute
+  ApiDiscordVerifyRoute: typeof ApiDiscordVerifyRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -267,6 +319,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FeedRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/invite': {
+      id: '/invite'
+      path: '/invite'
+      fullPath: '/invite'
+      preLoaderRoute: typeof InviteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/messages': {
       id: '/messages'
       path: '/messages'
@@ -281,6 +340,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PeopleRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/radio': {
+      id: '/radio'
+      path: '/radio'
+      fullPath: '/radio'
+      preLoaderRoute: typeof RadioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/search': {
       id: '/search'
       path: '/search'
@@ -293,6 +359,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/uploads': {
+      id: '/uploads'
+      path: '/uploads'
+      fullPath: '/uploads'
+      preLoaderRoute: typeof UploadsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/album/$id': {
@@ -372,16 +445,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiDiscordJoinRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/discord/verify': {
+      id: '/api/discord/verify'
+      path: '/api/discord/verify'
+      fullPath: '/api/discord/verify'
+      preLoaderRoute: typeof ApiDiscordVerifyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   FeedRoute: FeedRoute,
+  InviteRoute: InviteRoute,
   MessagesRoute: MessagesRoute,
   PeopleRoute: PeopleRoute,
+  RadioRoute: RadioRoute,
   SearchRoute: SearchRoute,
   SettingsRoute: SettingsRoute,
+  UploadsRoute: UploadsRoute,
   AlbumIdRoute: AlbumIdRoute,
   ApiAudioRoute: ApiAudioRoute,
   ArtistIdRoute: ArtistIdRoute,
@@ -393,6 +476,7 @@ const rootRouteChildren: RootRouteChildren = {
   UUsernameRoute: UUsernameRoute,
   LibraryIndexRoute: LibraryIndexRoute,
   ApiDiscordJoinRoute: ApiDiscordJoinRoute,
+  ApiDiscordVerifyRoute: ApiDiscordVerifyRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

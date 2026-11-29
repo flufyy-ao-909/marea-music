@@ -76,10 +76,7 @@ const ANDROID_VR_PROFILE: PlaybackProfile = {
 // VISIONOS is preferred because ANDROID streams can be capped around the first
 // megabyte by YouTube. A visitor id from the public page keeps VISIONOS out of
 // the bot-check wall without needing an account.
-const PROFILES: readonly PlaybackProfile[] = [
-  VISIONOS_PROFILE,
-  ANDROID_PROFILE,
-];
+const PROFILES: readonly PlaybackProfile[] = [VISIONOS_PROFILE, ANDROID_PROFILE];
 
 const PREFERRED_ITAGS = [251, 140, 250, 249, 139];
 const REQUEST_TIMEOUT_MS = 8_000;
@@ -132,9 +129,7 @@ function toAudioFormat(value: unknown): AudioFormat | null {
     url,
     mimeType,
     bitrate,
-    ...(Number.isFinite(contentLength) && contentLength > 0
-      ? { contentLength }
-      : {}),
+    ...(Number.isFinite(contentLength) && contentLength > 0 ? { contentLength } : {}),
   };
 }
 
@@ -150,10 +145,7 @@ export function selectBestAudioFormat(
   preferredCodec?: "opus" | "aac",
 ): AudioFormat | null {
   if (!formats.length) return null;
-  const order =
-    preferredCodec === "aac"
-      ? [140, 139, 251, 250, 249]
-      : PREFERRED_ITAGS;
+  const order = preferredCodec === "aac" ? [140, 139, 251, 250, 249] : PREFERRED_ITAGS;
   for (const itag of order) {
     const match = formats.find((format) => format.itag === itag);
     if (match) return match;
@@ -164,17 +156,14 @@ export function selectBestAudioFormat(
 function expiryFromUrl(url: string): string | null {
   try {
     const expire = Number(new URL(url).searchParams.get("expire"));
-    return Number.isFinite(expire) && expire > 0
-      ? new Date(expire * 1000).toISOString()
-      : null;
+    return Number.isFinite(expire) && expire > 0 ? new Date(expire * 1000).toISOString() : null;
   } catch {
     return null;
   }
 }
 
 export function toResolvedStream(format: AudioFormat): ResolvedAudioStream {
-  const isOpus =
-    format.mimeType.includes("opus") || format.mimeType.includes("webm");
+  const isOpus = format.mimeType.includes("opus") || format.mimeType.includes("webm");
   return {
     url: format.url,
     mimeType: format.mimeType.split(";")[0]?.trim() || "audio/webm",
@@ -232,71 +221,57 @@ async function resolveWithProfile(
   signal?: AbortSignal,
 ): Promise<ResolvedAudioStream> {
   const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
-  const combined = signal
-    ? AbortSignal.any([signal, timeout])
-    : timeout;
+  const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
   let response: Response;
   try {
-    response = await fetch(
-      `${profile.origin}/youtubei/v1/player?prettyPrint=false`,
-      {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          accept: "application/json",
-          "user-agent": profile.userAgent,
-          origin: profile.origin,
-          "x-youtube-client-name": profile.clientIdHeader,
-          "x-youtube-client-version": profile.clientVersion,
-          "x-origin": profile.origin,
-          ...(visitorData ? { "x-goog-visitor-id": visitorData } : {}),
-        },
-        body: JSON.stringify({
-          videoId,
-          contentCheckOk: true,
-          racyCheckOk: true,
-          context: {
-            client: {
-              clientName: profile.clientName,
-              clientVersion: profile.clientVersion,
-              hl: "en",
-              gl: "US",
-              ...(visitorData ? { visitorData } : {}),
-              ...profile.extraContext,
-            },
-            user: { lockedSafetyMode: false },
-          },
-        }),
-        signal: combined,
+    response = await fetch(`${profile.origin}/youtubei/v1/player?prettyPrint=false`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        accept: "application/json",
+        "user-agent": profile.userAgent,
+        origin: profile.origin,
+        "x-youtube-client-name": profile.clientIdHeader,
+        "x-youtube-client-version": profile.clientVersion,
+        "x-origin": profile.origin,
+        ...(visitorData ? { "x-goog-visitor-id": visitorData } : {}),
       },
-    );
+      body: JSON.stringify({
+        videoId,
+        contentCheckOk: true,
+        racyCheckOk: true,
+        context: {
+          client: {
+            clientName: profile.clientName,
+            clientVersion: profile.clientVersion,
+            hl: "en",
+            gl: "US",
+            ...(visitorData ? { visitorData } : {}),
+            ...profile.extraContext,
+          },
+          user: { lockedSafetyMode: false },
+        },
+      }),
+      signal: combined,
+    });
   } catch (error) {
     if (signal?.aborted) throw error;
     throw new YouTubeAudioError(`${profile.clientName} is unreachable.`);
   }
   if (!response.ok) {
-    throw new YouTubeAudioError(
-      `${profile.clientName} answered HTTP ${response.status}.`,
-    );
+    throw new YouTubeAudioError(`${profile.clientName} answered HTTP ${response.status}.`);
   }
   let payload: unknown;
   try {
     payload = (await response.json()) as unknown;
   } catch {
-    throw new YouTubeAudioError(
-      `${profile.clientName} returned invalid JSON.`,
-    );
+    throw new YouTubeAudioError(`${profile.clientName} returned invalid JSON.`);
   }
   const unplayable = playabilityError(payload);
   if (unplayable) throw new YouTubeAudioError(unplayable);
-  const best = selectBestAudioFormat(
-    extractAudioFormats(payload),
-    preferredCodec,
-  );
+  const best = selectBestAudioFormat(extractAudioFormats(payload), preferredCodec);
   if (!best) {
-    throw new YouTubeAudioError(
-      `${profile.clientName} returned no direct audio formats.`,
-    );
+    throw new YouTubeAudioError(`${profile.clientName} returned no direct audio formats.`);
   }
   return toResolvedStream(best);
 }
@@ -312,13 +287,7 @@ export async function resolveDirectAudioStream(
   let visitorData = await getVisitorData();
   for (const profile of PROFILES) {
     try {
-      return await resolveWithProfile(
-        videoId,
-        profile,
-        visitorData,
-        preferredCodec,
-        signal,
-      );
+      return await resolveWithProfile(videoId, profile, visitorData, preferredCodec, signal);
     } catch (error) {
       if (signal?.aborted) throw error;
       const message = error instanceof Error ? error.message : String(error);
@@ -330,7 +299,5 @@ export async function resolveDirectAudioStream(
       }
     }
   }
-  throw new YouTubeAudioError(
-    `No direct audio stream (${failures.join("; ")}).`,
-  );
+  throw new YouTubeAudioError(`No direct audio stream (${failures.join("; ")}).`);
 }

@@ -2,14 +2,18 @@ import {
   BadgeCheck,
   Bookmark,
   Compass,
+  Crown,
   Flame,
+  Gift,
   Layers,
   ListMusic,
   MessageCircle,
+  Sparkles,
   Users,
   type LucideIcon,
 } from "lucide-react";
 import {
+  isVerified,
   orderedBadges,
   rankForBadges,
   showcaseBadges,
@@ -22,6 +26,8 @@ import { cn } from "@/lib/utils";
 
 const ICONS: Record<BadgeIcon, LucideIcon> = {
   flame: Flame,
+  crown: Crown,
+  verified: BadgeCheck,
   id: BadgeCheck,
   list: ListMusic,
   layers: Layers,
@@ -29,6 +35,8 @@ const ICONS: Record<BadgeIcon, LucideIcon> = {
   message: MessageCircle,
   compass: Compass,
   saved: Bookmark,
+  gift: Gift,
+  star: Sparkles,
 };
 
 export function BadgeGlyph({
@@ -52,7 +60,8 @@ export function BadgeChip({
   className?: string | undefined;
 }) {
   const Icon = ICONS[badge.icon];
-  const isOg = badge.id === "og";
+  const isGold = badge.id === "og" || badge.id === "padrino";
+  const isVerified = badge.id === "verificado";
 
   return (
     <span
@@ -60,21 +69,27 @@ export function BadgeChip({
       aria-label={`${badge.label}: ${badge.description}`}
       className={cn(
         "inline-flex shrink-0 items-center gap-1 rounded-full border px-1.5 py-[2px] text-[9px] font-bold uppercase leading-none tracking-[0.08em]",
-        isOg && "shadow-[0_0_14px_rgba(245,194,107,0.18)]",
+        isGold && "shadow-[0_0_14px_rgba(245,194,107,0.18)]",
         className,
       )}
       style={
-        isOg
+        isGold
           ? {
               color: "#1b160a",
               borderColor: "#f5c26b",
               background: "linear-gradient(135deg, #f8dc9a, #e9b45a)",
             }
-          : {
-              color: badge.color,
-              borderColor: `${badge.color}4d`,
-              background: `${badge.color}14`,
-            }
+          : isVerified
+            ? {
+                color: "#0c1220",
+                borderColor: "#8fb7ff",
+                background: "linear-gradient(135deg, #bcd2ff, #8fb7ff)",
+              }
+            : {
+                color: badge.color,
+                borderColor: `${badge.color}4d`,
+                background: `${badge.color}14`,
+              }
       }
     >
       <Icon className="size-2.5" strokeWidth={2.5} />
@@ -108,6 +123,25 @@ export function RankChip({
   );
 }
 
+export function VerifiedMark({
+  profile,
+  className,
+}: {
+  profile: BadgeProfile;
+  className?: string;
+}) {
+  if (!isVerified(profile)) return null;
+  return (
+    <span
+      title="Cuenta verificada con Discord"
+      aria-label="Cuenta verificada con Discord"
+      className={cn("inline-flex shrink-0 text-[#8fb7ff]", className)}
+    >
+      <BadgeCheck className="size-4" strokeWidth={2.4} />
+    </span>
+  );
+}
+
 export function UserBadges({
   profile,
   limit,
@@ -115,7 +149,7 @@ export function UserBadges({
   className,
 }: {
   profile: BadgeProfile;
-  limit?: number;
+  limit?: number | undefined;
   showRank?: boolean;
   className?: string | undefined;
 }) {

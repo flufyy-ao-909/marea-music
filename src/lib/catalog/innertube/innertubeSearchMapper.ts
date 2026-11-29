@@ -1,12 +1,6 @@
 import type { SearchResult, TrackArtist } from "@/lib/music/contracts";
 import { asArray, asRecord, type JsonRecord } from "../json";
-import {
-  getBrowseEndpoint,
-  getPageType,
-  getRuns,
-  getText,
-  runsToArtists,
-} from "./innertubeJson";
+import { getBrowseEndpoint, getPageType, getRuns, getText, runsToArtists } from "./innertubeJson";
 import { mapCardShelf } from "./innertubeCardMapper";
 import { coverFromThumbnail } from "./innertubeThumbnail";
 import { mapInnertubeTrack } from "./innertubeTrackMapper";
@@ -26,8 +20,9 @@ function readListRow(raw: unknown): ListRow | null {
   const columnText = (index: number) =>
     asRecord(
       asRecord(
-        asRecord(asArray(renderer["flexColumns"])[index])
-          ?.["musicResponsiveListItemFlexColumnRenderer"],
+        asRecord(asArray(renderer["flexColumns"])[index])?.[
+          "musicResponsiveListItemFlexColumnRenderer"
+        ],
       )?.["text"],
     );
   const title = getText(columnText(0));
@@ -63,10 +58,7 @@ function mapListRow(row: ListRow): SearchResult | null {
           : undefined,
       )
       .find((value): value is number => value !== undefined);
-    const artists = runsToArtists(
-      row.metadata,
-      (type) => type === "MUSIC_PAGE_TYPE_ARTIST",
-    );
+    const artists = runsToArtists(row.metadata, (type) => type === "MUSIC_PAGE_TYPE_ARTIST");
     return {
       type: "album",
       id: row.browseId,
@@ -118,13 +110,9 @@ function cardArtists(card: SearchResult | null): TrackArtist[] {
 
 function getSearchEntries(response: unknown): SearchEntry[] {
   const tabs = asArray(
-    asRecord(
-      asRecord(asRecord(response)?.["contents"])?.["tabbedSearchResultsRenderer"],
-    )?.["tabs"],
+    asRecord(asRecord(asRecord(response)?.["contents"])?.["tabbedSearchResultsRenderer"])?.["tabs"],
   );
-  const tabContent = asRecord(
-    asRecord(asRecord(tabs[0])?.["tabRenderer"])?.["content"],
-  );
+  const tabContent = asRecord(asRecord(asRecord(tabs[0])?.["tabRenderer"])?.["content"]);
   const sections = asRecord(tabContent?.["sectionListRenderer"])?.["contents"];
   if (!Array.isArray(sections)) return [];
   const plain = (item: unknown): SearchEntry => ({
@@ -135,9 +123,7 @@ function getSearchEntries(response: unknown): SearchEntry[] {
     const record = asRecord(section);
     const cardShelf = asRecord(record?.["musicCardShelfRenderer"]);
     if (cardShelf) {
-      const fallbackArtists = cardArtists(
-        mapCardShelf({ musicCardShelfRenderer: cardShelf }),
-      );
+      const fallbackArtists = cardArtists(mapCardShelf({ musicCardShelfRenderer: cardShelf }));
       return [
         plain(cardShelf),
         ...asArray(cardShelf["contents"]).map((item) => ({

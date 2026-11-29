@@ -5,13 +5,7 @@ import type {
   TrackArtist,
 } from "@/lib/music/contracts";
 import { findFirst, type JsonRecord, walkRecords } from "../json";
-import {
-  getRuns,
-  getText,
-  runPageType,
-  runsToArtists,
-  yearFromRuns,
-} from "./innertubeJson";
+import { getRuns, getText, runPageType, runsToArtists, yearFromRuns } from "./innertubeJson";
 import { coverFromThumbnail } from "./innertubeThumbnail";
 import { mapInnertubeTrack } from "./innertubeTrackMapper";
 import { audioVariantOf } from "./innertubeAudioVariant";
@@ -28,9 +22,7 @@ export function mapInnertubeBrowseTracks(
     const track = mapInnertubeTrack(record, fallbackArtists);
     if (track && !seen.has(track.id)) {
       seen.add(track.id);
-      const audioVariant = markAudioVariants
-        ? audioVariantOf(record)
-        : undefined;
+      const audioVariant = markAudioVariants ? audioVariantOf(record) : undefined;
       tracks.push(audioVariant ? { ...track, audioVariant } : track);
     }
     return true;
@@ -44,16 +36,12 @@ export function trackCountFrom(value: unknown): number | undefined {
 }
 
 export function microformatCover(body: unknown, isArtist = false) {
-  return coverFromThumbnail(
-    findFirst(body, "microformatDataRenderer")?.["thumbnail"],
-    { isArtist },
-  );
+  return coverFromThumbnail(findFirst(body, "microformatDataRenderer")?.["thumbnail"], {
+    isArtist,
+  });
 }
 
-export function mapInnertubeAlbumDetails(
-  id: string,
-  body: unknown,
-): AlbumDetails | null {
+export function mapInnertubeAlbumDetails(id: string, body: unknown): AlbumDetails | null {
   const header = findFirst(body, "musicResponsiveHeaderRenderer");
   const title = getText(header?.["title"]);
   const artists = runsToArtists(
@@ -89,8 +77,7 @@ const NOISE_PATTERNS = [
 
 function isNoise(text: string): boolean {
   const trimmed = text.trim();
-  if (!trimmed || trimmed === "•" || trimmed === "-" || trimmed === "—")
-    return true;
+  if (!trimmed || trimmed === "•" || trimmed === "-" || trimmed === "—") return true;
   return NOISE_PATTERNS.some((pattern) => pattern.test(trimmed));
 }
 
@@ -106,31 +93,23 @@ function playlistMetadata(header: JsonRecord | undefined): {
   description?: string;
 } {
   if (!header) return {};
-  const runs = [
-    ...getRuns(header["straplineTextOne"]),
-    ...getRuns(header["subtitle"]),
-  ];
+  const runs = [...getRuns(header["straplineTextOne"]), ...getRuns(header["subtitle"])];
   const channelRun = runs.find((run) => {
     const type = runPageType(run);
     return (
-      (type === "MUSIC_PAGE_TYPE_USER_CHANNEL" ||
-        type === "MUSIC_PAGE_TYPE_ARTIST") &&
+      (type === "MUSIC_PAGE_TYPE_USER_CHANNEL" || type === "MUSIC_PAGE_TYPE_ARTIST") &&
       typeof run["text"] === "string" &&
       Boolean(run["text"].trim())
     );
   });
-  const parts = [
-    ...splitParts(header["straplineTextOne"]),
-    ...splitParts(header["subtitle"]),
-  ];
+  const parts = [...splitParts(header["straplineTextOne"]), ...splitParts(header["subtitle"])];
   const author =
     typeof channelRun?.["text"] === "string"
       ? channelRun["text"].trim()
       : parts.find((part) => !isNoise(part));
   const remaining = parts.filter((part) => part !== author && !isNoise(part));
   const description =
-    getText(header["description"]) ??
-    (remaining.length > 0 ? remaining.join(", ") : undefined);
+    getText(header["description"]) ?? (remaining.length > 0 ? remaining.join(", ") : undefined);
   return {
     ...(author ? { author } : {}),
     ...(description ? { description } : {}),

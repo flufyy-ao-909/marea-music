@@ -495,8 +495,10 @@ export function useCreatePlaylist() {
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: qk.library });
+      void qc.invalidateQueries({ queryKey: ["social"] });
     },
-    onError: () => toast.error("No se pudo crear la lista."),
+    onError: (error) =>
+      toast.error(error instanceof Error ? error.message : "No se pudo crear la lista."),
   });
 }
 

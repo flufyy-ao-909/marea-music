@@ -1,8 +1,7 @@
 import type { Cover } from "@/lib/music/contracts";
 import { asArray, asRecord } from "../json";
 
-export const artworkHost =
-  /(?:[a-zA-Z0-9_-]+\.googleusercontent\.com|yt3\.ggpht\.com)/i;
+export const artworkHost = /(?:[a-zA-Z0-9_-]+\.googleusercontent\.com|yt3\.ggpht\.com)/i;
 
 interface ThumbnailEntry {
   url: string;
@@ -25,17 +24,14 @@ function isSquareArtwork(entry: ThumbnailEntry): boolean {
 export function toSquareArtworkUrl(url: string, size = 512): string {
   if (!artworkHost.test(url)) return url;
   const suffix = size === 0 ? "=s0" : `=w${size}-h${size}-l90-rj`;
-  if (/=w\d+-h\d+/.test(url))
-    return url.replace(/=w\d+-h\d+(?:-[a-zA-Z0-9_-]+)*/, suffix);
-  if (/=s\d+/.test(url))
-    return url.replace(/=s\d+(?:-[a-zA-Z0-9_-]+)*/, suffix);
+  if (/=w\d+-h\d+/.test(url)) return url.replace(/=w\d+-h\d+(?:-[a-zA-Z0-9_-]+)*/, suffix);
+  if (/=s\d+/.test(url)) return url.replace(/=s\d+(?:-[a-zA-Z0-9_-]+)*/, suffix);
   return `${url}${suffix}`;
 }
 
 function readEntries(thumbnail: unknown): ThumbnailEntry[] {
   const record = asRecord(thumbnail);
-  const inner =
-    asRecord(asRecord(record?.["musicThumbnailRenderer"])?.["thumbnail"]) ?? record;
+  const inner = asRecord(asRecord(record?.["musicThumbnailRenderer"])?.["thumbnail"]) ?? record;
   return asArray(inner?.["thumbnails"])
     .map(asRecord)
     .flatMap((entry) =>

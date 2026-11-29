@@ -10,7 +10,12 @@ export function ArtistLinks({ track, className }: { track: Track; className?: st
         <Fragment key={`${a.name}-${i}`}>
           {i > 0 && ", "}
           {a.id && a.id !== "unknown" ? (
-            <Link to="/artist/$id" params={{ id: a.id }} onClick={(e) => e.stopPropagation()} className="hover:text-foreground hover:underline">
+            <Link
+              to="/artist/$id"
+              params={{ id: a.id }}
+              onClick={(e) => e.stopPropagation()}
+              className="hover:text-foreground hover:underline"
+            >
               {a.name}
             </Link>
           ) : (

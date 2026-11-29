@@ -18,11 +18,7 @@ export function hasExplicitBadge(value: unknown): boolean {
 
 export function parseDurationMs(value: string): number | undefined {
   const parts = value.trim().split(":");
-  if (
-    parts.length < 2 ||
-    parts.length > 3 ||
-    parts.some((part) => !/^\d{1,3}$/.test(part))
-  ) {
+  if (parts.length < 2 || parts.length > 3 || parts.some((part) => !/^\d{1,3}$/.test(part))) {
     return undefined;
   }
   const numbers = parts.map(Number);
@@ -37,9 +33,7 @@ export function parseDurationMs(value: string): number | undefined {
 export function durationFromRuns(runs: JsonRecord[]): number {
   return (
     runs
-      .map((run) =>
-        typeof run["text"] === "string" ? parseDurationMs(run["text"]) : undefined,
-      )
+      .map((run) => (typeof run["text"] === "string" ? parseDurationMs(run["text"]) : undefined))
       .find((duration): duration is number => duration !== undefined) ?? 0
   );
 }
@@ -57,12 +51,7 @@ function columnText(
 function flexRuns(renderer: JsonRecord): JsonRecord[] {
   return asArray(renderer["flexColumns"]).flatMap((_, index) =>
     getRuns(
-      columnText(
-        renderer,
-        "flexColumns",
-        "musicResponsiveListItemFlexColumnRenderer",
-        index,
-      ),
+      columnText(renderer, "flexColumns", "musicResponsiveListItemFlexColumnRenderer", index),
     ),
   );
 }
@@ -70,12 +59,7 @@ function flexRuns(renderer: JsonRecord): JsonRecord[] {
 function fixedRuns(renderer: JsonRecord): JsonRecord[] {
   return asArray(renderer["fixedColumns"]).flatMap((_, index) =>
     getRuns(
-      columnText(
-        renderer,
-        "fixedColumns",
-        "musicResponsiveListItemFixedColumnRenderer",
-        index,
-      ),
+      columnText(renderer, "fixedColumns", "musicResponsiveListItemFixedColumnRenderer", index),
     ),
   );
 }
@@ -92,8 +76,7 @@ function resolveVideoId(
   const playlistVideoId = asRecord(renderer["playlistItemData"])?.["videoId"];
   if (typeof playlistVideoId === "string") return playlistVideoId;
   const overlay = asRecord(
-    asRecord(asRecord(renderer["overlay"])?.["musicItemThumbnailOverlayRenderer"])
-      ?.["content"],
+    asRecord(asRecord(renderer["overlay"])?.["musicItemThumbnailOverlayRenderer"])?.["content"],
   );
   const playButton = asRecord(overlay?.["musicPlayButtonRenderer"]);
   return (
@@ -143,10 +126,7 @@ function segmentText(segment: JsonRecord[]): string {
 
 export function fallbackArtistsFromRuns(runs: JsonRecord[]): TrackArtist[] {
   const segments = splitSegments(runs);
-  if (
-    segments.length > 1 &&
-    RESULT_TYPE_LABELS.has(segmentText(segments[0]!).toLowerCase())
-  ) {
+  if (segments.length > 1 && RESULT_TYPE_LABELS.has(segmentText(segments[0]!).toLowerCase())) {
     segments.shift();
   }
   const segment = segments[0];
@@ -164,28 +144,16 @@ export function fallbackArtistsFromRuns(runs: JsonRecord[]): TrackArtist[] {
       .filter(Boolean)
       .map((name) => ({ id: "unknown", name }));
   });
-  return artists.length > 0
-    ? artists
-    : [{ id: "unknown", name: "Unknown Artist" }];
+  return artists.length > 0 ? artists : [{ id: "unknown", name: "Unknown Artist" }];
 }
 
 function fallbackArtistsFromColumn(renderer: JsonRecord): TrackArtist[] {
   return fallbackArtistsFromRuns(
-    getRuns(
-      columnText(
-        renderer,
-        "flexColumns",
-        "musicResponsiveListItemFlexColumnRenderer",
-        1,
-      ),
-    ),
+    getRuns(columnText(renderer, "flexColumns", "musicResponsiveListItemFlexColumnRenderer", 1)),
   );
 }
 
-export function mapInnertubeTrack(
-  raw: unknown,
-  fallbackArtists: TrackArtist[] = [],
-): Track | null {
+export function mapInnertubeTrack(raw: unknown, fallbackArtists: TrackArtist[] = []): Track | null {
   const item = asRecord(raw);
   const renderer = asRecord(item?.["musicResponsiveListItemRenderer"]) ?? item;
   if (!renderer) return null;

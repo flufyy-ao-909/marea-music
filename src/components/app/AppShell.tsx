@@ -22,6 +22,7 @@ import { loadLocale } from "@/lib/i18n";
 import { loadLyricsStyle } from "@/lib/player/lyrics-style";
 import { player } from "@/lib/player/engine";
 import { useCloudSync } from "@/lib/sync";
+import { useClaimInvite } from "@/lib/social/invites-queries";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
@@ -43,6 +44,50 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [communityMessage, setCommunityMessage] = useState<string | null>(null);
   const [membershipAttempt, setMembershipAttempt] = useState(0);
   useCloudSync();
+
+  const claimInvite = useClaimInvite();
+  const inviteClaimed = useRef(false);
+
+  // An invite link keeps its code until the person has an account.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get("invite");
+    if (!code) return;
+    try {
+      window.localStorage.setItem("marea:pending-invite", code);
+    } catch {
+      // Private mode: the code is only remembered for this session.
+    }
+    params.delete("invite");
+    const search = params.toString();
+    window.history.replaceState(
+      null,
+      "",
+      `${window.location.pathname}${search ? `?${search}` : ""}`,
+    );
+  }, []);
+
+  useEffect(() => {
+    if (!session || !user?.id || inviteClaimed.current) return;
+    let code = "";
+    try {
+      code = window.localStorage.getItem("marea:pending-invite") ?? "";
+    } catch {
+      code = "";
+    }
+    if (!code) return;
+    inviteClaimed.current = true;
+    claimInvite.mutate(code, {
+      onSettled: () => {
+        try {
+          window.localStorage.removeItem("marea:pending-invite");
+        } catch {
+          // Nothing else to clean up.
+        }
+      },
+    });
+  }, [claimInvite, session, user?.id]);
 
   useEffect(() => {
     if (providerTokenUserRef.current !== currentUserId) {

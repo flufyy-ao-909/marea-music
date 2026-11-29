@@ -1,10 +1,5 @@
 import type { Track, TrackArtist } from "@/lib/music/contracts";
-import {
-  asRecord,
-  findFirst,
-  trimmedString,
-  walkRecords,
-} from "../json";
+import { asRecord, findFirst, trimmedString, walkRecords } from "../json";
 import { postInnertube, WEB_PROFILE } from "./innertubeClient";
 import { videoThumbnailCover } from "./innertubeThumbnail";
 import { parseDurationMs } from "./innertubeTrackMapper";
@@ -12,10 +7,7 @@ import { parseDurationMs } from "./innertubeTrackMapper";
 const CHANNEL_ID = /^UC[\w-]{22}$/;
 const VIDEO_LOCKUP = "LOCKUP_CONTENT_TYPE_VIDEO";
 
-export function channelIdOfArtist(
-  artistId: string,
-  body: unknown,
-): string | undefined {
+export function channelIdOfArtist(artistId: string, body: unknown): string | undefined {
   const subscribe = findFirst(body, "subscribeButtonRenderer");
   const linked = trimmedString(subscribe?.["channelId"]);
   if (linked && CHANNEL_ID.test(linked)) return linked;
@@ -42,12 +34,9 @@ export function mapChannelUploads(body: unknown, artist: TrackArtist): Track[] {
     const lockup = asRecord(record["lockupViewModel"]);
     if (!lockup) return false;
     const id = trimmedString(lockup["contentId"]);
-    const metadata = asRecord(
-      asRecord(lockup["metadata"])?.["lockupMetadataViewModel"],
-    );
+    const metadata = asRecord(asRecord(lockup["metadata"])?.["lockupMetadataViewModel"]);
     const title = trimmedString(asRecord(metadata?.["title"])?.["content"]);
-    if (lockup["contentType"] !== VIDEO_LOCKUP || !id || !title || seen.has(id))
-      return true;
+    if (lockup["contentType"] !== VIDEO_LOCKUP || !id || !title || seen.has(id)) return true;
     seen.add(id);
     tracks.push({
       id,

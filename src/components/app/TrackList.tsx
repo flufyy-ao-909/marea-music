@@ -42,9 +42,7 @@ export function TrackList({
               tabIndex={0}
               aria-current={active ? "true" : undefined}
               onClick={() =>
-                active
-                  ? player().toggle()
-                  : player().playTracks(tracks, index, context)
+                active ? player().toggle() : player().playTracks(tracks, index, context)
               }
               onKeyDown={(event) => {
                 if (event.key === "Enter") {
@@ -112,10 +110,7 @@ export function TrackList({
                     </span>
                   )}
                 </p>
-                <ArtistLinks
-                  track={track}
-                  className="block truncate text-[12px] text-white/45"
-                />
+                <ArtistLinks track={track} className="block truncate text-[12px] text-white/45" />
               </div>
               {showAlbum && (
                 <p className="hidden truncate text-[12.5px] text-white/40 md:block">

@@ -22,12 +22,9 @@ function parseAmount(raw: string): number {
   const hasDot = compact.includes(".");
   const hasComma = compact.includes(",");
   if (hasDot && hasComma) {
-    const decimal =
-      compact.lastIndexOf(".") > compact.lastIndexOf(",") ? "." : ",";
+    const decimal = compact.lastIndexOf(".") > compact.lastIndexOf(",") ? "." : ",";
     const thousands = decimal === "." ? "," : ".";
-    return Number.parseFloat(
-      compact.split(thousands).join("").replace(decimal, "."),
-    );
+    return Number.parseFloat(compact.split(thousands).join("").replace(decimal, "."));
   }
   if (hasComma) {
     return /^\d{1,3}(,\d{3})+(\.\d+)?$/.test(compact)

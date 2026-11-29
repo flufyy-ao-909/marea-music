@@ -96,7 +96,12 @@ export function MissionsPanel({ profile }: { profile: Profile }) {
 
         <ul className="grid gap-2 sm:grid-cols-2">
           {BADGES.map((badge) => {
-            const mission = missionProgress(badge, progress.data, profile);
+            const mission = missionProgress(
+              badge,
+              progress.data,
+              profile,
+              progress.data?.invites ?? 0,
+            );
             const width = mission.done ? 100 : (mission.current / mission.target) * 100;
             return (
               <li

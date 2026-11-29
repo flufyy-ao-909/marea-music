@@ -88,8 +88,11 @@ export const Route = createFileRoute("/api/discord/join")({
             headers: { Authorization: `Bearer ${accessToken}` },
             signal: AbortSignal.timeout(8_000),
           });
-          const me = meResponse.ok ? ((await meResponse.json()) as { id?: unknown }) : null;
+          const me = meResponse.ok
+            ? ((await meResponse.json()) as { id?: unknown; username?: unknown })
+            : null;
           const userId = typeof me?.id === "string" ? me.id : "";
+          const discordName = typeof me?.username === "string" ? me.username : "";
           if (!userId) {
             return redirectTo(`${url.origin}/settings?discord=error`, [clearState]);
           }
@@ -100,8 +103,9 @@ export const Route = createFileRoute("/api/discord/join")({
             headers: { Authorization: botAuth },
             signal: AbortSignal.timeout(8_000),
           });
+          const identity = `discord_id=${encodeURIComponent(userId)}&discord_username=${encodeURIComponent(discordName)}`;
           if (membership.ok) {
-            return redirectTo(`${url.origin}/settings?discord=already`, [clearState]);
+            return redirectTo(`${url.origin}/settings?discord=already&${identity}`, [clearState]);
           }
 
           const join = await fetch(memberUrl, {
@@ -123,7 +127,7 @@ export const Route = createFileRoute("/api/discord/join")({
             }).catch(() => undefined);
           }
 
-          return redirectTo(`${url.origin}/settings?discord=joined`, [clearState]);
+          return redirectTo(`${url.origin}/settings?discord=joined&${identity}`, [clearState]);
         } catch {
           return redirectTo(`${url.origin}/settings?discord=error`, [clearState]);
         }

@@ -17,6 +17,8 @@ export interface Track {
   durationMs: number;
   explicit?: boolean | undefined;
   audioVariant?: TrackAudioVariant | undefined;
+  /** Direct audio file (community uploads); the player skips the catalog. */
+  audioUrl?: string | undefined;
   album?: { id: string; title: string } | undefined;
 }
 
@@ -101,6 +103,9 @@ export function toClientTrack(raw: unknown): Track {
     ...(typeof source["explicit"] === "boolean" ? { explicit: source["explicit"] } : {}),
     ...(source["audioVariant"]
       ? { audioVariant: source["audioVariant"] as TrackAudioVariant }
+      : {}),
+    ...(typeof source["audioUrl"] === "string" && source["audioUrl"]
+      ? { audioUrl: source["audioUrl"] }
       : {}),
     ...(album ? { album } : {}),
   };

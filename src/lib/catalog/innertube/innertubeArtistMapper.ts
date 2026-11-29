@@ -1,20 +1,10 @@
-import type {
-  ArtistAlbum,
-  ArtistDetails,
-  ArtistRelease,
-} from "@/lib/music/contracts";
+import type { ArtistAlbum, ArtistDetails, ArtistRelease } from "@/lib/music/contracts";
 import { asArray, asRecord, findFirst, walkRecords } from "../json";
 import { getPageType, getRuns, getText, yearFromRuns } from "./innertubeJson";
 import { coverFromThumbnail } from "./innertubeThumbnail";
 import { hasExplicitBadge } from "./innertubeTrackMapper";
-import {
-  mapInnertubeBrowseTracks,
-  microformatCover,
-} from "./innertubeCollectionMapper";
-import {
-  isVerifiedArtist,
-  parseMonthlyListenersCount,
-} from "./monthlyListeners";
+import { mapInnertubeBrowseTracks, microformatCover } from "./innertubeCollectionMapper";
+import { isVerifiedArtist, parseMonthlyListenersCount } from "./monthlyListeners";
 
 const LISTENERS_PATTERN =
   /[\d.,]+[KMBkmb]?\s*(?:monthly (?:audience|listeners)|слушателей за месяц|слухачів за місяць)/i;
@@ -28,15 +18,12 @@ function artistHeader(body: unknown) {
   );
 }
 
-function parseMonthlyListeners(
-  header: Record<string, unknown> | undefined,
-): string | undefined {
+function parseMonthlyListeners(header: Record<string, unknown> | undefined): string | undefined {
   if (!header) return undefined;
   const direct = getText(header["monthlyListenerCount"]);
   if (direct) return direct;
   const label = asRecord(
-    asRecord(asRecord(header["monthlyListenerCount"])?.["accessibility"])
-      ?.["accessibilityData"],
+    asRecord(asRecord(header["monthlyListenerCount"])?.["accessibility"])?.["accessibilityData"],
   )?.["label"];
   if (typeof label === "string" && label.trim()) return label.trim();
   return (
@@ -45,12 +32,8 @@ function parseMonthlyListeners(
   );
 }
 
-function parseSubscribers(
-  header: Record<string, unknown> | undefined,
-): number | undefined {
-  const button = asRecord(
-    asRecord(header?.["subscriptionButton"])?.["subscribeButtonRenderer"],
-  );
+function parseSubscribers(header: Record<string, unknown> | undefined): number | undefined {
+  const button = asRecord(asRecord(header?.["subscriptionButton"])?.["subscribeButtonRenderer"]);
   return parseMonthlyListenersCount(getText(button?.["subscriberCountText"]));
 }
 
@@ -82,9 +65,7 @@ function mapReleaseItem(raw: unknown): ArtistAlbum | null {
 function releaseTypeOf(raw: unknown): ArtistRelease["releaseType"] {
   const item = asRecord(asRecord(raw)?.["musicTwoRowItemRenderer"]);
   const first = getRuns(item?.["subtitle"])[0]?.["text"];
-  return typeof first === "string" && first.trim().toLowerCase() === "ep"
-    ? "ep"
-    : "single";
+  return typeof first === "string" && first.trim().toLowerCase() === "ep" ? "ep" : "single";
 }
 
 type ReleaseShelf = "albums" | "singles";
@@ -105,8 +86,7 @@ function releaseCarousels(body: unknown): ReleaseCarousel[] {
     );
     const shelfTitle = getText(header?.["title"])?.toLowerCase();
     if (shelfTitle === "albums") found.push({ kind: "albums", carousel });
-    else if (shelfTitle === "singles & eps")
-      found.push({ kind: "singles", carousel });
+    else if (shelfTitle === "singles & eps") found.push({ kind: "singles", carousel });
     return true;
   });
   return found;
@@ -131,10 +111,7 @@ function mapArtistReleases(body: unknown): {
   return { albums, singles };
 }
 
-export function mapInnertubeArtistDetails(
-  id: string,
-  body: unknown,
-): ArtistDetails | null {
+export function mapInnertubeArtistDetails(id: string, body: unknown): ArtistDetails | null {
   const header = artistHeader(body);
   const name = getText(header?.["title"]);
   if (!name) return null;
@@ -142,8 +119,7 @@ export function mapInnertubeArtistDetails(
   const followers = parseSubscribers(header);
   const bio = getText(header?.["description"])?.trim();
   const cover =
-    microformatCover(body, true) ??
-    coverFromThumbnail(header?.["thumbnail"], { isArtist: true });
+    microformatCover(body, true) ?? coverFromThumbnail(header?.["thumbnail"], { isArtist: true });
   const releases = mapArtistReleases(body);
   return {
     type: "artist",
@@ -175,9 +151,7 @@ export function getArtistTopSongsBrowse(
     if (typeof endpoint?.["browseId"] !== "string") return false;
     found = {
       browseId: endpoint["browseId"],
-      ...(typeof endpoint["params"] === "string"
-        ? { params: endpoint["params"] }
-        : {}),
+      ...(typeof endpoint["params"] === "string" ? { params: endpoint["params"] } : {}),
     };
     return true;
   });
@@ -202,9 +176,7 @@ export function getArtistDiscographyBrowses(
     const header = asRecord(
       asRecord(carousel["header"])?.["musicCarouselShelfBasicHeaderRenderer"],
     );
-    const moreButton = asRecord(
-      asRecord(header?.["moreContentButton"])?.["buttonRenderer"],
-    );
+    const moreButton = asRecord(asRecord(header?.["moreContentButton"])?.["buttonRenderer"]);
     const endpoint =
       asRecord(
         asRecord(getRuns(header?.["title"])[0]?.["navigationEndpoint"])?.["browseEndpoint"],
@@ -217,9 +189,7 @@ export function getArtistDiscographyBrowses(
     }
     found[kind] ??= {
       browseId: endpoint["browseId"],
-      ...(typeof endpoint["params"] === "string"
-        ? { params: endpoint["params"] }
-        : {}),
+      ...(typeof endpoint["params"] === "string" ? { params: endpoint["params"] } : {}),
     };
   }
   return found;

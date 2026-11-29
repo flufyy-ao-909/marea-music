@@ -1,17 +1,42 @@
 export type BadgeId =
   | "og"
+  | "fundador"
+  | "verificado"
   | "identidad"
   | "primer_mix"
   | "curador"
   | "social"
   | "conversador"
   | "explorador"
-  | "coleccionista";
+  | "coleccionista"
+  | "invitador"
+  | "padrino";
 
 export type BadgeIcon =
-  "flame" | "id" | "list" | "layers" | "users" | "message" | "compass" | "saved";
+  | "flame"
+  | "crown"
+  | "verified"
+  | "id"
+  | "list"
+  | "layers"
+  | "users"
+  | "message"
+  | "compass"
+  | "saved"
+  | "gift"
+  | "star";
 
-export type BadgeMetric = "og" | "profile" | "playlists" | "posts" | "messages" | "likes" | "saved";
+export type BadgeMetric =
+  | "og"
+  | "founder"
+  | "verified"
+  | "profile"
+  | "playlists"
+  | "posts"
+  | "messages"
+  | "likes"
+  | "saved"
+  | "invites";
 
 export interface BadgeDefinition {
   id: BadgeId;
@@ -38,12 +63,34 @@ export const BADGES: readonly BadgeDefinition[] = [
     requirement: "Cuenta creada antes del 1 de enero de 2027",
   },
   {
+    id: "fundador",
+    label: "Fundador",
+    short: "FND",
+    description: "Estás entre las primeras cien cuentas de Marea.",
+    icon: "crown",
+    color: "#e9b45a",
+    metric: "founder",
+    target: 1,
+    requirement: "Sé una de las primeras 100 cuentas",
+  },
+  {
+    id: "verificado",
+    label: "Verificado",
+    short: "OK",
+    description: "Vinculaste tu cuenta de Discord y el bot te verificó.",
+    icon: "verified",
+    color: "#8fb7ff",
+    metric: "verified",
+    target: 1,
+    requirement: "Vincula Discord y verifícate con el bot",
+  },
+  {
     id: "identidad",
     label: "Identidad",
     short: "ID",
     description: "Tienes avatar, bio y estado en tu perfil.",
     icon: "id",
-    color: "#8fb7ff",
+    color: "#9de6d0",
     metric: "profile",
     target: 3,
     requirement: "Completa avatar, bio (10+ caracteres) y estado",
@@ -65,7 +112,7 @@ export const BADGES: readonly BadgeDefinition[] = [
     short: "CUR",
     description: "Creaste tres listas.",
     icon: "layers",
-    color: "#9de6d0",
+    color: "#a8e6b0",
     metric: "playlists",
     target: 3,
     requirement: "Crea 3 listas",
@@ -114,6 +161,28 @@ export const BADGES: readonly BadgeDefinition[] = [
     target: 10,
     requirement: "Guarda 10 álbumes, artistas o listas",
   },
+  {
+    id: "invitador",
+    label: "Invitador",
+    short: "INV",
+    description: "Trajiste a tu primera persona a Marea.",
+    icon: "star",
+    color: "#a5e6d8",
+    metric: "invites",
+    target: 1,
+    requirement: "Invita a 1 persona",
+  },
+  {
+    id: "padrino",
+    label: "Padrino",
+    short: "PAD",
+    description: "Diez personas entraron a Marea con tu código.",
+    icon: "gift",
+    color: "#f5c26b",
+    metric: "invites",
+    target: 10,
+    requirement: "Invita a 10 personas",
+  },
 ];
 
 export interface RankDefinition {
@@ -135,28 +204,28 @@ export const RANKS: readonly RankDefinition[] = [
   {
     id: "oyente",
     label: "Oyente",
-    min: 1,
+    min: 2,
     color: "#c9dd93",
-    blurb: "Una etiqueta ya es tuya.",
+    blurb: "Ya tienes tus primeras etiquetas.",
   },
   {
     id: "explorador",
     label: "Explorador",
-    min: 3,
+    min: 4,
     color: "#8fb7ff",
     blurb: "Ya conoces los rincones de Marea.",
   },
   {
     id: "curador",
     label: "Curador",
-    min: 5,
+    min: 7,
     color: "#f0a6c8",
     blurb: "Tu huella se nota en la comunidad.",
   },
   {
     id: "leyenda",
     label: "Leyenda",
-    min: 7,
+    min: 10,
     color: "#f5c26b",
     blurb: "Has completado casi todas las misiones.",
   },
@@ -164,6 +233,7 @@ export const RANKS: readonly RankDefinition[] = [
 
 export interface BadgeProfile {
   badges?: string[] | null;
+  showcase_badges?: string[] | null;
   featured_badge?: string | null;
   avatar_url?: string | null;
   bio?: string | null;
@@ -177,8 +247,11 @@ export interface BadgeProgress {
   saved: number;
   posts: number;
   messages: number;
+  invites: number;
   profile_complete: boolean;
   og: boolean;
+  founder: boolean;
+  verified: boolean;
 }
 
 export interface MissionState {
@@ -187,10 +260,125 @@ export interface MissionState {
   done: boolean;
 }
 
+// ---- avatar frames ----------------------------------------------------------
+
+export interface ProfileFrame {
+  id: string;
+  label: string;
+  /** CSS background used for the ring around the avatar. */
+  gradient: string;
+  /** Invitations one needs to unlock it. */
+  minInvites: number;
+}
+
+export const FRAMES: readonly ProfileFrame[] = [
+  {
+    id: "none",
+    label: "Sin marco",
+    gradient: "transparent",
+    minInvites: 0,
+  },
+  {
+    id: "ola",
+    label: "Ola",
+    gradient: "linear-gradient(145deg, #c9dd93, #70864a)",
+    minInvites: 0,
+  },
+  {
+    id: "marea",
+    label: "Marea",
+    gradient: "linear-gradient(145deg, #8fb7ff, #4b5fa8)",
+    minInvites: 1,
+  },
+  {
+    id: "aurora",
+    label: "Aurora",
+    gradient: "linear-gradient(145deg, #f0a6c8, #c9a7ff 55%, #8fb7ff)",
+    minInvites: 5,
+  },
+  {
+    id: "cometa",
+    label: "Cometa",
+    gradient: "linear-gradient(145deg, #f5c26b, #f4a261 55%, #e05d4b)",
+    minInvites: 10,
+  },
+  {
+    id: "corona",
+    label: "Corona",
+    gradient: "linear-gradient(145deg, #f8dc9a, #f5c26b 40%, #9de6d0)",
+    minInvites: 20,
+  },
+];
+
+export function frameById(id: string | null | undefined): ProfileFrame {
+  return FRAMES.find((frame) => frame.id === id) ?? (FRAMES[0] as ProfileFrame);
+}
+
+export function unlockedFrames(invites: number): ProfileFrame[] {
+  return FRAMES.filter((frame) => frame.minInvites <= invites);
+}
+
+// ---- invite rewards ---------------------------------------------------------
+
+export interface InviteReward {
+  at: number;
+  title: string;
+  description: string;
+  frame?: string;
+  accent?: string;
+  badge?: BadgeId;
+}
+
+export const INVITE_REWARDS: readonly InviteReward[] = [
+  {
+    at: 1,
+    title: "Primer eco",
+    description: "Etiqueta Invitador y marco Marea para tu avatar.",
+    frame: "marea",
+    badge: "invitador",
+  },
+  {
+    at: 5,
+    title: "Marea crece",
+    description: "Marco Aurora y el acento Aurora para tu perfil.",
+    frame: "aurora",
+    accent: "#c9a7ff",
+  },
+  {
+    at: 10,
+    title: "Padrino",
+    description: "Etiqueta Padrino y marco Cometa exclusivo.",
+    frame: "cometa",
+    badge: "padrino",
+  },
+  {
+    at: 20,
+    title: "Leyenda de Marea",
+    description: "Marco Corona y prioridad en las funciones nuevas.",
+    frame: "corona",
+  },
+];
+
+export function nextInviteReward(count: number): InviteReward | null {
+  return INVITE_REWARDS.find((reward) => reward.at > count) ?? null;
+}
+
+export function unlockedRewards(count: number): InviteReward[] {
+  return INVITE_REWARDS.filter((reward) => reward.at <= count);
+}
+
 const NUEVO = RANKS[0] as RankDefinition;
 
 export function isBadgeId(value: string): value is BadgeId {
   return BADGES.some((badge) => badge.id === value);
+}
+
+export function isVerified(profile: BadgeProfile): boolean {
+  return (profile.badges ?? []).includes("verificado");
+}
+
+export function badgeById(value: string | null | undefined): BadgeDefinition | undefined {
+  return value ? BADGES.find((badge) => badge.id === value) : undefined;
 }
 
 export function orderedBadges(badges: readonly string[] | null | undefined): BadgeDefinition[] {
@@ -214,19 +402,25 @@ export function nextRankForBadges(
   return RANKS.find((rank) => rank.min > count) ?? null;
 }
 
-// The compact chip row always starts with OG, then the badge the user chose
-// to highlight. On the full profile every earned badge is shown in order.
-export function showcaseBadges(profile: BadgeProfile, limit = 2): BadgeDefinition[] {
+// Compact chips follow the user's selection, then fall back to OG and the
+// highlighted badge. On the full profile every earned badge is shown in order.
+export function showcaseBadges(profile: BadgeProfile, limit = 3): BadgeDefinition[] {
   const earned = orderedBadges(profile.badges);
   if (!earned.length) return [];
 
-  const featured = earned.find((badge) => badge.id === profile.featured_badge);
+  const owned = new Set(earned.map((badge) => badge.id));
   const ordered: BadgeId[] = [];
-  if (earned.some((badge) => badge.id === "og")) ordered.push("og");
-  if (featured && featured.id !== "og") ordered.push(featured.id);
-  for (const badge of earned) {
-    if (!ordered.includes(badge.id)) ordered.push(badge.id);
+  const push = (id: string | null | undefined) => {
+    if (!id || !isBadgeId(id) || !owned.has(id) || ordered.includes(id)) return;
+    ordered.push(id);
+  };
+
+  for (const id of profile.showcase_badges ?? []) push(id);
+  if (!ordered.length) {
+    push("og");
+    push(profile.featured_badge);
   }
+  for (const badge of earned) push(badge.id);
 
   return ordered
     .slice(0, limit)
@@ -238,6 +432,7 @@ export function missionProgress(
   badge: BadgeDefinition,
   progress: BadgeProgress | undefined,
   profile: BadgeProfile,
+  inviteCount = 0,
 ): MissionState {
   const earned = progress
     ? progress.badges.includes(badge.id)
@@ -248,6 +443,16 @@ export function missionProgress(
     case "og": {
       const hasOg = progress ? progress.og : (profile.badges ?? []).includes("og");
       current = hasOg ? 1 : 0;
+      break;
+    }
+    case "founder": {
+      const founder = progress ? progress.founder : (profile.badges ?? []).includes("fundador");
+      current = founder ? 1 : 0;
+      break;
+    }
+    case "verified": {
+      const verified = progress ? progress.verified : (profile.badges ?? []).includes("verificado");
+      current = verified ? 1 : 0;
       break;
     }
     case "profile": {
@@ -269,6 +474,9 @@ export function missionProgress(
       break;
     case "saved":
       current = progress?.saved ?? 0;
+      break;
+    case "invites":
+      current = progress?.invites ?? inviteCount;
       break;
   }
 

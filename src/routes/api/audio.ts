@@ -1,7 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { isAllowedAudioUrl, upstreamRange } from "@/lib/player/audio-proxy";
 
-const PASS_HEADERS = ["content-type", "content-length", "content-range", "accept-ranges", "etag", "last-modified"];
+const PASS_HEADERS = [
+  "content-type",
+  "content-length",
+  "content-range",
+  "accept-ranges",
+  "etag",
+  "last-modified",
+];
 const YOUTUBE_CLIENTS: Record<string, { userAgent: string; origin: string }> = {
   VISIONOS: {
     userAgent:

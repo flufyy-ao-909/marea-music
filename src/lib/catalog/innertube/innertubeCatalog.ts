@@ -15,10 +15,7 @@ import {
   mapInnertubeArtistDetails,
 } from "./innertubeArtistMapper";
 import { mapInnertubeBrowseTracks } from "./innertubeCollectionMapper";
-import {
-  channelIdOfArtist,
-  fetchChannelUploads,
-} from "./innertubeChannelUploads";
+import { channelIdOfArtist, fetchChannelUploads } from "./innertubeChannelUploads";
 import {
   getQueueItems,
   getTrackItem,
@@ -35,22 +32,11 @@ export interface RadioOptions {
 
 const DEFAULT_RADIO_SIZE = 25;
 
-function browse(
-  browseId: string,
-  params?: string,
-  signal?: AbortSignal,
-): Promise<unknown> {
-  return postInnertube(
-    "browse",
-    { browseId, ...(params ? { params } : {}) },
-    { signal },
-  );
+function browse(browseId: string, params?: string, signal?: AbortSignal): Promise<unknown> {
+  return postInnertube("browse", { browseId, ...(params ? { params } : {}) }, { signal });
 }
 
-function next(
-  body: Record<string, unknown>,
-  signal?: AbortSignal,
-): Promise<unknown> {
+function next(body: Record<string, unknown>, signal?: AbortSignal): Promise<unknown> {
   return postInnertube("next", body, { signal });
 }
 
@@ -58,18 +44,13 @@ function notFound(entity: string): InnertubeError {
   return new InnertubeError(`${entity} was not found.`, 404);
 }
 
-async function getTrack(
-  trackId: string,
-  signal?: AbortSignal,
-): Promise<TrackDetails> {
+async function getTrack(trackId: string, signal?: AbortSignal): Promise<TrackDetails> {
   const fromNext = await next({ videoId: trackId }, signal)
     .then((body) => mapInnertubeTrackDetails(getTrackItem(body, trackId)))
     .catch(() => null);
   if (fromNext) return fromNext;
 
-  const searched = await searchCatalog(trackId, "track", signal).catch(
-    () => [],
-  );
+  const searched = await searchCatalog(trackId, "track", signal).catch(() => []);
   const match = searched.find((item) => item.id === trackId);
   if (match?.type === "track") {
     const { type: _type, viewer: _viewer, ...track } = match;
@@ -78,15 +59,9 @@ async function getTrack(
   throw notFound("Track");
 }
 
-async function getRadio(
-  trackId: string,
-  options: RadioOptions = {},
-): Promise<RadioResponse> {
+async function getRadio(trackId: string, options: RadioOptions = {}): Promise<RadioResponse> {
   let queue = getQueueItems(
-    await next(
-      { videoId: trackId, playlistId: `RDAMVM${trackId}` },
-      options.signal,
-    ),
+    await next({ videoId: trackId, playlistId: `RDAMVM${trackId}` }, options.signal),
   );
   if (queue.length === 0) {
     queue = getQueueItems(await next({ videoId: trackId }, options.signal));
@@ -127,10 +102,7 @@ async function loadDiscography(
   };
 }
 
-async function loadArtist(
-  artistId: string,
-  signal?: AbortSignal,
-): Promise<ArtistDetails | null> {
+async function loadArtist(artistId: string, signal?: AbortSignal): Promise<ArtistDetails | null> {
   const body = await browse(artistId, undefined, signal);
   const page = mapInnertubeArtistDetails(artistId, body);
   if (!page) return null;
@@ -139,9 +111,7 @@ async function loadArtist(
   const [allTracks, discography] = await Promise.all([
     topSongs
       ? browse(topSongs.browseId, topSongs.params, signal)
-          .then((tracksBody) =>
-            mapInnertubeBrowseTracks(tracksBody, [artistRef]),
-          )
+          .then((tracksBody) => mapInnertubeBrowseTracks(tracksBody, [artistRef]))
           .catch(() => [])
       : [],
     loadDiscography(body, signal),
@@ -151,26 +121,15 @@ async function loadArtist(
   if (artist.tracks.length > 0) return artist;
   const channelId = channelIdOfArtist(artistId, body);
   if (!channelId) return artist;
-  const uploads = await fetchChannelUploads(channelId, artistRef, signal).catch(
-    () => [],
-  );
+  const uploads = await fetchChannelUploads(channelId, artistRef, signal).catch(() => []);
   return uploads.length > 0 ? { ...artist, tracks: uploads } : artist;
 }
 
-async function getArtistImage(
-  artistId: string,
-  signal?: AbortSignal,
-): Promise<string | undefined> {
-  return mapInnertubeArtistDetails(
-    artistId,
-    await browse(artistId, undefined, signal),
-  )?.cover?.url;
+async function getArtistImage(artistId: string, signal?: AbortSignal): Promise<string | undefined> {
+  return mapInnertubeArtistDetails(artistId, await browse(artistId, undefined, signal))?.cover?.url;
 }
 
-async function getArtist(
-  artistId: string,
-  signal?: AbortSignal,
-): Promise<ArtistDetails> {
+async function getArtist(artistId: string, signal?: AbortSignal): Promise<ArtistDetails> {
   const artist = await loadArtist(artistId, signal);
   if (artist) return artist;
   throw notFound("Artist");

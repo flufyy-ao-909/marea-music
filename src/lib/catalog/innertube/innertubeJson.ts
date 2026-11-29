@@ -20,17 +20,14 @@ export function getText(value: unknown): string | undefined {
 }
 
 export function getBrowseEndpoint(value: unknown): JsonRecord | undefined {
-  return asRecord(
-    asRecord(asRecord(value)?.["navigationEndpoint"])?.["browseEndpoint"],
-  );
+  return asRecord(asRecord(asRecord(value)?.["navigationEndpoint"])?.["browseEndpoint"]);
 }
 
-export function getPageType(
-  endpoint: JsonRecord | undefined,
-): string | undefined {
+export function getPageType(endpoint: JsonRecord | undefined): string | undefined {
   const config = asRecord(
-    asRecord(endpoint?.["browseEndpointContextSupportedConfigs"])
-      ?.["browseEndpointContextMusicConfig"],
+    asRecord(endpoint?.["browseEndpointContextSupportedConfigs"])?.[
+      "browseEndpointContextMusicConfig"
+    ],
   );
   return typeof config?.["pageType"] === "string" ? config["pageType"] : undefined;
 }
@@ -40,10 +37,7 @@ export function runPageType(run: JsonRecord): string | undefined {
 }
 
 export function isArtistPage(pageType: string | undefined): boolean {
-  return (
-    pageType === "MUSIC_PAGE_TYPE_ARTIST" ||
-    pageType === "MUSIC_PAGE_TYPE_USER_CHANNEL"
-  );
+  return pageType === "MUSIC_PAGE_TYPE_ARTIST" || pageType === "MUSIC_PAGE_TYPE_USER_CHANNEL";
 }
 
 export function runsToArtists(
@@ -53,23 +47,16 @@ export function runsToArtists(
   return runs.flatMap((run) => {
     const endpoint = getBrowseEndpoint(run);
     const name = typeof run["text"] === "string" ? run["text"].trim() : "";
-    return accept(getPageType(endpoint)) &&
-      typeof endpoint?.["browseId"] === "string" &&
-      name
+    return accept(getPageType(endpoint)) && typeof endpoint?.["browseId"] === "string" && name
       ? [{ id: endpoint["browseId"], name }]
       : [];
   });
 }
 
-export function runsToAlbum(
-  runs: JsonRecord[],
-): { id: string; title: string } | undefined {
-  const albumRun = runs.find(
-    (run) => runPageType(run) === "MUSIC_PAGE_TYPE_ALBUM",
-  );
+export function runsToAlbum(runs: JsonRecord[]): { id: string; title: string } | undefined {
+  const albumRun = runs.find((run) => runPageType(run) === "MUSIC_PAGE_TYPE_ALBUM");
   const endpoint = albumRun ? getBrowseEndpoint(albumRun) : undefined;
-  return typeof endpoint?.["browseId"] === "string" &&
-    typeof albumRun?.["text"] === "string"
+  return typeof endpoint?.["browseId"] === "string" && typeof albumRun?.["text"] === "string"
     ? { id: endpoint["browseId"], title: albumRun["text"] }
     : undefined;
 }
