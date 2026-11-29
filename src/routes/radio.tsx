@@ -197,12 +197,12 @@ function Radio() {
     if (!station || loadingMore) return;
     setLoadingMore(true);
     try {
-      const more = await loadMoreTracks(station, tracks, blockedSet);
+      const more = await loadMoreTracks(station, tracks, blockedSet, variety);
       setExtra((current) => [...current, ...more]);
     } finally {
       setLoadingMore(false);
     }
-  }, [station, tracks, blockedSet, loadingMore]);
+  }, [station, tracks, blockedSet, loadingMore, variety]);
 
   const visibleStations = useMemo(
     () => RADIO_STATIONS.filter((item) => mood === "todo" || item.mood === mood),
@@ -216,8 +216,8 @@ function Radio() {
           <RadioIcon className="size-7 md:size-9" /> Radios
         </h1>
         <p className="mt-1 max-w-xl text-[13px] leading-relaxed text-white/45 md:text-[14px]">
-          Estaciones que siguen sonando solas. Elige una y Marea va encadenando canciones parecidas
-          sin parar.
+          {RADIO_STATIONS.length} emisoras con canciones que ya conoces. Elige una y Marea sigue
+          encadenando temas parecidos sin parar.
         </p>
       </div>
 

@@ -1,7 +1,7 @@
-// Radio stations built from the public catalog: each one starts from real seed
-// songs so YouTube Music's own radio keeps the set flowing, and falls back to
-// the discovery service when that radio is unavailable. Every station carries
-// several seeds so "Otra tanda" really changes the songs.
+// Radio stations built from the public catalog. Every station starts from a
+// hand-picked list of well-known songs, so the first tanda is recognisable and
+// YouTube Music's own radio keeps expanding it with similar artists. When that
+// radio is unavailable the discovery service fills the gap.
 import { useQuery } from "@tanstack/react-query";
 import { catalog, discovery as catalogDiscovery } from "@/lib/catalog/catalog";
 import { dedupeTracks, isLowQualityTrack } from "@/lib/music/quality";
@@ -13,10 +13,11 @@ export interface RadioStation {
   id: string;
   title: string;
   description: string;
-  /** Queries tried in order; each tanda starts from the next one. */
-  seeds: readonly string[];
+  /** Famous songs used as seeds, rotated by tanda. */
+  hits: readonly string[];
   /** Deezer genre id used when the radio cannot be resolved. */
   genre: string;
+  /** Well-known artists of the style, used by the discovery fallback. */
   artists: readonly string[];
   accent: string;
   mood: RadioMood;
@@ -33,127 +34,384 @@ export const RADIO_STATIONS: readonly RadioStation[] = [
   {
     id: "pop",
     title: "Pop del momento",
-    description: "Los estribillos que no se van de la cabeza.",
-    seeds: ["pop hits", "pop 2025 hits", "top pop songs"],
+    description: "Los hits que suenan en todas partes.",
+    hits: [
+      "Dua Lipa Levitating",
+      "The Weeknd Blinding Lights",
+      "Harry Styles As It Was",
+      "Taylor Swift Anti-Hero",
+      "Olivia Rodrigo drivers license",
+      "Billie Eilish bad guy",
+    ],
     genre: "132",
-    artists: [],
+    artists: ["Dua Lipa", "The Weeknd", "Harry Styles"],
     accent: "#d7ff5c",
     mood: "animar",
   },
   {
     id: "latino",
-    title: "Latino",
-    description: "Reggaetón, pop latino y perreo suave.",
-    seeds: ["reggaeton hits", "latin pop hits", "bachata hits"],
+    title: "Reggaetón",
+    description: "Perreo de ahora y de siempre.",
+    hits: [
+      "Bad Bunny Titi Me Pregunto",
+      "Karol G Provenza",
+      "Feid Normal",
+      "Rauw Alejandro Todo de Ti",
+      "Maluma Hawaí",
+      "Rosalía Despechá",
+    ],
     genre: "122",
-    artists: [],
+    artists: ["Bad Bunny", "Karol G", "Feid"],
     accent: "#ff8a5c",
     mood: "animar",
   },
   {
+    id: "perreo",
+    title: "Perreo clásico",
+    description: "Los que nunca fallan en una fiesta.",
+    hits: [
+      "Daddy Yankee Gasolina",
+      "Don Omar Danza Kuduro",
+      "Wisin y Yandel Rakata",
+      "Ivy Queen Yo Quiero Bailar",
+      "Tego Calderón Pa Que Retozen",
+      "Arcángel Pa Que la Pases Bien",
+    ],
+    genre: "122",
+    artists: ["Daddy Yankee", "Don Omar", "Wisin & Yandel"],
+    accent: "#ff6f91",
+    mood: "animar",
+  },
+  {
     id: "urbano",
-    title: "Urbano",
-    description: "Hip-hop y trap, de lo nuevo a lo clásico.",
-    seeds: ["hip hop hits", "trap hits", "rap latino hits"],
+    title: "Hip-hop",
+    description: "Rap, trap y versos que se saben todos.",
+    hits: [
+      "Kendrick Lamar HUMBLE",
+      "Drake God's Plan",
+      "Travis Scott SICKO MODE",
+      "Eminem Lose Yourself",
+      "Kanye West Stronger",
+      "J Balvin Mi Gente",
+    ],
     genre: "116",
-    artists: [],
+    artists: ["Kendrick Lamar", "Drake", "Travis Scott"],
     accent: "#b6a8ff",
+    mood: "animar",
+  },
+  {
+    id: "rock",
+    title: "Rock",
+    description: "Riffs que reconoce hasta tu vecino.",
+    hits: [
+      "Queen Bohemian Rhapsody",
+      "Nirvana Smells Like Teen Spirit",
+      "AC/DC Back In Black",
+      "Arctic Monkeys Do I Wanna Know",
+      "Foo Fighters Everlong",
+      "Led Zeppelin Immigrant Song",
+    ],
+    genre: "152",
+    artists: ["Queen", "Nirvana", "Arctic Monkeys"],
+    accent: "#ff6b6b",
+    mood: "animar",
+  },
+  {
+    id: "rock-es",
+    title: "Rock en español",
+    description: "Himnos que se cantan a gritos.",
+    hits: [
+      "Soda Stereo De Música Ligera",
+      "Héroes del Silencio Entre dos tierras",
+      "Maná Oye Mi Amor",
+      "Los Prisioneros Tren al sur",
+      "Café Tacvba Eres",
+      "Enanitos Verdes Lamento Boliviano",
+    ],
+    genre: "152",
+    artists: ["Soda Stereo", "Maná", "Héroes del Silencio"],
+    accent: "#ff9f43",
     mood: "animar",
   },
   {
     id: "indie",
     title: "Indie",
-    description: "Guitarras, sintetizadores y voces raras.",
-    seeds: ["indie alternative hits", "indie pop hits", "bedroom pop hits"],
+    description: "Guitarras, sintes y voces raras.",
+    hits: [
+      "Tame Impala The Less I Know the Better",
+      "Arctic Monkeys 505",
+      "The 1975 Somebody Else",
+      "Mitski My Love Mine All Mine",
+      "Vampire Weekend A-Punk",
+      "Phoebe Bridgers Motion Sickness",
+    ],
     genre: "85",
-    artists: [],
+    artists: ["Tame Impala", "The 1975", "Mitski"],
     accent: "#7fe0c8",
     mood: "descubrir",
-  },
-  {
-    id: "rock",
-    title: "Rock",
-    description: "Riffs para subir el volumen.",
-    seeds: ["classic rock hits", "garage rock", "alternrock"],
-    genre: "152",
-    artists: [],
-    accent: "#ff6b6b",
-    mood: "animar",
   },
   {
     id: "electronica",
     title: "Electrónica",
     description: "Dance, house y noches largas.",
-    seeds: ["electronic dance hits", "house music", "techno hits"],
+    hits: [
+      "Daft Punk One More Time",
+      "Avicii Wake Me Up",
+      "Calvin Harris Summer",
+      "David Guetta Titanium",
+      "Swedish House Mafia Don't You Worry Child",
+      "Martin Garrix Animals",
+    ],
     genre: "106",
-    artists: [],
+    artists: ["Daft Punk", "Avicii", "Calvin Harris"],
     accent: "#5cc9ff",
+    mood: "animar",
+  },
+  {
+    id: "disco",
+    title: "Funk y disco",
+    description: "Groove para mover los pies.",
+    hits: [
+      "Earth Wind and Fire September",
+      "Bee Gees Stayin Alive",
+      "Chic Le Freak",
+      "Bruno Mars 24K Magic",
+      "Michael Jackson Don't Stop Til You Get Enough",
+      "Prince Kiss",
+    ],
+    genre: "113",
+    artists: ["Earth, Wind & Fire", "Chic", "Bruno Mars"],
+    accent: "#ffe27a",
     mood: "animar",
   },
   {
     id: "soul",
     title: "Soul y R&B",
     description: "Voz, groove y terciopelo.",
-    seeds: ["rnb soul hits", "neo soul", "motown classics"],
+    hits: [
+      "Frank Ocean Pink + White",
+      "SZA Kill Bill",
+      "The Weeknd Save Your Tears",
+      "Daniel Caesar Best Part",
+      "Alicia Keys If I Ain't Got You",
+      "H.E.R. Focus",
+    ],
     genre: "165",
-    artists: [],
+    artists: ["Frank Ocean", "SZA", "Daniel Caesar"],
     accent: "#ffb3d9",
     mood: "concentrar",
   },
   {
     id: "chill",
     title: "Chill",
-    description: "Jazz, acústico y calma para trabajar.",
-    seeds: ["chill acoustic jazz", "lofi beats", "ambient focus"],
+    description: "Calma para trabajar o no hacer nada.",
+    hits: [
+      "Norah Jones Don't Know Why",
+      "Khruangbin Time (You and I)",
+      "Men I Trust Show Me How",
+      "Cigarettes After Sex Apocalypse",
+      "Mac DeMarco Chamber of Reflection",
+      "Bonobo Kerala",
+    ],
     genre: "129",
-    artists: [],
+    artists: ["Khruangbin", "Men I Trust", "Cigarettes After Sex"],
     accent: "#ffe08a",
     mood: "concentrar",
   },
   {
+    id: "jazz",
+    title: "Jazz",
+    description: "Clásicos de club, copa y penumbra.",
+    hits: [
+      "Nina Simone Feeling Good",
+      "Dave Brubeck Take Five",
+      "Frank Sinatra Fly Me to the Moon",
+      "Etta James At Last",
+      "Louis Armstrong What a Wonderful World",
+      "Chet Baker My Funny Valentine",
+    ],
+    genre: "129",
+    artists: ["Nina Simone", "Etta James", "Chet Baker"],
+    accent: "#e0b98a",
+    mood: "concentrar",
+  },
+  {
+    id: "acustico",
+    title: "Acústico",
+    description: "Guitarra, voz y nada más.",
+    hits: [
+      "Ed Sheeran Perfect",
+      "John Mayer Slow Dancing in a Burning Room",
+      "Tracy Chapman Fast Car",
+      "Fleetwood Mac Landslide",
+      "José González Heartbeats",
+      "Bon Iver Holocene",
+    ],
+    genre: "129",
+    artists: ["Ed Sheeran", "John Mayer", "Tracy Chapman"],
+    accent: "#e6c7a0",
+    mood: "concentrar",
+  },
+  {
     id: "fiesta",
-    title: "Fiesta",
-    description: "Cumbia, salsa y cuarteto para el finde.",
-    seeds: ["cumbia fiesta hits", "salsa hits", "cuarteto hits"],
+    title: "Cumbia y salsa",
+    description: "Para bailar hasta que cierren.",
+    hits: [
+      "Los Ángeles Azules Nunca Es Suficiente",
+      "Marc Anthony Vivir Mi Vida",
+      "Celia Cruz La Vida Es Un Carnaval",
+      "Grupo Niche Cali Pachanguero",
+      "Selena Bidi Bidi Bom Bom",
+      "La Sonora Dinamita Escándalo",
+    ],
     genre: "71",
-    artists: [],
+    artists: ["Los Ángeles Azules", "Marc Anthony", "Celia Cruz"],
     accent: "#ffd05c",
+    mood: "animar",
+  },
+  {
+    id: "mexicana",
+    title: "Regional mexicano",
+    description: "Corridos, banda y desamor.",
+    hits: [
+      "Peso Pluma Ella Baila Sola",
+      "Grupo Frontera un x100to",
+      "Natanael Cano AMG",
+      "Christian Nodal Adiós Amor",
+      "Carin León La Boda del Huitlacoche",
+      "Julión Álvarez Te Hubieras Ido Antes",
+    ],
+    genre: "71",
+    artists: ["Peso Pluma", "Grupo Frontera", "Christian Nodal"],
+    accent: "#f6b26b",
+    mood: "animar",
+  },
+  {
+    id: "kpop",
+    title: "K-pop",
+    description: "Coreografías imposibles y estribillos enormes.",
+    hits: [
+      "BTS Dynamite",
+      "BLACKPINK How You Like That",
+      "NewJeans Super Shy",
+      "TWICE Fancy",
+      "Stray Kids God's Menu",
+      "IVE LOVE DIVE",
+    ],
+    genre: "132",
+    artists: ["BTS", "BLACKPINK", "NewJeans"],
+    accent: "#ffb3f0",
+    mood: "animar",
+  },
+  {
+    id: "afrobeat",
+    title: "Afrobeat",
+    description: "Ritmo de Lagos a tu salón.",
+    hits: [
+      "Burna Boy Last Last",
+      "Wizkid Essence",
+      "Rema Calm Down",
+      "Tems Free Mind",
+      "Davido Fall",
+      "CKay love nwantiti",
+    ],
+    genre: "165",
+    artists: ["Burna Boy", "Wizkid", "Rema"],
+    accent: "#ffcf6b",
+    mood: "animar",
+  },
+  {
+    id: "reggae",
+    title: "Reggae",
+    description: "Bajo redondo y sol permanente.",
+    hits: [
+      "Bob Marley Three Little Birds",
+      "UB40 Red Red Wine",
+      "Sean Paul Temperature",
+      "Damian Marley Welcome to Jamrock",
+      "Shaggy It Wasn't Me",
+      "Inner Circle Sweat",
+    ],
+    genre: "144",
+    artists: ["Bob Marley", "Sean Paul", "Shaggy"],
+    accent: "#a8e05f",
+    mood: "descubrir",
+  },
+  {
+    id: "poppunk",
+    title: "Pop punk",
+    description: "Guitarras rápidas y dramas de instituto.",
+    hits: [
+      "blink-182 All the Small Things",
+      "Green Day American Idiot",
+      "Paramore Misery Business",
+      "Fall Out Boy Sugar We're Goin Down",
+      "Sum 41 Fat Lip",
+      "My Chemical Romance I'm Not Okay",
+    ],
+    genre: "152",
+    artists: ["blink-182", "Green Day", "Paramore"],
+    accent: "#ff8fb1",
     mood: "animar",
   },
   {
     id: "metal",
     title: "Metal",
     description: "Pesado de verdad, sin avisos.",
-    seeds: ["metal hits", "heavy metal classics", "metalcore"],
+    hits: [
+      "Metallica Enter Sandman",
+      "Iron Maiden The Trooper",
+      "Slipknot Psychosocial",
+      "System of a Down Chop Suey",
+      "Pantera Walk",
+      "Black Sabbath Paranoid",
+    ],
     genre: "464",
-    artists: [],
+    artists: ["Metallica", "Iron Maiden", "Slipknot"],
     accent: "#a8ff6b",
     mood: "animar",
   },
   {
-    id: "acustico",
-    title: "Acústico",
-    description: "Guitarra, voz y nada más.",
-    seeds: ["acoustic covers", "acoustic folk", "singer songwriter"],
-    genre: "129",
-    artists: [],
-    accent: "#e6c7a0",
-    mood: "concentrar",
+    id: "clasicos",
+    title: "Clásicos 80 y 90",
+    description: "Los que todo el mundo se sabe.",
+    hits: [
+      "Michael Jackson Billie Jean",
+      "a-ha Take On Me",
+      "Toto Africa",
+      "Tears for Fears Everybody Wants to Rule the World",
+      "Madonna Like a Prayer",
+      "Prince Purple Rain",
+    ],
+    genre: "132",
+    artists: ["Michael Jackson", "a-ha", "Toto"],
+    accent: "#c9a7ff",
+    mood: "descubrir",
   },
   {
-    id: "clasicos",
-    title: "Clásicos",
-    description: "Los 80 y 90 que todo el mundo reconoce.",
-    seeds: ["80s hits", "90s hits", "classic pop hits"],
-    genre: "132",
-    artists: [],
-    accent: "#c9a7ff",
+    id: "country",
+    title: "Country",
+    description: "Botas, guitarras y whiskey.",
+    hits: [
+      "Chris Stapleton Tennessee Whiskey",
+      "Johnny Cash Hurt",
+      "Dolly Parton Jolene",
+      "Morgan Wallen Last Night",
+      "Zach Bryan Something in the Orange",
+      "Shania Twain Man I Feel Like a Woman",
+    ],
+    genre: "152",
+    artists: ["Chris Stapleton", "Johnny Cash", "Dolly Parton"],
+    accent: "#d9b38c",
     mood: "descubrir",
   },
 ];
 
 /** Id of the station built from the person's own favourite songs. */
 export const PERSONAL_STATION_ID = "para-ti";
+
+/** Songs per tanda. */
+const TANDA = 45;
 
 export function stationById(id: string | null | undefined): RadioStation | null {
   if (!id) return null;
@@ -166,33 +424,54 @@ function prepare(tracks: Track[], blocked: ReadonlySet<string>): Track[] {
   );
 }
 
-/** Loads one tanda of a station, rotated by `variety`. */
+/** Three known songs of the station, rotated so each tanda starts different. */
+function hitsFor(station: RadioStation, variety: number): string[] {
+  const total = station.hits.length;
+  if (!total) return [];
+  const start = (variety * 3) % total;
+  return Array.from({ length: Math.min(3, total) }, (_, offset) => {
+    return station.hits[(start + offset) % total] as string;
+  });
+}
+
+/**
+ * Resolves famous songs into real catalog tracks, then grows each one into its
+ * own radio. Results are merged and deduped, so a tanda holds roughly 40-45
+ * recognisable songs.
+ */
 export async function loadStation(
   station: RadioStation,
   variety = 0,
   blocked: ReadonlySet<string> = new Set(),
 ): Promise<Track[]> {
-  const seedQuery = station.seeds[variety % station.seeds.length] ?? station.seeds[0];
-  const found = seedQuery ? await catalog.search(seedQuery, "track").catch(() => null) : null;
-  const seedTracks = (found?.items ?? []).filter((item) => item.type === "track").slice(0, 2);
+  const queries = hitsFor(station, variety);
+  const searches = await Promise.all(
+    queries.map((query) => catalog.search(query, "track").catch(() => null)),
+  );
 
-  const collected: Track[] = [];
-  for (const seed of seedTracks) {
-    const radio = await catalog.radio(seed.id, 30).catch(() => null);
-    collected.push(...(radio?.items ?? []).map(toClientTrack));
-    if (collected.length >= 16) break;
-  }
-  const tracks = prepare(collected, blocked);
-  if (tracks.length >= 6) return tracks.slice(0, 40);
+  const seedIds = searches
+    .map((result) => result?.items.find((item) => item.type === "track")?.id)
+    .filter((id): id is string => Boolean(id));
 
-  // Deezer charts for the style keep the station alive when the radio fails.
+  const radios = await Promise.all(seedIds.map((id) => catalog.radio(id, 30).catch(() => null)));
+
+  const knownSeeds = searches
+    .flatMap((result) => (result?.items ?? []).slice(0, 1))
+    .map(toClientTrack);
+  const fromRadio = radios.flatMap((radio) => (radio?.items ?? []).map(toClientTrack));
+
+  const tracks = prepare([...knownSeeds, ...fromRadio], blocked);
+  if (tracks.length >= 12) return tracks.slice(0, TANDA);
+
+  // Discovery with well-known artists of the style keeps the station alive.
   const result = await catalogDiscovery({
     genres: [station.genre],
     artists: [...station.artists],
-    seeds: [...station.seeds],
-    limit: 25,
+    seeds: [...station.hits],
+    limit: 50,
   }).catch(() => ({ items: [], source: "charts" as const }));
-  return prepare(result.items.map(toClientTrack), blocked).slice(0, 30);
+
+  return prepare([...tracks, ...result.items.map(toClientTrack)], blocked).slice(0, TANDA);
 }
 
 /** Extra songs for the active station, skipping everything already listed. */
@@ -200,28 +479,41 @@ export async function loadMoreTracks(
   station: RadioStation,
   current: readonly Track[],
   blocked: ReadonlySet<string> = new Set(),
+  variety = 0,
 ): Promise<Track[]> {
   const seen = new Set(current.map((track) => track.id));
-  const last = current[current.length - 1];
   const collected: Track[] = [];
 
+  // Start from the last songs that are playing, then rotate the known hits.
+  const last = current[current.length - 1];
   if (last) {
     const radio = await catalog.radio(last.id, 25).catch(() => null);
     collected.push(...(radio?.items ?? []).map(toClientTrack));
   }
-  if (collected.length < 6) {
+
+  const nextHits = hitsFor(station, variety + 1);
+  const searches = await Promise.all(
+    nextHits.map((query) => catalog.search(query, "track").catch(() => null)),
+  );
+  const seedIds = searches
+    .map((result) => result?.items.find((item) => item.type === "track")?.id)
+    .filter((id): id is string => Boolean(id));
+  const radios = await Promise.all(seedIds.map((id) => catalog.radio(id, 25).catch(() => null)));
+  collected.push(...radios.flatMap((radio) => (radio?.items ?? []).map(toClientTrack)));
+
+  if (collected.length < 10) {
     const result = await catalogDiscovery({
       genres: [station.genre],
       artists: [...station.artists],
-      seeds: [...station.seeds],
-      limit: 30,
+      seeds: [...station.hits],
+      limit: 50,
     }).catch(() => ({ items: [], source: "charts" as const }));
     collected.push(...result.items.map(toClientTrack));
   }
 
   return prepare(collected, blocked)
     .filter((track) => !seen.has(track.id))
-    .slice(0, 30);
+    .slice(0, 35);
 }
 
 /** A person's own station: several radios grown from the songs they liked. */
@@ -232,20 +524,20 @@ export async function loadPersonalStation(
 ): Promise<Track[]> {
   if (!seedIds.length) return [];
   const offset = (variety * 3) % seedIds.length;
-  const ordered = [...seedIds.slice(offset), ...seedIds.slice(0, offset)].slice(0, 3);
+  const ordered = [...seedIds.slice(offset), ...seedIds.slice(0, offset)].slice(0, 4);
 
   const collected: Track[] = [];
   for (const id of ordered) {
-    const radio = await catalog.radio(id, 25).catch(() => null);
+    const radio = await catalog.radio(id, 30).catch(() => null);
     collected.push(...(radio?.items ?? []).map(toClientTrack));
-    if (collected.length >= 16) break;
+    if (collected.length >= 24) break;
   }
 
   const seedSet = new Set(seedIds);
   return prepare(
     collected.filter((track) => !seedSet.has(track.id)),
     blocked,
-  ).slice(0, 40);
+  ).slice(0, TANDA);
 }
 
 export function useRadioStation(id: string | null, variety = 0, blocked: readonly string[] = []) {
