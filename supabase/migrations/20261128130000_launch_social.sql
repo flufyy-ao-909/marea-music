@@ -56,7 +56,7 @@ create unique index if not exists profiles_discord_id_key
 alter table public.profiles drop constraint if exists profiles_showcase_limit;
 alter table public.profiles
   add constraint profiles_showcase_limit
-  check (array_length(showcase_badges, 1) is null or array_length(showcase_badges, 1) <= 3);
+  check (array_length(showcase_badges, 1) is null or array_length(showcase_badges, 1) <= 5);
 
 alter table public.profiles drop constraint if exists profiles_links_shape;
 alter table public.profiles
@@ -66,7 +66,7 @@ alter table public.profiles
 alter table public.profiles drop constraint if exists profiles_frame_allowed;
 alter table public.profiles
   add constraint profiles_frame_allowed
-  check (avatar_frame in ('none', 'ola', 'marea', 'aurora', 'cometa', 'corona'));
+  check (avatar_frame in ('none', 'ola', 'marea', 'hielo', 'coral', 'aurora', 'cometa', 'prisma', 'corona', 'tinta'));
 
 -- Clients may only highlight tags they own, and cannot touch identity fields.
 create or replace function public.guard_profile_customization()
@@ -92,7 +92,7 @@ begin
         select tag
         from unnest(coalesce(new.showcase_badges, '{}'::text[])) as tag
         where tag = any (new.badges)
-        limit 3
+        limit 5
       ) picked
     ),
     '{}'::text[]
@@ -154,13 +154,16 @@ create index if not exists follows_following_idx on public.follows (following_id
 alter table public.follows enable row level security;
 
 drop policy if exists "follows are readable" on public.follows;
+drop policy if exists "follows are readable" on public.follows;
 create policy "follows are readable"
   on public.follows for select to authenticated using (true);
 
 drop policy if exists "users follow as themselves" on public.follows;
+drop policy if exists "users follow as themselves" on public.follows;
 create policy "users follow as themselves"
   on public.follows for insert to authenticated with check (follower_id = auth.uid());
 
+drop policy if exists "users unfollow as themselves" on public.follows;
 drop policy if exists "users unfollow as themselves" on public.follows;
 create policy "users unfollow as themselves"
   on public.follows for delete to authenticated using (follower_id = auth.uid());
@@ -551,8 +554,10 @@ alter table public.feed_posts
     or track is not null
   );
 
--- Keep the feed overview in sync with the new profile fields.
-create or replace view public.feed_overview
+-- Keep the feed overview in sync with the new profile fields. The view gains
+-- columns, and `create or replace` cannot reorder them, so it is rebuilt.
+drop view if exists public.feed_overview;
+create view public.feed_overview
 with (security_invoker = true) as
 select
   fp.id,
