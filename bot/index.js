@@ -1,3 +1,6 @@
+import { closeSync, openSync, readFileSync, unlinkSync, writeSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { Client, Events, GatewayIntentBits, Partials } from "discord.js";
 import { config } from "./config.js";
 import { createAudit } from "./logger.js";
@@ -7,6 +10,68 @@ import { registerOnboarding } from "./features/onboarding.js";
 import { registerSelfRoles } from "./features/self-roles.js";
 import { registerSuggestions } from "./features/suggestions.js";
 import { registerVerification } from "./features/verification.js";
+
+/** Código de salida con el que start-bot.cmd sabe que no debe relanzar nada. */
+const ALREADY_RUNNING = 78;
+
+const LOCK_PATH = join(dirname(fileURLToPath(import.meta.url)), ".marea-bot.lock");
+
+function readLock() {
+  try {
+    return JSON.parse(readFileSync(LOCK_PATH, "utf8"));
+  } catch {
+    return null;
+  }
+}
+
+function isAlive(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    // EPERM: el proceso existe pero es de otro usuario; cualquier otro error, no existe.
+    return error?.code === "EPERM";
+  }
+}
+
+/**
+ * Solo una instancia por carpeta: el acceso de arranque de Windows y el doble
+ * clic en start-bot.cmd no deben acabar en dos bots conectados al mismo
+ * servidor (reacciones y avisos duplicados).
+ */
+function acquireLock() {
+  const existing = readLock();
+
+  if (existing?.pid && isAlive(existing.pid)) return { ok: false, pid: existing.pid };
+
+  if (existing) {
+    console.warn(`[marea-bot] Lock huérfano de PID ${existing.pid}; lo reemplazo.`);
+  }
+
+  const fd = openSync(LOCK_PATH, "w");
+  writeSync(fd, JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString() }));
+  closeSync(fd);
+
+  const release = () => {
+    const current = readLock();
+    if (!current || current.pid !== process.pid) return;
+    try {
+      unlinkSync(LOCK_PATH);
+    } catch {
+      // Ya no está; nada que limpiar.
+    }
+  };
+
+  process.on("exit", release);
+  return { ok: true };
+}
+
+const lock = acquireLock();
+
+if (!lock.ok) {
+  console.warn(`[marea-bot] Ya hay una instancia corriendo (PID ${lock.pid}). No arranco otra.`);
+  process.exit(ALREADY_RUNNING);
+}
 
 /** Intents que dependen de lo que devuelva la sonda de Message Content. */
 function buildIntents(contentIntent) {
