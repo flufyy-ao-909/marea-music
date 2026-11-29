@@ -3,6 +3,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { LoginCard } from "@/components/auth/LoginCard";
 import { CommunityGate } from "@/components/auth/CommunityGate";
+import { UsernameGate } from "@/components/auth/UsernameGate";
+import { isAutomaticUsername, usernameGateDone } from "@/lib/auth/username";
+import { useMyProfile } from "@/lib/social/feed-queries";
 import { Sidebar, BottomNav } from "./Navigation";
 import { TastePicker } from "./TastePicker";
 import { MiniPlayer } from "./MiniPlayer";
@@ -43,7 +46,28 @@ export function AppShell({ children }: { children: ReactNode }) {
   >("idle");
   const [communityMessage, setCommunityMessage] = useState<string | null>(null);
   const [membershipAttempt, setMembershipAttempt] = useState(0);
+  const profile = useMyProfile();
+  const [usernameDone, setUsernameDone] = useState(false);
   useCloudSync();
+
+  useEffect(() => {
+    setUsernameDone(user?.id ? usernameGateDone(user.id) : false);
+  }, [user?.id]);
+
+  // A brand-new account signs in with a username generated from the provider
+  // data; it has to choose a real one before it can use the app. Older accounts
+  // keep their username so nobody gets stopped after the first month.
+  const recentAccount = Boolean(
+    profile.data && Date.now() - Date.parse(profile.data.created_at) < 30 * 24 * 60 * 60 * 1000,
+  );
+  const needsUsername = Boolean(
+    session &&
+    user &&
+    profile.data &&
+    recentAccount &&
+    !usernameDone &&
+    isAutomaticUsername(profile.data.username, user),
+  );
 
   const claimInvite = useClaimInvite();
   const inviteClaimed = useRef(false);
@@ -234,6 +258,13 @@ export function AppShell({ children }: { children: ReactNode }) {
             setTasteDismissed(true);
             setUi({ tasteOpen: false });
           }}
+        />
+      )}
+      {needsUsername && profile.data && user && (
+        <UsernameGate
+          user={user}
+          current={profile.data.username}
+          onDone={() => setUsernameDone(true)}
         />
       )}
     </div>

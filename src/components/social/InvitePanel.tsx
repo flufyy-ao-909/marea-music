@@ -165,6 +165,18 @@ export function InvitePanel({ compact = false }: { compact?: boolean }) {
               <Share2 className="size-3.5" /> Compartir
             </button>
           </div>
+          {stats.isError && (
+            <div className="mt-2 flex flex-wrap items-center gap-2 rounded-[9px] border border-destructive/25 bg-destructive/[0.08] px-3 py-2 text-[11.5px] text-white/70">
+              No pudimos leer tu código de invitación.
+              <button
+                type="button"
+                onClick={() => void stats.refetch()}
+                className="font-semibold text-headline underline-offset-2 hover:underline"
+              >
+                Reintentar
+              </button>
+            </div>
+          )}
           <p className="mt-2 text-[12px] text-muted-foreground">
             Cada persona que entre con tu código cuenta para tus premios de personalización.
           </p>
