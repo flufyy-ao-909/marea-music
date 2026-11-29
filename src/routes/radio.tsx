@@ -30,13 +30,19 @@ export const Route = createFileRoute("/radio")({
   component: Radio,
 });
 
+/**
+ * Station art in the same printed-dot language as the Mi Wave mixes: halftone
+ * texture, the Marea wave mark and a big two-digit station number.
+ */
 function StationCard({
   station,
+  index,
   active,
   loading,
   onSelect,
 }: {
   station: RadioStation;
+  index: number;
   active: boolean;
   loading: boolean;
   onSelect: () => void;
@@ -46,19 +52,44 @@ function StationCard({
       type="button"
       onClick={onSelect}
       aria-pressed={active}
-      className={cn(
-        "group relative flex aspect-square flex-col justify-between overflow-hidden rounded-[14px] p-4 text-left transition-transform active:scale-[0.98]",
-        active && "ring-2 ring-headline",
-      )}
-      style={{
-        background: `linear-gradient(155deg, ${station.accent} 0%, color-mix(in oklab, ${station.accent} 32%, #11130d) 58%, #11130d 100%)`,
-      }}
+      className="group block min-w-0 text-left outline-none"
     >
-      <span className="flex items-center justify-between">
-        <span className="rounded-full bg-black/25 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-white/80">
-          {active ? "Suena" : "Radio"}
+      <span
+        className={cn(
+          "relative block aspect-square overflow-hidden rounded-[10px] bg-[#0c0e0a] transition-transform group-active:scale-[0.98]",
+          active && "ring-2 ring-headline",
+        )}
+        style={{
+          background: `linear-gradient(150deg, ${station.accent} 0%, color-mix(in oklab, ${station.accent} 28%, #0c0e0a) 62%, #0c0e0a 100%)`,
+        }}
+      >
+        <span
+          aria-hidden
+          className="halftone-fallback absolute inset-0 opacity-70 mix-blend-overlay"
+        />
+        <span
+          aria-hidden
+          className="absolute inset-0 bg-[radial-gradient(circle_at_28%_12%,rgba(255,255,255,0.22),transparent_60%)]"
+        />
+        <img
+          src="/marea-mark.png"
+          alt=""
+          draggable={false}
+          className="pointer-events-none absolute left-2 top-2 w-6 select-none opacity-95 brightness-0 invert drop-shadow-[0_1px_3px_rgba(0,0,0,0.55)] md:left-2.5 md:top-2.5 md:w-7"
+        />
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/55 via-black/10 to-transparent"
+        />
+        <span className="pointer-events-none absolute inset-x-0 bottom-2 flex items-baseline gap-1 px-2.5">
+          <span className="font-display text-[12px] font-extrabold uppercase leading-[0.9] tracking-[0.02em] text-white/70">
+            Radio
+          </span>
+          <span className="font-display text-[30px] font-extrabold leading-[0.82] tracking-[-0.07em] text-white [text-shadow:0_2px_18px_rgba(0,0,0,0.35)] md:text-[34px]">
+            {String(index).padStart(2, "0")}
+          </span>
         </span>
-        <span className="flex size-8 items-center justify-center rounded-full bg-black/30 text-white backdrop-blur-sm">
+        <span className="absolute bottom-2 right-2 flex size-8 items-center justify-center rounded-full bg-headline text-[#101208] shadow-[0_10px_24px_-10px_rgba(0,0,0,0.9)] transition-transform group-hover:scale-105">
           {loading ? (
             <Loader2 className="size-4 animate-spin" />
           ) : (
@@ -66,13 +97,11 @@ function StationCard({
           )}
         </span>
       </span>
-      <span className="min-w-0">
-        <span className="block truncate font-display text-[19px] font-semibold tracking-[-0.03em] text-[#101208] md:text-[22px]">
-          {station.title}
-        </span>
-        <span className="mt-0.5 line-clamp-2 block text-[11.5px] leading-snug text-black/60">
-          {station.description}
-        </span>
+      <span className="mt-2 block truncate text-[13.5px] font-semibold text-white">
+        {station.title}
+      </span>
+      <span className="mt-0.5 line-clamp-2 block text-[11.5px] leading-snug text-white/45">
+        {station.description}
       </span>
     </button>
   );
@@ -211,7 +240,7 @@ function Radio() {
         ))}
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-3 px-5 sm:grid-cols-3 md:px-8 lg:grid-cols-4">
+      <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-5 px-5 sm:grid-cols-3 md:px-8 lg:grid-cols-4">
         {mood === "todo" && (
           <button
             type="button"
@@ -219,30 +248,53 @@ function Radio() {
             aria-pressed={personal}
             disabled={!likedTracks.length}
             className={cn(
-              "group relative flex aspect-square flex-col justify-between overflow-hidden rounded-[14px] border p-4 text-left transition-transform active:scale-[0.98]",
-              personal
-                ? "border-headline ring-2 ring-headline"
-                : "border-white/10 hover:border-white/25",
+              "group block min-w-0 text-left outline-none",
               !likedTracks.length && "opacity-60",
             )}
           >
-            <span className="flex items-center justify-between">
-              <span className="rounded-full bg-white/[0.08] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-white/75">
-                Tu radio
+            <span
+              className={cn(
+                "relative block aspect-square overflow-hidden rounded-[10px] bg-[#0c0e0a] transition-transform group-active:scale-[0.98]",
+                personal && "ring-2 ring-headline",
+              )}
+              style={{
+                background:
+                  "radial-gradient(circle at 24% 10%, rgba(201,221,147,0.42), transparent 62%), linear-gradient(150deg, #3d4a2a 0%, #1a2015 58%, #0c0e0a 100%)",
+              }}
+            >
+              <span
+                aria-hidden
+                className="halftone-fallback absolute inset-0 opacity-60 mix-blend-overlay"
+              />
+              <img
+                src="/marea-mark.png"
+                alt=""
+                draggable={false}
+                className="pointer-events-none absolute left-2 top-2 w-6 select-none opacity-95 brightness-0 invert drop-shadow-[0_1px_3px_rgba(0,0,0,0.55)] md:left-2.5 md:top-2.5 md:w-7"
+              />
+              <span
+                aria-hidden
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/60 via-black/10 to-transparent"
+              />
+              <span className="pointer-events-none absolute inset-x-0 bottom-2 flex items-baseline gap-1 px-2.5">
+                <span className="font-display text-[12px] font-extrabold uppercase leading-[0.9] tracking-[0.02em] text-white/70">
+                  Tu
+                </span>
+                <span className="font-display text-[30px] font-extrabold leading-[0.82] tracking-[-0.07em] text-white [text-shadow:0_2px_18px_rgba(0,0,0,0.35)] md:text-[34px]">
+                  Wave
+                </span>
               </span>
-              <span className="flex size-8 items-center justify-center rounded-full bg-white/[0.08] text-white">
+              <span className="absolute bottom-2 right-2 flex size-8 items-center justify-center rounded-full bg-headline text-[#101208] shadow-[0_10px_24px_-10px_rgba(0,0,0,0.9)] transition-transform group-hover:scale-105">
                 <Sparkles className="size-4" />
               </span>
             </span>
-            <span className="min-w-0">
-              <span className="block truncate font-display text-[19px] font-semibold tracking-[-0.03em] md:text-[22px]">
-                Para ti
-              </span>
-              <span className="mt-0.5 line-clamp-2 block text-[11.5px] leading-snug text-white/50">
-                {likedTracks.length
-                  ? `Nace de tus ${likedTracks.length} favoritos y de lo que suena parecido.`
-                  : "Dale me gusta a unas canciones y esta estación se arma sola."}
-              </span>
+            <span className="mt-2 block truncate text-[13.5px] font-semibold text-white">
+              Para ti
+            </span>
+            <span className="mt-0.5 line-clamp-2 block text-[11.5px] leading-snug text-white/45">
+              {likedTracks.length
+                ? `Nace de tus ${likedTracks.length} favoritos y de lo que suena parecido.`
+                : "Dale me gusta a unas canciones y esta estación se arma sola."}
             </span>
           </button>
         )}
@@ -250,10 +302,12 @@ function Radio() {
         {visibleStations.map((item) => {
           const isActive = item.id === active;
           const loading = isActive && (query.isPending || (query.isFetching && !tracks.length));
+          const index = RADIO_STATIONS.findIndex((entry) => entry.id === item.id) + 1;
           return (
             <StationCard
               key={item.id}
               station={item}
+              index={index}
               active={isActive}
               loading={loading}
               onSelect={() => start(item.id)}
