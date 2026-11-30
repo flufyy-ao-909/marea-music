@@ -150,7 +150,9 @@ export function LyricsStylePanel() {
                 >
                   {meta.name}
                 </span>
-                <span className="text-[9.5px] leading-[1.3] text-muted-foreground">{meta.hint}</span>
+                <span className="text-[9.5px] leading-[1.3] text-muted-foreground">
+                  {meta.hint}
+                </span>
               </button>
             );
           })}
