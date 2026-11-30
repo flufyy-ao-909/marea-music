@@ -18,13 +18,14 @@ import { useMyProfile, useUpdateProfile } from "@/lib/social/feed-queries";
 import { useInviteStats } from "@/lib/social/invites-queries";
 import {
   FRAMES,
-  frameById,
+  STORABLE_FRAMES,
   orderedBadges,
   unlockedFrames,
   type BadgeId,
 } from "@/lib/social/badges";
 import { processProfileImage } from "@/lib/social/image";
 import { BadgeGlyph, UserBadges } from "@/components/social/UserBadges";
+import { AvatarFrame, framePadding } from "@/components/social/AvatarFrame";
 import { UserAvatar } from "@/components/app/UserAvatar";
 import { cn } from "@/lib/utils";
 
@@ -99,7 +100,7 @@ export function ProfileEditor() {
           ? [{ label: "", url: data.link_url }]
           : [],
     );
-    setFrame(data.avatar_frame || "none");
+    setFrame(STORABLE_FRAMES.includes(data.avatar_frame ?? "") ? (data.avatar_frame ?? "none") : "none");
     setShowcase(
       (data.showcase_badges ?? []).filter((id): id is BadgeId => Boolean(id)) as BadgeId[],
     );
@@ -110,7 +111,6 @@ export function ProfileEditor() {
   const earned = orderedBadges(data?.badges);
   const inviteCount = invites.data?.count ?? 0;
   const frames = unlockedFrames(inviteCount);
-  const activeFrame = frameById(frame);
 
   const save = () => {
     const cleanLinks = links
@@ -244,8 +244,7 @@ export function ProfileEditor() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="flex items-center gap-3">
           <div
-            className="shrink-0 rounded-full p-[2px]"
-            style={{ background: activeFrame.gradient }}
+            className="shrink-0"
             onDragOver={(event) => {
               event.preventDefault();
               setDragging("avatar");
@@ -256,7 +255,8 @@ export function ProfileEditor() {
               void pick(event.dataTransfer.files?.[0], "avatar");
             }}
           >
-            <button
+            <AvatarFrame frameId={frame} pad={framePadding("lg")}>
+              <button
               type="button"
               onClick={() => avatarInput.current?.click()}
               className={cn(
@@ -275,7 +275,8 @@ export function ProfileEditor() {
                   <Loader2 className="size-5 animate-spin" />
                 </span>
               )}
-            </button>
+              </button>
+            </AvatarFrame>
           </div>
           {avatarUrl && (
             <button
@@ -391,17 +392,14 @@ export function ProfileEditor() {
             />
             <div className="relative px-3 pb-3">
               <div className="-mt-6 flex items-end gap-2.5">
-                <div
-                  className="shrink-0 rounded-full p-[2px]"
-                  style={{ background: activeFrame.gradient }}
-                >
+                <AvatarFrame frameId={frame} pad={framePadding("md")}>
                   <UserAvatar
                     src={avatarUrl}
                     name={displayName || username}
                     accent={accent}
-                    className="size-12 border-2 border-[#0b0d0a] text-[15px]"
+                    className="size-12 text-[15px]"
                   />
-                </div>
+                </AvatarFrame>
                 <div className="min-w-0 pb-0.5">
                   <p className="truncate text-[13px] font-semibold">
                     {displayName || username || "Tu nombre"}
@@ -613,13 +611,13 @@ export function ProfileEditor() {
                 )}
                 title={unlocked ? item.label : `${item.label} · ${item.minInvites} invitaciones`}
               >
-                <span
-                  className="size-4 rounded-full"
-                  style={{
-                    background: item.id === "none" ? "transparent" : item.gradient,
-                    border: item.id === "none" ? "1px dashed rgba(255,255,255,0.4)" : "none",
-                  }}
-                />
+                <AvatarFrame frameId={item.id} pad={2} glow={false}>
+                  <UserAvatar
+                    name={displayName || username || "?"}
+                    accent={accent}
+                    className="size-[18px] text-[8px]"
+                  />
+                </AvatarFrame>
                 {item.label}
                 {!unlocked && <Lock className="size-3" />}
                 {selected && <Check className="size-3 text-accent" />}

@@ -27,7 +27,7 @@ import {
 import { useInviteStats } from "@/lib/social/invites-queries";
 import { MissionsPanel } from "@/components/social/MissionsPanel";
 import { UserBadges, VerifiedMark } from "@/components/social/UserBadges";
-import { frameById } from "@/lib/social/badges";
+import { AvatarFrame } from "@/components/social/AvatarFrame";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/u/$username")({
@@ -64,7 +64,6 @@ function ProfilePage() {
 
   const accent = profile.accent || "#c9dd93";
   const mine = profile.id === user?.id;
-  const frame = frameById(profile.avatar_frame);
   const links =
     profile.profile_links?.length > 0
       ? profile.profile_links
@@ -114,15 +113,15 @@ function ProfilePage() {
 
       <div className="relative -mt-12 px-5 md:px-8">
         <div className="flex items-end gap-4">
-          <div className="shrink-0 rounded-full p-[3px]" style={{ background: frame.gradient }}>
+          <AvatarFrame frameId={profile.avatar_frame} pad={7} className="shrink-0">
             <UserAvatar
               src={profile.avatar_url}
               name={profile.display_name || profile.username}
               accent={accent}
               alt={profile.display_name || profile.username}
-              className="size-24 border-[3px] border-[#080908] text-[32px] shadow-2xl md:size-28"
+              className="size-24 text-[32px] shadow-2xl md:size-28"
             />
-          </div>
+          </AvatarFrame>
 
           <div className="mb-1 flex flex-wrap items-center gap-2">
             {mine ? (

@@ -23,7 +23,10 @@ function InvitePage() {
       </h1>
       <p className="mt-1.5 max-w-lg text-[13px] leading-relaxed text-white/50 md:text-[14px]">
         Marea crece de boca en boca. Trae a tus personas, sube de nivel tu perfil y llévate marcos,
-        etiquetas y colores que no se compran.
+        etiquetas y colores que no se compran.{" "}
+        <a href="/launch" className="font-semibold text-headline underline-offset-2 hover:underline">
+          Ver la campaña
+        </a>
       </p>
 
       <div className="mt-5 grid grid-cols-3 gap-2">

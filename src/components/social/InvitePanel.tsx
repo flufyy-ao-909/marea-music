@@ -13,8 +13,14 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { UserAvatar } from "@/components/app/UserAvatar";
+import { AvatarFrame } from "@/components/social/AvatarFrame";
 import { useMyProfile } from "@/lib/social/feed-queries";
-import { INVITE_REWARDS, nextInviteReward, unlockedRewards } from "@/lib/social/badges";
+import {
+  INVITE_REWARDS,
+  frameById,
+  nextInviteReward,
+  unlockedRewards,
+} from "@/lib/social/badges";
 import { inviteUrl } from "@/lib/social/invites";
 import { useClaimInvite, useInviteStats, useTopInviters } from "@/lib/social/invites-queries";
 import { cn } from "@/lib/utils";
@@ -52,13 +58,30 @@ function RewardRow({
             : "border-white/[0.06] bg-transparent",
       )}
     >
-      <span
-        className={cn(
-          "flex size-8 shrink-0 items-center justify-center rounded-[9px]",
-          unlocked ? "bg-accent/15 text-accent" : "bg-white/[0.05] text-muted-foreground",
+      <span className="relative mt-0.5 flex shrink-0">
+        {reward.frame ? (
+          <AvatarFrame frameId={reward.frame} pad={3} glow={unlocked}>
+            <UserAvatar
+              name={reward.title.slice(0, 1)}
+              accent={reward.accent ?? "#c9dd93"}
+              className="size-8 text-[11px]"
+            />
+          </AvatarFrame>
+        ) : (
+          <span
+            className={cn(
+              "flex size-8 items-center justify-center rounded-[9px]",
+              unlocked ? "bg-accent/15 text-accent" : "bg-white/[0.05] text-muted-foreground",
+            )}
+          >
+            {unlocked ? <Check className="size-4" /> : <Gift className="size-4" />}
+          </span>
         )}
-      >
-        {unlocked ? <Check className="size-4" /> : <Gift className="size-4" />}
+        {unlocked && (
+          <span className="absolute -bottom-1 -right-1 flex size-4 items-center justify-center rounded-full bg-accent text-[#111308] shadow">
+            <Check className="size-2.5" strokeWidth={3} />
+          </span>
+        )}
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
@@ -70,6 +93,11 @@ function RewardRow({
         <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted-foreground">
           {reward.description}
         </p>
+        {reward.manual && (
+          <p className="mt-1 inline-flex items-center gap-1 rounded-full border border-white/[0.08] bg-white/[0.04] px-2 py-0.5 text-[10px] text-muted-foreground">
+            <Sparkles className="size-2.5" /> {reward.manual}
+          </p>
+        )}
       </div>
     </li>
   );
@@ -250,8 +278,30 @@ export function InvitePanel({ compact = false }: { compact?: boolean }) {
           <h2 className="text-[14px] font-semibold">Premios de personalización</h2>
         </div>
         <p className="mt-1 text-[12px] text-muted-foreground">
-          Marcos, etiquetas y colores exclusivos. El último llega a las 30 personas.
+          Marcos animados, etiquetas y colores exclusivos. Se acumulan: el de las 30 personas se
+          suma a todo lo anterior.
         </p>
+        {next?.frame && (
+          <div className="mt-3 flex items-center gap-3 rounded-[12px] border border-white/[0.08] bg-[linear-gradient(120deg,rgba(201,221,147,0.08),transparent)] p-3">
+            <AvatarFrame frameId={next.frame} pad={3}>
+              <UserAvatar
+                name={me.data?.display_name || me.data?.username || "?"}
+                accent={me.data?.accent ?? "#c9dd93"}
+                className="size-11 text-[15px]"
+              />
+            </AvatarFrame>
+            <div className="min-w-0">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/70">
+                Lo siguiente
+              </p>
+              <p className="truncate text-[13px] font-semibold">{next.title}</p>
+              <p className="text-[11.5px] text-muted-foreground">
+                A {next.at - count} {next.at - count === 1 ? "persona" : "personas"} · marco{" "}
+                {frameById(next.frame).label}
+              </p>
+            </div>
+          </div>
+        )}
         <ul className="mt-3 space-y-2">
           {INVITE_REWARDS.map((reward) => (
             <RewardRow

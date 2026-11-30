@@ -70,6 +70,12 @@ export function LaunchStrip() {
         </span>
         <span>{stats.data?.verified ?? 0} verificadas en Discord</span>
         <span>{stats.data?.invites ?? 0} llegadas por invitación</span>
+        <a
+          href="/launch"
+          className="ml-auto inline-flex items-center gap-1 font-semibold text-headline/80 transition-colors hover:text-headline"
+        >
+          Conocer la campaña <ArrowUpRight className="size-3" />
+        </a>
       </div>
     </section>
   );

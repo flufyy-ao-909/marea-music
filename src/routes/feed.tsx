@@ -23,7 +23,7 @@ import { StoriesBar } from "@/components/feed/StoriesBar";
 import { UserBadges, VerifiedMark } from "@/components/social/UserBadges";
 import { player } from "@/lib/player/engine";
 import { currentTrack, usePlayer } from "@/lib/player/store";
-import { frameById } from "@/lib/social/badges";
+import { AvatarFrame } from "@/components/social/AvatarFrame";
 import type { Track } from "@/lib/music/model";
 import {
   useDeletePost,
@@ -69,18 +69,11 @@ function Avatar({
   name: string;
   size?: "md" | "lg";
 }) {
-  const ring = frameById(frame);
+  const avatarSize = size === "md" ? "size-9" : "size-10";
   return (
-    <span
-      className={cn("shrink-0 rounded-full p-[2px]", size === "md" ? "size-9" : "size-10")}
-      style={{ background: ring.gradient }}
-    >
-      <UserAvatar
-        src={avatarUrl}
-        name={name}
-        className="size-full border-2 border-[#080908] text-[12px]"
-      />
-    </span>
+    <AvatarFrame frameId={frame} pad={size === "md" ? 3 : 4} className="shrink-0">
+      <UserAvatar src={avatarUrl} name={name} className={cn(avatarSize, "text-[12px]")} />
+    </AvatarFrame>
   );
 }
 

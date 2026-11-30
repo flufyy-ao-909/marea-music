@@ -292,8 +292,17 @@ export interface ProfileFrame {
   label: string;
   /** CSS background used for the ring around the avatar. */
   gradient: string;
+  /** Relleno del aro; un cónico da el giro tipo decoración de Discord. */
+  ring: string;
+  /** Color del canto y del brillo. */
+  edge: string;
   /** Invitations one needs to unlock it. */
   minInvites: number;
+  /** Material: cambia cómo se anima y qué ornamento lleva. */
+  animated?: "spin" | "pulse" | "none";
+  ornament?: "spark" | "crown";
+  /** Se muestra en el selector solo si el perfil puede guardarlo. */
+  selectable?: boolean;
 }
 
 export const FRAMES: readonly ProfileFrame[] = [
@@ -301,62 +310,114 @@ export const FRAMES: readonly ProfileFrame[] = [
     id: "none",
     label: "Sin marco",
     gradient: "transparent",
+    ring: "transparent",
+    edge: "transparent",
     minInvites: 0,
   },
   {
     id: "ola",
     label: "Ola",
-    gradient: "linear-gradient(145deg, #c9dd93, #70864a)",
+    gradient: "conic-gradient(from 210deg, #70864a, #c9dd93, #eef7c9, #c9dd93, #70864a)",
+    ring: "conic-gradient(from 210deg, #5d7339, #c9dd93 22%, #f2ffcf 42%, #a9c46a 60%, #5d7339)",
+    edge: "#dff0a8",
     minInvites: 0,
+    animated: "spin",
+    selectable: true,
   },
   {
     id: "marea",
     label: "Marea",
-    gradient: "linear-gradient(145deg, #8fb7ff, #4b5fa8)",
+    gradient: "conic-gradient(from 160deg, #35508f, #8fb7ff, #dbe8ff, #5b7fd4, #35508f)",
+    ring: "conic-gradient(from 160deg, #2f4685, #8fb7ff 24%, #e8f1ff 44%, #5b7fd4 62%, #2f4685)",
+    edge: "#b7d0ff",
     minInvites: 1,
+    animated: "spin",
+    selectable: true,
   },
   {
     id: "hielo",
     label: "Hielo",
-    gradient: "linear-gradient(145deg, #bfe9ff, #7aa7d8 55%, #4a6f9c)",
+    gradient: "conic-gradient(from 20deg, #4a6f9c, #bfe9ff, #ffffff, #9fd4f2, #4a6f9c)",
+    ring: "conic-gradient(from 20deg, #3d5d85, #bfe9ff 20%, #ffffff 38%, #8dc8ea 58%, #3d5d85)",
+    edge: "#e6f7ff",
     minInvites: 2,
+    animated: "spin",
+    ornament: "spark",
   },
   {
     id: "coral",
     label: "Coral",
-    gradient: "linear-gradient(145deg, #ffb59a, #ff8a5c 55%, #b4523f)",
+    gradient: "conic-gradient(from 300deg, #b4523f, #ffb59a, #ffe6d8, #ff8a5c, #b4523f)",
+    ring: "conic-gradient(from 300deg, #a4482f, #ffb59a 22%, #ffe9dd 42%, #ff8a5c 64%, #a4482f)",
+    edge: "#ffc2a8",
     minInvites: 3,
+    animated: "pulse",
+    ornament: "spark",
   },
   {
     id: "aurora",
     label: "Aurora",
-    gradient: "linear-gradient(145deg, #f0a6c8, #c9a7ff 55%, #8fb7ff)",
+    gradient: "conic-gradient(from 100deg, #8fb7ff, #c9a7ff, #f0a6c8, #9de6d0, #8fb7ff)",
+    ring: "conic-gradient(from 100deg, #6f8fd6, #c9a7ff 20%, #ffd0e6 38%, #9de6d0 58%, #6f8fd6)",
+    edge: "#e3c8ff",
     minInvites: 5,
+    animated: "spin",
   },
   {
     id: "cometa",
     label: "Cometa",
-    gradient: "linear-gradient(145deg, #f5c26b, #f4a261 55%, #e05d4b)",
+    gradient: "conic-gradient(from 250deg, #b4682f, #f5c26b, #fff4cd, #f4a261, #b4682f)",
+    ring: "conic-gradient(from 250deg, #a55b26, #f5c26b 18%, #fff8dc 36%, #f4a261 62%, #a55b26)",
+    edge: "#ffe3a3",
     minInvites: 10,
+    animated: "spin",
+    ornament: "spark",
   },
   {
     id: "prisma",
     label: "Prisma",
-    gradient: "linear-gradient(145deg, #9de6d0, #8fb7ff 40%, #f0a6c8 72%, #f5c26b)",
+    gradient:
+      "conic-gradient(from 0deg, #9de6d0, #8fb7ff, #c9a7ff, #f0a6c8, #f5c26b, #9de6d0)",
+    ring: "conic-gradient(from 0deg, #9de6d0 0%, #8fb7ff 18%, #c9a7ff 36%, #f0a6c8 54%, #f5c26b 74%, #9de6d0 100%)",
+    edge: "#d9fff4",
     minInvites: 15,
+    animated: "spin",
+    ornament: "spark",
   },
   {
     id: "corona",
     label: "Corona",
-    gradient: "linear-gradient(145deg, #f8dc9a, #f5c26b 40%, #9de6d0)",
+    gradient: "conic-gradient(from 180deg, #9c7526, #f8dc9a, #fffbe8, #f5c26b, #9c7526)",
+    ring: "conic-gradient(from 180deg, #8f6a1f, #f8dc9a 22%, #fffdf0 40%, #e9b45a 62%, #8f6a1f)",
+    edge: "#ffeeb4",
     minInvites: 20,
+    animated: "none",
+    ornament: "crown",
   },
   {
     id: "tinta",
     label: "Tinta",
-    gradient: "linear-gradient(145deg, #d7ff5c, #7db84a 45%, #2f4a26)",
+    gradient: "conic-gradient(from 40deg, #1d2a19, #7db84a, #d7ff5c, #4d7a33, #1d2a19)",
+    ring: "conic-gradient(from 40deg, #16210f, #7db84a 20%, #e4ff8a 40%, #4d7a33 64%, #16210f)",
+    edge: "#c9f36b",
     minInvites: 30,
+    animated: "spin",
+    ornament: "spark",
   },
+];
+
+/** Marcos que la base de datos acepta hoy; el resto se oculta en el selector. */
+export const STORABLE_FRAMES: readonly string[] = [
+  "none",
+  "ola",
+  "marea",
+  "hielo",
+  "coral",
+  "aurora",
+  "cometa",
+  "prisma",
+  "corona",
+  "tinta",
 ];
 
 export function frameById(id: string | null | undefined): ProfileFrame {
@@ -364,7 +425,9 @@ export function frameById(id: string | null | undefined): ProfileFrame {
 }
 
 export function unlockedFrames(invites: number): ProfileFrame[] {
-  return FRAMES.filter((frame) => frame.minInvites <= invites);
+  return FRAMES.filter(
+    (frame) => frame.minInvites <= invites && (!frame.selectable || STORABLE_FRAMES.includes(frame.id)),
+  );
 }
 
 // ---- invite rewards ---------------------------------------------------------
@@ -376,47 +439,51 @@ export interface InviteReward {
   frame?: string;
   accent?: string;
   badge?: BadgeId;
+  /** Rewards the team hands over by hand (Discord role, early access). */
+  manual?: string;
 }
 
 export const INVITE_REWARDS: readonly InviteReward[] = [
   {
     at: 1,
     title: "Primer eco",
-    description: "Etiqueta Invitador y marco Marea para tu avatar.",
+    description: "Etiqueta Invitador y marco Marea en tu avatar.",
     frame: "marea",
     badge: "invitador",
   },
   {
     at: 3,
     title: "Ritmo propio",
-    description: "Marco Coral y acento coral para tu perfil.",
-    frame: "coral",
+    description: "Acento Coral para tu perfil y el marco que combine contigo.",
+    frame: "ola",
     accent: "#ff9a76",
   },
   {
     at: 5,
     title: "Marea crece",
-    description: "Marco Aurora y el acento Aurora para tu perfil.",
+    description: "Marco Aurora animado y tu nombre en la lista de Embajadores.",
     frame: "aurora",
-    accent: "#c9a7ff",
+    manual: "Rol Embajador en Discord",
   },
   {
     at: 10,
     title: "Padrino",
-    description: "Etiqueta Padrino y marco Cometa exclusivo.",
+    description: "Etiqueta Padrino, marco Cometa y acceso anticipado a lo siguiente.",
     frame: "cometa",
     badge: "padrino",
+    manual: "Acceso anticipado a funciones nuevas",
   },
   {
     at: 20,
     title: "Leyenda de Marea",
-    description: "Marco Corona y prioridad en las funciones nuevas.",
+    description: "Marco Corona con puntas y mención fija en la página de lanzamiento.",
     frame: "corona",
+    manual: "Mención en la campaña de lanzamiento",
   },
   {
     at: 30,
     title: "Marea infinita",
-    description: "Marco Tinta, el más difícil de ver en la app.",
+    description: "Marco Tinta, el más raro de ver, y tu código en el ranking para siempre.",
     frame: "tinta",
   },
 ];

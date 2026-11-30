@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as FeedRouteImport } from './routes/feed'
 import { Route as InviteRouteImport } from './routes/invite'
+import { Route as LaunchRouteImport } from './routes/launch'
 import { Route as MessagesRouteImport } from './routes/messages'
 import { Route as PeopleRouteImport } from './routes/people'
 import { Route as RadioRouteImport } from './routes/radio'
@@ -44,6 +45,11 @@ const FeedRoute = FeedRouteImport.update({
 const InviteRoute = InviteRouteImport.update({
   id: '/invite',
   path: '/invite',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LaunchRoute = LaunchRouteImport.update({
+  id: '/launch',
+  path: '/launch',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MessagesRoute = MessagesRouteImport.update({
@@ -141,6 +147,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/feed': typeof FeedRoute
   '/invite': typeof InviteRoute
+  '/launch': typeof LaunchRoute
   '/messages': typeof MessagesRoute
   '/people': typeof PeopleRoute
   '/radio': typeof RadioRoute
@@ -164,6 +171,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/feed': typeof FeedRoute
   '/invite': typeof InviteRoute
+  '/launch': typeof LaunchRoute
   '/messages': typeof MessagesRoute
   '/people': typeof PeopleRoute
   '/radio': typeof RadioRoute
@@ -188,6 +196,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/feed': typeof FeedRoute
   '/invite': typeof InviteRoute
+  '/launch': typeof LaunchRoute
   '/messages': typeof MessagesRoute
   '/people': typeof PeopleRoute
   '/radio': typeof RadioRoute
@@ -213,6 +222,7 @@ export interface FileRouteTypes {
     | '/'
     | '/feed'
     | '/invite'
+    | '/launch'
     | '/messages'
     | '/people'
     | '/radio'
@@ -236,6 +246,7 @@ export interface FileRouteTypes {
     | '/'
     | '/feed'
     | '/invite'
+    | '/launch'
     | '/messages'
     | '/people'
     | '/radio'
@@ -259,6 +270,7 @@ export interface FileRouteTypes {
     | '/'
     | '/feed'
     | '/invite'
+    | '/launch'
     | '/messages'
     | '/people'
     | '/radio'
@@ -283,6 +295,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   FeedRoute: typeof FeedRoute
   InviteRoute: typeof InviteRoute
+  LaunchRoute: typeof LaunchRoute
   MessagesRoute: typeof MessagesRoute
   PeopleRoute: typeof PeopleRoute
   RadioRoute: typeof RadioRoute
@@ -324,6 +337,13 @@ declare module '@tanstack/react-router' {
       path: '/invite'
       fullPath: '/invite'
       preLoaderRoute: typeof InviteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/launch': {
+      id: '/launch'
+      path: '/launch'
+      fullPath: '/launch'
+      preLoaderRoute: typeof LaunchRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/messages': {
@@ -459,6 +479,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   FeedRoute: FeedRoute,
   InviteRoute: InviteRoute,
+  LaunchRoute: LaunchRoute,
   MessagesRoute: MessagesRoute,
   PeopleRoute: PeopleRoute,
   RadioRoute: RadioRoute,

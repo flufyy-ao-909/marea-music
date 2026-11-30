@@ -1019,3 +1019,68 @@ input[type="range"].marea-range::-moz-range-thumb {
     animation: none !important;
   }
 }
+
+/* ---- avatar frames (decoraciones tipo Discord) ----------------------------- */
+
+@keyframes marea-frame-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@keyframes marea-frame-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes marea-frame-shimmer {
+  0%,
+  100% {
+    opacity: 0.3;
+  }
+  50% {
+    opacity: 0.75;
+  }
+}
+
+@keyframes marea-frame-twinkle {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+.marea-frame-ring {
+  animation: marea-frame-spin 9s linear infinite;
+}
+
+.marea-frame-ring-pulse {
+  animation: marea-frame-pulse 3.6s ease-in-out infinite;
+}
+
+.marea-frame-shine {
+  animation: marea-frame-shimmer 6s ease-in-out infinite;
+}
+
+.marea-frame-spark {
+  animation: marea-frame-twinkle 4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marea-frame-ring,
+  .marea-frame-ring-pulse,
+  .marea-frame-shine,
+  .marea-frame-spark {
+    animation: none;
+  }
+}
