@@ -345,6 +345,9 @@
   --lyric-tracking: -0.022em;
   --lyric-line-height: 1.38;
   --lyric-sung: var(--foreground);
+  --lyric-sung-a: var(--foreground);
+  --lyric-sung-b: color-mix(in oklab, var(--foreground) 92%, white);
+  --lyric-sung-c: var(--foreground);
   --lyric-unsung: color-mix(in oklab, var(--foreground) 30%, transparent);
 }
 
@@ -425,16 +428,25 @@
 }
 
 .lyrics-line.is-active {
+  position: relative;
   opacity: 1;
   transform: translateY(0);
-  animation: lyric-line-in 950ms var(--lyric-ease) both;
+  animation: lyric-line-in 1050ms var(--lyric-ease) both;
+}
+
+/* Anything inside the line eases its colour, so a plain (line-synced) lyric
+   fades in instead of snapping from ghost to white. */
+.lyrics-line > span {
+  transition:
+    color 820ms var(--lyric-ease),
+    opacity 820ms var(--lyric-ease);
 }
 
 @keyframes lyric-line-in {
   0% {
-    opacity: 0.28;
+    opacity: 0.36;
     filter: blur(var(--lyric-enter-blur));
-    transform: translateY(0.14em) scale(0.995);
+    transform: translateY(0.1em) scale(0.997);
   }
   68% {
     opacity: 1;
@@ -449,10 +461,21 @@
 
 /* Word by word: each word carries its own progress (0-100%) straight from the
    player clock, so the line fills as it is sung instead of switching at once.
-   Only the active line receives the clock, which keeps this cheap. */
+   Only the active line receives the clock, which keeps this cheap. Registering
+   the property is what lets the fill glide between player ticks instead of
+   stepping four times a second. */
+@property --word-fill {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+
 .lyrics-word {
   --word-fill: 0%;
   color: var(--lyric-unsung);
+  transition:
+    --word-fill 260ms linear,
+    text-shadow 520ms var(--lyric-ease);
 }
 
 .lyrics-word-sung {
@@ -463,9 +486,23 @@
   color: var(--lyric-sung);
 }
 
-@supports (color: color-mix(in oklab, white 50%, black)) {
+/* The fill is a gradient clipped to the glyphs: the sung part keeps the cover
+   palette and the leading edge sweeps the word left to right, like karaoke.
+   `color` stays declared above as the fallback when clipping is missing. */
+@supports (background-clip: text) or (-webkit-background-clip: text) {
   .lyrics-word {
-    color: color-mix(in oklab, var(--lyric-sung) var(--word-fill), var(--lyric-unsung));
+    color: transparent;
+    background-image: linear-gradient(
+      90deg,
+      var(--lyric-sung-a) 0%,
+      var(--lyric-sung-b) calc(var(--word-fill) * 0.45),
+      var(--lyric-sung-c) var(--word-fill),
+      var(--lyric-unsung) var(--word-fill),
+      var(--lyric-unsung) 100%
+    );
+    background-repeat: no-repeat;
+    -webkit-background-clip: text;
+    background-clip: text;
   }
 }
 
@@ -509,13 +546,46 @@
 
 /* Marea: cover palette on the sung words plus a slowly breathing underline. */
 .lyrics-mode-effects {
-  --lyric-sung: color-mix(in oklab, var(--ambient-a, var(--accent)) 26%, white);
+  --lyric-sung: color-mix(in oklab, var(--ambient-a, var(--accent)) 55%, white);
+  --lyric-sung-a: color-mix(in oklab, var(--ambient-a, var(--accent)) 88%, white);
+  --lyric-sung-b: color-mix(in oklab, var(--ambient-b, var(--accent)) 84%, white);
+  --lyric-sung-c: color-mix(in oklab, var(--ambient-c, var(--accent)) 78%, white);
   --lyric-unsung: color-mix(in oklab, var(--foreground) 32%, transparent);
 }
 
 .lyrics-mode-effects .lyrics-line.is-active {
-  position: relative;
   letter-spacing: var(--lyric-tracking);
+  text-shadow:
+    0 0 22px color-mix(in oklab, var(--ambient-a, var(--accent)) 22%, transparent),
+    0 0 60px color-mix(in oklab, var(--ambient-b, var(--accent)) 16%, transparent);
+}
+
+/* Lines without word timings keep the old full-width gradient sweep, so the
+   Marea and Aurora scenes still shimmer end to end. */
+.lyrics-mode-effects .lyrics-line.is-active > span:not(.lyrics-word):not(.lyrics-dots),
+.lyrics-mode-aurora .lyrics-line.is-active > span:not(.lyrics-word):not(.lyrics-dots) {
+  background-image: linear-gradient(
+    100deg,
+    color-mix(in oklab, var(--foreground) 94%, white) 0%,
+    color-mix(in oklab, var(--ambient-a, var(--accent)) 64%, white) 25%,
+    color-mix(in oklab, var(--ambient-b, var(--accent)) 58%, white) 50%,
+    color-mix(in oklab, var(--ambient-c, var(--accent)) 52%, white) 76%,
+    color-mix(in oklab, var(--foreground) 94%, white) 100%
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: lyric-line-shimmer 9s ease-in-out infinite alternate;
+}
+
+@keyframes lyric-line-shimmer {
+  from {
+    background-position: 0% 50%;
+  }
+  to {
+    background-position: 100% 50%;
+  }
 }
 
 .lyrics-mode-effects .lyrics-line.is-active::after {
@@ -593,13 +663,16 @@
    lyric line behind an extra panel. */
 .lyrics-mode-neon {
   --lyric-sung: #f3ffe2;
+  --lyric-sung-a: #f3ffe2;
+  --lyric-sung-b: #d8ffb0;
+  --lyric-sung-c: color-mix(in oklab, var(--ambient-a, #b8ff65) 94%, white);
   --lyric-unsung: color-mix(in oklab, #f3ffe2 26%, transparent);
 }
 
 .lyrics-mode-neon .lyrics-line.is-active {
   text-shadow:
-    0 0 12px color-mix(in oklab, var(--ambient-a, #b8ff65) 55%, transparent),
-    0 0 34px color-mix(in oklab, var(--ambient-b, #7be7ff) 30%, transparent);
+    0 0 14px color-mix(in oklab, var(--ambient-a, #b8ff65) 62%, transparent),
+    0 0 40px color-mix(in oklab, var(--ambient-b, #7be7ff) 38%, transparent);
 }
 
 .lyrics-mode-neon .lyrics-line.is-active::after {
@@ -621,6 +694,9 @@
 /* Vapor: chromatic split, like a CRT with the convergence slightly off. */
 .lyrics-mode-vapor {
   --lyric-sung: #fdf4ff;
+  --lyric-sung-a: #ffffff;
+  --lyric-sung-b: #ffd6fb;
+  --lyric-sung-c: #bff4ff;
   --lyric-unsung: color-mix(in oklab, #fdf4ff 26%, transparent);
   --lyric-tracking: 0.004em;
   --lyric-font-weight: 500;
@@ -635,6 +711,9 @@
 /* Cine: screening-room white, wide and quiet. */
 .lyrics-mode-cine {
   --lyric-sung: #ffffff;
+  --lyric-sung-a: #ffffff;
+  --lyric-sung-b: #f5f8ff;
+  --lyric-sung-c: #e8eeff;
   --lyric-unsung: color-mix(in oklab, #ffffff 24%, transparent);
   --lyric-tracking: 0.012em;
   --lyric-font-weight: 500;
@@ -648,6 +727,9 @@
 /* Retro: a terminal-like, monospaced treatment with a warm phosphor glow. */
 .lyrics-mode-retro {
   --lyric-sung: #fff2cf;
+  --lyric-sung-a: #fff8e4;
+  --lyric-sung-b: #ffe1a6;
+  --lyric-sung-c: #ffc46b;
   --lyric-unsung: color-mix(in oklab, #ffd58a 26%, transparent);
 }
 
@@ -673,6 +755,9 @@
 /* Aurora: soft colour fields behind the words, inspired by northern skies. */
 .lyrics-mode-aurora {
   --lyric-sung: color-mix(in oklab, var(--ambient-a, #b6c8ff) 55%, white);
+  --lyric-sung-a: color-mix(in oklab, var(--ambient-a, #b6c8ff) 88%, white);
+  --lyric-sung-b: color-mix(in oklab, var(--ambient-b, #a5ffd7) 84%, white);
+  --lyric-sung-c: color-mix(in oklab, var(--ambient-c, #ffb6e6) 80%, white);
   --lyric-unsung: color-mix(in oklab, #dbe6ff 28%, transparent);
 }
 

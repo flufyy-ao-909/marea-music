@@ -1,4 +1,5 @@
 import {
+  Fragment,
   memo,
   useCallback,
   useEffect,
@@ -77,24 +78,34 @@ function WordLine({
         const progress =
           active && !word.background ? wordProgress(word, words[index + 1], positionMs) : 0;
         const sung = progress > 0;
+        // The trailing space stays outside the span: inside, it would take the
+        // last slice of the gradient and the colour would die on blank space.
+        const trailing = /\s$/.test(word.text);
+        const text = trailing ? word.text.replace(/\s+$/, "") : word.text;
         return (
-          <span
-            key={index}
-            data-word-sung={sung ? "true" : "false"}
-            data-word-current={active && index === current ? "true" : "false"}
-            style={
-              active
-                ? ({ "--word-fill": `${(progress * 100).toFixed(1)}%` } as CSSProperties)
-                : undefined
-            }
-            className={cn(
-              "lyrics-word",
-              word.background && "text-[0.72em] text-muted-foreground/70",
-              active && !word.background ? (sung ? "lyrics-word-sung" : "lyrics-word-unsung") : "",
-            )}
-          >
-            {word.text}
-          </span>
+          <Fragment key={index}>
+            <span
+              data-word-sung={sung ? "true" : "false"}
+              data-word-current={active && index === current ? "true" : "false"}
+              style={
+                active
+                  ? ({ "--word-fill": `${(progress * 100).toFixed(1)}%` } as CSSProperties)
+                  : undefined
+              }
+              className={cn(
+                "lyrics-word",
+                word.background && "text-[0.72em] text-muted-foreground/70",
+                active && !word.background
+                  ? sung
+                    ? "lyrics-word-sung"
+                    : "lyrics-word-unsung"
+                  : "",
+              )}
+            >
+              {text}
+            </span>
+            {trailing ? " " : null}
+          </Fragment>
         );
       })}
     </>
@@ -160,7 +171,7 @@ const LyricRow = memo(function LyricRow({
       data-background={background ? "true" : "false"}
     >
       {line.text === "♪" ? (
-        <span className="inline-flex items-center gap-2 text-[0.55em] font-medium text-foreground/45">
+        <span className="lyrics-dots inline-flex items-center gap-2 text-[0.55em] font-medium text-foreground/45">
           <span className="inline-block size-1.5 rounded-full bg-current" />
           <span className="inline-block size-1.5 rounded-full bg-current" />
           <span className="inline-block size-1.5 rounded-full bg-current" />

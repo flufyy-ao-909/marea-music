@@ -1,6 +1,22 @@
 {
   "entries": [
     {
+      "id": "2026-11-30-letras-efectos",
+      "date": "2026-11-30",
+      "title": "La letra recupera sus efectos y el cambio de línea se suaviza",
+      "url": "https://marea.flufyy.workers.dev/",
+      "summary": "El barrido palabra a palabra vuelve a llevar el color de la portada por dentro de cada palabra, y la letra deja de avanzar a saltos.",
+      "changes": [
+        "El barrido por palabra es ahora un degradado de verdad: los colores de la portada avanzan por dentro de cada palabra, en vez de cambiar el color de golpe al empezar a cantarla.",
+        "Arreglado el fallo por el que muchas palabras se quedaban blancas: el espacio final se comía el último tramo del degradado. Ahora el color llega hasta la última letra.",
+        "El relleno ya no salta entre actualizaciones del reproductor: se interpola entre ticks del reloj, así que la palabra se enciende de forma continua.",
+        "El cambio de línea es más suave: entrada más larga y menos marcada, y las líneas sin tiempos por palabra se funden en vez de encenderse de golpe.",
+        "Marea vuelve a iluminar la línea activa con el color de la portada y mantiene su subrayado; Neón recupera el doble halo y Vapor su cromado rosa y cian.",
+        "Retro ya no descoloca la línea: el marcador y el texto vuelven a estar alineados.",
+        "Los seis estilos (Marea, Neón, Aurora, Vapor, Cine y Retro) usan la misma base nueva, así que ninguno se queda sin su toque de color."
+      ]
+    },
+    {
       "id": "2026-11-30-fuentes-letras",
       "date": "2026-11-30",
       "title": "Tres fuentes de letras y palabra por palabra de verdad",
