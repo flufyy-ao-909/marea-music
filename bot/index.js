@@ -1,4 +1,4 @@
-import { closeSync, openSync, readFileSync, unlinkSync, writeSync } from "node:fs";
+import { closeSync, openSync, readFileSync, unlinkSync, writeFileSync, writeSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Client, Events, GatewayIntentBits, Partials } from "discord.js";
@@ -15,6 +15,9 @@ import { registerVerification } from "./features/verification.js";
 const ALREADY_RUNNING = 78;
 
 const LOCK_PATH = join(dirname(fileURLToPath(import.meta.url)), ".marea-bot.lock");
+const HEARTBEAT_PATH = join(dirname(fileURLToPath(import.meta.url)), ".marea-bot.heartbeat");
+const HEARTBEAT_EVERY_MS = 20_000;
+const GATEWAY_DOWN_LIMIT_MS = 10 * 60_000;
 
 function readLock() {
   try {
@@ -136,7 +139,51 @@ registerSelfRoles(client, config);
 registerVerification(client, config, audit);
 registerHoneypot(client, config, audit);
 
+let lastReadyAt = 0;
+
+/**
+ * Deja constancia de que el proceso sigue vivo y del estado del gateway.
+ * watchdog.js lo lee: sin latido fresco, o sin conexión durante demasiado
+ * tiempo, reinicia el bot. Si escribir el latido falla, el bot sigue igual.
+ */
+function writeHeartbeat() {
+  try {
+    writeFileSync(
+      HEARTBEAT_PATH,
+      JSON.stringify({ pid: process.pid, at: Date.now(), ws: client.ws.status, readyAt: lastReadyAt }),
+    );
+  } catch {
+    // El latido ayuda al vigilante; nunca es condición para seguir vivo.
+  }
+}
+
+const heartbeat = setInterval(writeHeartbeat, HEARTBEAT_EVERY_MS);
+heartbeat.unref();
+writeHeartbeat();
+process.on("exit", () => {
+  try {
+    unlinkSync(HEARTBEAT_PATH);
+  } catch {
+    // Ya no está; nada que limpiar.
+  }
+});
+
+// discord.js reconecta solo; esto cubre el caso de un gateway que no vuelve.
+const gatewayGuard = setInterval(() => {
+  if (client.ws.status === 0) {
+    lastReadyAt = Date.now();
+    return;
+  }
+  if (lastReadyAt && Date.now() - lastReadyAt > GATEWAY_DOWN_LIMIT_MS) {
+    console.error("[marea-bot] 10 minutos sin gateway; el vigilante me reinicia.");
+    process.exit(1);
+  }
+}, 60_000);
+gatewayGuard.unref();
+
 client.once(Events.ClientReady, (ready) => {
+  lastReadyAt = Date.now();
+  writeHeartbeat();
   console.log(`[marea-bot] Conectado como ${ready.user.tag} (${ready.guilds.cache.size} servidor(es)).`);
 });
 

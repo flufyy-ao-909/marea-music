@@ -40,3 +40,6 @@ supabase/.temp/
 
 # Bot runtime lock
 bot/.marea-bot.lock
+bot/.marea-bot.heartbeat
+bot/bot.log
+bot/bot.log.1
