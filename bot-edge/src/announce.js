@@ -1,13 +1,17 @@
 import { CHANNELS } from "./config.js";
 
 /**
- * Publica en #announcements las entradas del changelog web que aún no se han
- * anunciado. El changelog vive en la web (public/changelog.json), así que cada
- * deploy que lo toque se anuncia solo en la siguiente pasada del cron.
+ * Publica en #announcements las entradas del changelog web que aún no están en
+ * el canal. Corre en el worker principal (no en el Durable Object) para que el
+ * código nuevo se aplique en cada deploy, y no necesita storage: mira los
+ * últimos mensajes del canal y compara títulos.
  */
 
 const MAX_EMBEDS = 5;
 const COLOR = 0xc9dd93;
+const LOOKBACK = 40;
+
+const titleOf = (entry) => `${entry.title} · ${entry.date}`.slice(0, 256);
 
 const bulletList = (changes) => {
   const lines = changes
@@ -18,7 +22,7 @@ const bulletList = (changes) => {
 };
 
 const toEmbed = (entry) => ({
-  title: `${entry.title} · ${entry.date}`.slice(0, 256),
+  title: titleOf(entry),
   url: typeof entry.url === "string" && /^https?:\/\//.test(entry.url) ? entry.url : undefined,
   description: typeof entry.summary === "string" ? entry.summary.slice(0, 500) : undefined,
   color: COLOR,
@@ -26,25 +30,50 @@ const toEmbed = (entry) => ({
   footer: { text: "Marea Music · notas de la versión" },
 });
 
-export async function publishChangelog({ rest, config, storage, channelId = CHANNELS.announcements }) {
-  const base = config.appUrl;
-  if (!base) return { ok: false, skipped: "MAREA_APP_URL sin configurar" };
+export async function publishChangelog({
+  rest,
+  config,
+  channelId = CHANNELS.announcements,
+  entries: provided,
+  dryRun = false,
+  preview = false,
+}) {
+  let entries = Array.isArray(provided) ? provided : null;
 
-  const response = await fetch(`${base}/changelog.json`, {
-    headers: { accept: "application/json" },
-    cf: { cacheTtl: 60, cacheEverything: true },
-  });
-  if (!response.ok) return { ok: false, error: `changelog ${response.status}` };
+  if (!entries) {
+    const base = config.appUrl;
+    if (!base) return { ok: false, skipped: "MAREA_APP_URL sin configurar" };
 
-  const data = await response.json().catch(() => null);
-  const entries = Array.isArray(data?.entries) ? data.entries : [];
+    const url = `${base}/changelog.json`;
+    const response = await fetch(url, { headers: { accept: "application/json" } });
+    if (!response.ok) return { ok: false, error: `changelog ${response.status}`, url };
 
-  const announced = (await storage.get("announced")) ?? [];
+    const data = await response.json().catch(() => null);
+    entries = Array.isArray(data?.entries) ? data.entries : [];
+  }
+
+  if (!entries.length) return { ok: true, published: 0 };
+  if (preview) return { ok: true, preview: entries.slice(0, MAX_EMBEDS).map(toEmbed) };
+
+  const history = await rest
+    .call("GET", `/channels/${channelId}/messages?limit=${LOOKBACK}`)
+    .catch(() => []);
+  const posted = new Set();
+  for (const message of history ?? []) {
+    for (const embed of message.embeds ?? []) {
+      if (typeof embed.title === "string") posted.add(embed.title);
+    }
+  }
+
   const pending = entries
     .filter((entry) => typeof entry?.id === "string" && Array.isArray(entry?.changes))
-    .filter((entry) => !announced.includes(entry.id))
+    .filter((entry) => !posted.has(titleOf(entry)))
     .sort((a, b) => String(a.id).localeCompare(String(b.id)))
     .slice(0, MAX_EMBEDS);
+
+  if (dryRun) {
+    return { ok: true, dryRun: true, posted: [...posted].slice(0, 10), pending: pending.map((entry) => titleOf(entry)) };
+  }
 
   if (!pending.length) return { ok: true, published: 0 };
 
@@ -53,9 +82,6 @@ export async function publishChangelog({ rest, config, storage, channelId = CHAN
     // Los changelogs nunca deben mencionar a nadie por accidente.
     allowed_mentions: { parse: [] },
   });
-
-  const next = [...announced, ...pending.map((entry) => entry.id)].slice(-50);
-  await storage.put("announced", next);
 
   return { ok: true, published: pending.length, ids: pending.map((entry) => entry.id) };
 }

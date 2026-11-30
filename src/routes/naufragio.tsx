@@ -16,7 +16,7 @@ function ShipwreckPage() {
       <p className="mt-4 text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground/60">
         Zona sin cartografiar
       </p>
-      <h1 className="mt-2 font-display text-[34px] font-bold tracking-[-0.045em] md:text-[44px]">
+      <h1 className="mt-2 font-display text-[34px] font-bold leading-[1.05] tracking-[-0.045em] md:text-[44px]">
         Aquí no hay nada, y eso es lo bueno.
       </h1>
       <p className="mt-2 max-w-md text-[13px] leading-relaxed text-muted-foreground">

@@ -38,6 +38,24 @@ sesión no está lista o el gateway lleva 3 min sin enviar nada:
 Prueba sin tocar el servicio: `curl ".../watchdog?simulate=down"` y después
 `curl ".../watchdog"` (aviso y recuperación reales al canal y al DM).
 
+## Anuncios de versión
+
+Cada `npm run deploy` de la web lee `public/changelog.json` y manda las
+entradas al bot, que publica en `#announcements` las que aún no están en el
+canal (compara títulos, así que repetir un deploy no duplica nada).
+
+```bash
+# Comprobar qué falta sin publicar
+curl -X POST -H 'content-type: application/json' \
+  --data @public/changelog.json ".../announce?dry=1"
+# Ver el embed tal y como saldría
+curl -X POST -H 'content-type: application/json' \
+  --data @public/changelog.json ".../announce?preview=1"
+```
+
+El anuncio vive en el worker principal, no en el Durable Object: así el código
+nuevo se aplica en cada deploy sin esperar a que el objeto se recicle.
+
 ## Operación
 
 - El objeto se despierta solo cada minuto (alarma) y cada 5 (cron); si el

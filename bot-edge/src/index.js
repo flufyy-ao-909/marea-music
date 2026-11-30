@@ -1,4 +1,6 @@
+import { buildConfig } from "./config.js";
 import { createRest } from "./rest.js";
+import { publishChangelog } from "./announce.js";
 
 export { MareaBot } from "./gateway.js";
 
@@ -39,34 +41,45 @@ async function alertUnreachable(env, reason) {
   }
 }
 
+/**
+ * Anuncio del changelog. Vive en el worker principal, no en el Durable Object:
+ * así cada deploy del bot estrena el código al instante y el aviso no depende
+ * de reciclar el objeto.
+ */
+function announce(env, entries, dryRun = false, preview = false) {
+  return publishChangelog({
+    rest: createRest(env.DISCORD_TOKEN),
+    config: buildConfig(env),
+    entries,
+    dryRun,
+    preview,
+  });
+}
+
 export default {
   async fetch(request, env) {
+    const url = new URL(request.url);
+    if (url.pathname === "/announce") {
+      try {
+        // El deploy de la web manda aquí su changelog; sin cuerpo, se descarga.
+        const payload = await request.json().catch(() => null);
+        const entries = Array.isArray(payload?.entries) ? payload.entries : undefined;
+        const dryRun = url.searchParams.get("dry") === "1";
+        const preview = url.searchParams.get("preview") === "1";
+        return Response.json(await announce(env, entries, dryRun, preview));
+      } catch (error) {
+        return Response.json({ ok: false, error: String(error?.message ?? error) }, { status: 500 });
+      }
+    }
     return stub(env).fetch(request);
   },
 
   /**
    * Cada 5 minutos: comprobar que el bot sigue conectado (el objeto reconecta y
-   * avisa al staff si no) y mantenerlo despierto.
+   * avisa al staff si no) y mantenerlo despierto. El changelog lo anuncia el
+   * propio deploy de la web, que manda las entradas a `/announce`.
    */
   async scheduled(_event, env, ctx) {
-    // Cada deploy de la web publica su changelog: el bot lo anuncia solo.
-    ctx.waitUntil(
-      (async () => {
-        try {
-          const response = await stub(env).fetch("https://bot/announce", {
-            method: "POST",
-            signal: AbortSignal.timeout(15_000),
-          });
-          const result = await response.json();
-          if (result?.published) {
-            console.log(`[marea-bot] Anunciadas ${result.published} entrada(s): ${result.ids?.join(", ")}`);
-          }
-        } catch (error) {
-          console.warn(`[marea-bot] No se pudo anunciar el changelog: ${error?.message ?? error}`);
-        }
-      })(),
-    );
-
     ctx.waitUntil(
       (async () => {
         try {
