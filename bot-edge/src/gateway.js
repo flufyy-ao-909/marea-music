@@ -1,6 +1,6 @@
 import { buildConfig } from "./config.js";
 import { createRest } from "./rest.js";
-import { createAudit } from "./audit.js";
+import { createAudit, relative } from "./audit.js";
 import { createFeatures } from "./features.js";
 
 const GATEWAY_URL = "wss://gateway.discord.gg/?v=10&encoding=json";
@@ -39,6 +39,7 @@ export class MareaBot {
     this.acked = true;
     this.reconnectDelay = 2_000;
     this.lastEventAt = 0;
+    this.startedAt = Date.now();
 
     this.state.blockConcurrencyWhile(async () => {
       const saved = (await this.state.storage.get("session")) ?? null;
@@ -53,10 +54,25 @@ export class MareaBot {
   }
 
   async fetch(request) {
-    const path = new URL(request.url).pathname;
-    if (path === "/ensure") {
+    const url = new URL(request.url);
+    if (url.pathname === "/ensure") {
       this.connect();
       return Response.json({ ok: true, ready: this.ready, session: Boolean(this.sessionId) });
+    }
+    if (url.pathname === "/restart" && request.method === "POST") {
+      // Los Durable Objects vivos siguen con el código anterior a un deploy;
+      // abortar el objeto obliga a recrearlo con la versión nueva.
+      console.warn("[marea-bot] Reinicio del objeto pedido tras un deploy.");
+      this.state.ctx?.abort?.("restart requested");
+      return Response.json({ ok: true, restarting: true });
+    }
+    if (url.pathname === "/watchdog") {
+      return Response.json(
+        await this.checkHealth(
+          url.searchParams.get("test") === "1",
+          url.searchParams.get("simulate") === "down",
+        ),
+      );
     }
     return Response.json({
       bot: "marea-bot-edge",
@@ -65,6 +81,80 @@ export class MareaBot {
       ws: this.ws?.readyState ?? null,
       lastEventAt: this.lastEventAt,
     });
+  }
+
+  /**
+   * Salud del bot para el cron: reconecta si hace falta, avisa una sola vez
+   * cuando se cae y avisa cuando vuelve. El estado del aviso vive en storage,
+   * así que un reinicio del objeto no duplica mensajes.
+   */
+  async checkHealth(test = false, forceDown = false) {
+    const now = Date.now();
+    this.connect();
+
+    const wsOpen = this.ws?.readyState === 1;
+    const silentFor = this.lastEventAt ? now - this.lastEventAt : 0;
+    const healthy = forceDown ? false : Boolean(wsOpen && this.ready && silentFor < 180_000);
+
+    const health = {
+      healthy,
+      ready: this.ready,
+      ws: this.ws?.readyState ?? null,
+      session: Boolean(this.sessionId),
+      lastEventAt: this.lastEventAt,
+      silentForSec: Math.round(silentFor / 1000),
+    };
+
+    if (test) {
+      const sent = await this.audit.alertTest(health);
+      return { ...health, test: true, notified: sent };
+    }
+
+    const alert = (await this.state.storage.get("alert")) ?? { open: false, since: 0, lastSentAt: 0 };
+
+    if (healthy) {
+      if (alert.open) {
+        const minutes = Math.max(1, Math.round((now - (alert.since || now)) / 60_000));
+        await this.audit.recovered(minutes);
+        await this.state.storage.put("alert", { open: false, since: 0, lastSentAt: 0 });
+        return { ...health, recovered: true, downtimeMin: minutes };
+      }
+      return health;
+    }
+
+    // Recién arrancado (deploy, reinicio del objeto): aún no es una caída.
+    if (!forceDown && now - this.startedAt < 90_000) {
+      return { ...health, warming: true };
+    }
+
+    const reason = forceDown
+      ? "comprobación simulada"
+      : !wsOpen
+        ? "la conexión con el gateway está cerrada"
+        : !this.ready
+          ? "la sesión con Discord no está lista"
+          : `el gateway lleva ${Math.round(silentFor / 60_000)} min sin enviar nada`;
+
+    const due = !alert.open || now - (alert.lastSentAt ?? 0) > 30 * 60_000;
+    if (due) {
+      const sent = await this.audit.down(reason, [
+        { name: "Socket", value: String(this.ws?.readyState ?? "?") + " (1 = abierto)", inline: true },
+        { name: "Sesión", value: this.sessionId ? "guardada" : "ninguna", inline: true },
+        {
+          name: "Último evento",
+          value: relative(this.lastEventAt),
+          inline: true,
+        },
+      ]);
+      await this.state.storage.put("alert", {
+        open: true,
+        since: alert.open ? alert.since : now,
+        lastSentAt: sent ? now : (alert.lastSentAt ?? 0),
+      });
+      return { ...health, reason, notified: sent };
+    }
+
+    return { ...health, reason, notified: false };
   }
 
   async alarm() {

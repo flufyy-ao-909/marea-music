@@ -1,5 +1,5 @@
 import { SELF_ROLES } from "./config.js";
-import { truncate } from "./audit.js";
+import { relative, truncate } from "./audit.js";
 
 const INVITE_PATTERN =
   /(?:https?:\/\/)?(?:discord\.gg|discord(?:app)?\.com\/invite|discord\.me|dsc\.gg)\/[\w-]+/i;
@@ -281,7 +281,7 @@ export function createFeatures({ rest, config, audit, storage, cache }) {
         { name: "User", value: `\`${userId}\``, inline: true },
         {
           name: "Account created",
-          value: member.user.created_at ? `<t:${Math.floor(Date.parse(member.user.created_at) / 1000)}:R>` : "unknown",
+          value: relative(member.user.created_at ? Date.parse(member.user.created_at) : 0),
           inline: true,
         },
         { name: "Member role", value: roleAssigned ? "assigned" : "pending (role hierarchy)", inline: true },
