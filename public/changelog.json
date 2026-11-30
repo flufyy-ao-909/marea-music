@@ -1,6 +1,22 @@
 {
   "entries": [
     {
+      "id": "2026-11-30-letras",
+      "date": "2026-11-30",
+      "title": "Letra palabra por palabra, seis tipografías y más efectos",
+      "url": "https://marea.flufyy.workers.dev/",
+      "summary": "La letra deja de ser un bloque de texto: ahora se enciende palabra por palabra, con seis tipografías y dos escenas nuevas.",
+      "changes": [
+        "La letra se enciende palabra por palabra: cada palabra va cambiando de color mientras suena en vez de esperar al cambio de línea. Funciona con LRC mejorado, TTML, QRC y richsync; si el proveedor solo trae tiempos de línea, se mantiene el resaltado por línea.",
+        "Seis tipografías para la letra, todas dentro de Marea: Montserrat, Space Grotesk, Sora, Syne, Unbounded e Instrument Serif, con tamaño, peso y espaciado ajustados a cada una. Solo se descarga la que eliges.",
+        "Tres formas de encender la palabra: Barrido (relleno continuo), Brillo (halo sobre la palabra que suena) y Salto (cada palabra entra con un golpe corto).",
+        "Dos estilos nuevos para la letra: Vapor, con cromado rosa y cian de televisor viejo, y Cine, blanco de sala muy limpio. Ya son ocho escenas, desde minimal hasta neón.",
+        "Coros y voces de fondo mejor colocados: tamaño menor, sangría propia y sin robar protagonismo a la línea principal.",
+        "Rendimiento: al avanzar la canción ya no se redibuja la letra entera, solo la línea activa; y la línea actual se localiza por búsqueda binaria en vez de recorrer la lista completa.",
+        "Tipografía más cuidada en general: líneas largas sin palabras huérfanas, ligaduras activadas y cortes de palabra controlados en pantallas estrechas."
+      ]
+    },
+    {
       "id": "2026-11-30",
       "date": "2026-11-30",
       "title": "Marcos que se mueven y campaña de lanzamiento",

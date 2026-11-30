@@ -288,15 +288,29 @@ export function parseLyrics(format: string, content: string): LyricLine[] {
   return parseByContent(content) ?? parseRichsync(content) ?? parseLrc(content);
 }
 
+// The list is sorted by time, so the active line is the last one that already
+// started. A binary search keeps the player clock independent of lyric length.
 export function activeLine(lines: LyricLine[], positionMs: number): number {
-  let idx = -1;
-  for (let i = 0; i < lines.length; i++) {
-    const time = lines[i]?.timeMs;
-    if (time === null || time === undefined) continue;
-    if (time <= positionMs + 120) idx = i;
-    else break;
+  const target = positionMs + 120;
+  let low = 0;
+  let high = lines.length - 1;
+  let found = -1;
+  while (low <= high) {
+    const mid = (low + high) >> 1;
+    const time = lines[mid]?.timeMs;
+    if (time === null || time === undefined) {
+      // Unsynced lines sort to the front; they can never be the active one.
+      low = mid + 1;
+      continue;
+    }
+    if (time <= target) {
+      found = mid;
+      low = mid + 1;
+    } else {
+      high = mid - 1;
+    }
   }
-  return idx;
+  return found;
 }
 
 export function isSynced(lines: LyricLine[]): boolean {

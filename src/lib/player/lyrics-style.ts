@@ -1,9 +1,23 @@
 import { useSyncExternalStore } from "react";
 
-export type LyricsMode = "effects" | "default" | "minimal" | "neon" | "retro" | "aurora";
+export type LyricsMode =
+  | "effects"
+  | "default"
+  | "minimal"
+  | "neon"
+  | "retro"
+  | "aurora"
+  | "vapor"
+  | "cine";
+
+export type LyricsFont = "montserrat" | "grotesk" | "sora" | "syne" | "unbounded" | "serif";
+
+export type LyricsWordStyle = "fill" | "glow" | "pop";
 
 export interface LyricsStyle {
   mode: LyricsMode;
+  font: LyricsFont;
+  wordStyle: LyricsWordStyle;
   blur: boolean;
   animatedBackground: boolean;
   fontScale: number;
@@ -14,6 +28,8 @@ export const LYRICS_MODE_ORDER: LyricsMode[] = [
   "effects",
   "neon",
   "aurora",
+  "vapor",
+  "cine",
   "retro",
   "default",
   "minimal",
@@ -23,17 +39,73 @@ export const LYRICS_MODE_LABELS: Record<LyricsMode, { name: string; hint: string
   effects: { name: "Marea", hint: "Color de portada y pulso" },
   neon: { name: "Neón", hint: "Brillo de club y contorno" },
   aurora: { name: "Aurora", hint: "Degradado suave en movimiento" },
+  vapor: { name: "Vapor", hint: "Cromado rosa y cian" },
+  cine: { name: "Cine", hint: "Blanco de sala, muy limpio" },
   retro: { name: "Retro", hint: "Monitor antiguo y monoespaciada" },
   default: { name: "Limpio", hint: "Blanco directo, sin color" },
   minimal: { name: "Minimal", hint: "Solo tipografía, sin efectos" },
 };
 
+export const LYRICS_FONT_ORDER: LyricsFont[] = [
+  "montserrat",
+  "grotesk",
+  "sora",
+  "syne",
+  "unbounded",
+  "serif",
+];
+
+export const LYRICS_FONT_LABELS: Record<LyricsFont, { name: string; hint: string; stack: string }> = {
+  montserrat: {
+    name: "Montserrat",
+    hint: "Redonda y neutra",
+    stack: '"Montserrat Variable", Montserrat, ui-sans-serif, sans-serif',
+  },
+  grotesk: {
+    name: "Grotesk",
+    hint: "Técnica, algo estrecha",
+    stack: '"Space Grotesk Variable", "Inter Variable", ui-sans-serif, sans-serif',
+  },
+  sora: {
+    name: "Sora",
+    hint: "Geométrica y limpia",
+    stack: '"Sora Variable", "Inter Variable", ui-sans-serif, sans-serif',
+  },
+  syne: {
+    name: "Syne",
+    hint: "Ancha, con carácter",
+    stack: '"Syne Variable", "Inter Variable", ui-sans-serif, sans-serif',
+  },
+  unbounded: {
+    name: "Unbounded",
+    hint: "Redonda, muy display",
+    stack: '"Unbounded Variable", "Inter Variable", ui-sans-serif, sans-serif',
+  },
+  serif: {
+    name: "Serif",
+    hint: "Editorial, tipo revista",
+    stack: '"Instrument Serif", "Times New Roman", serif',
+  },
+};
+
+export const LYRICS_WORD_ORDER: LyricsWordStyle[] = ["fill", "glow", "pop"];
+
+export const LYRICS_WORD_LABELS: Record<LyricsWordStyle, { name: string; hint: string }> = {
+  fill: { name: "Barrido", hint: "Se enciende palabra a palabra" },
+  glow: { name: "Brillo", hint: "Halo en la palabra actual" },
+  pop: { name: "Salto", hint: "Cada palabra entra con golpe" },
+};
+
 const STORAGE_KEY = "marea_lyrics_style";
 const STYLE_VERSION = 3;
 const MODES = new Set<LyricsMode>(LYRICS_MODE_ORDER);
+const FONTS = new Set<LyricsFont>(LYRICS_FONT_ORDER);
+const WORD_STYLES = new Set<LyricsWordStyle>(LYRICS_WORD_ORDER);
 
 const initial: LyricsStyle = {
   mode: "effects",
+  font: "montserrat",
+  wordStyle: "fill",
   blur: true,
   animatedBackground: true,
   fontScale: 1,
@@ -49,6 +121,14 @@ function clamp(value: number, min: number, max: number): number {
 
 function isMode(value: unknown): value is LyricsMode {
   return typeof value === "string" && MODES.has(value as LyricsMode);
+}
+
+function isFont(value: unknown): value is LyricsFont {
+  return typeof value === "string" && FONTS.has(value as LyricsFont);
+}
+
+function isWordStyle(value: unknown): value is LyricsWordStyle {
+  return typeof value === "string" && WORD_STYLES.has(value as LyricsWordStyle);
 }
 
 export function getLyricsStyle(): LyricsStyle {
@@ -83,6 +163,9 @@ export function loadLyricsStyle(): void {
     const isFirstRun = saved["version"] !== STYLE_VERSION;
     state = {
       mode: isFirstRun ? initial.mode : savedMode,
+      // A saved style from before the font picker simply keeps the default face.
+      font: isFont(saved["font"]) ? saved["font"] : initial.font,
+      wordStyle: isWordStyle(saved["wordStyle"]) ? saved["wordStyle"] : initial.wordStyle,
       blur: saved["blur"] !== false,
       animatedBackground: saved["animatedBackground"] !== false,
       fontScale:

@@ -1,11 +1,26 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+} from "react";
 import { useQuery } from "@tanstack/react-query";
 import { AudioLines, RefreshCw } from "lucide-react";
 import { lyricsLookup } from "@/lib/lyrics/lyrics.functions";
 import type { Track } from "@/lib/music/model";
 import { player } from "@/lib/player/engine";
-import { activeLine, isSynced, parseLyrics, type LyricLine } from "@/lib/player/lyrics";
-import { useLyricsStyle, type LyricsMode } from "@/lib/player/lyrics-style";
+import {
+  activeLine,
+  isSynced,
+  parseLyrics,
+  type LyricLine,
+  type LyricWord,
+} from "@/lib/player/lyrics";
+import { useLyricsStyle, type LyricsWordStyle } from "@/lib/player/lyrics-style";
 import { useCoverPalette } from "@/lib/cover-palette";
 import { usePlayer } from "@/lib/player/store";
 import { cn } from "@/lib/utils";
@@ -13,33 +28,67 @@ import { LyricsStyleButton } from "./LyricsStyleMenu";
 
 const SKELETON_WIDTHS = ["82%", "64%", "91%", "58%", "76%", "48%"];
 
+// Providers that only timestamp words roughly still need a fallback length, and
+// a word never lasts longer than the next one starts.
+const WORD_FALLBACK_MS = 600;
+const WORD_MIN_MS = 120;
+
+function wordProgress(word: LyricWord, next: LyricWord | undefined, positionMs: number): number {
+  const start = word.timeMs;
+  const declared = word.endMs > start ? word.endMs : start + WORD_FALLBACK_MS;
+  const end = Math.max(
+    start + WORD_MIN_MS,
+    next && next.timeMs > start ? Math.min(declared, next.timeMs) : declared,
+  );
+  if (positionMs <= start) return 0;
+  if (positionMs >= end) return 1;
+  return (positionMs - start) / (end - start);
+}
+
 function WordLine({
   line,
   active,
   positionMs,
-  mode,
 }: {
   line: LyricLine;
   active: boolean;
   positionMs: number;
-  mode: LyricsMode;
 }) {
-  if (!line.words?.length) {
+  const words = line.words;
+  if (!words?.length) {
     return <span>{line.text}</span>;
   }
+
+  // Words are sorted in time, so the current one is the last that already began.
+  let current = -1;
+  if (active) {
+    for (let index = 0; index < words.length; index++) {
+      const time = words[index]?.timeMs;
+      if (time === undefined) continue;
+      if (time <= positionMs) current = index;
+      else break;
+    }
+  }
+
   return (
     <>
-      {line.words.map((word, index) => {
-        const sung = active && positionMs >= word.timeMs;
+      {words.map((word, index) => {
+        const progress = active && !word.background ? wordProgress(word, words[index + 1], positionMs) : 0;
+        const sung = progress > 0;
         return (
           <span
             key={index}
             data-word-sung={sung ? "true" : "false"}
+            data-word-current={active && index === current ? "true" : "false"}
+            style={
+              active
+                ? ({ "--word-fill": `${(progress * 100).toFixed(1)}%` } as CSSProperties)
+                : undefined
+            }
             className={cn(
               "lyrics-word",
               word.background && "text-[0.72em] text-muted-foreground/70",
               active && !word.background ? (sung ? "lyrics-word-sung" : "lyrics-word-unsung") : "",
-              mode === "minimal" && active && !sung && "text-foreground/35",
             )}
           >
             {word.text}
@@ -49,6 +98,77 @@ function WordLine({
     </>
   );
 }
+
+// One row per line. Only the active row receives the playhead, so a position
+// tick repaints a single line instead of the whole lyric sheet.
+const LyricRow = memo(function LyricRow({
+  line,
+  index,
+  active,
+  positionMs,
+  immersive,
+  background,
+  onSeek,
+  registerRef,
+}: {
+  line: LyricLine;
+  index: number;
+  active: boolean;
+  positionMs: number;
+  immersive: boolean;
+  background: boolean;
+  onSeek: (line: LyricLine) => void;
+  registerRef: (index: number, element: HTMLDivElement | null) => void;
+}) {
+  const setRef = useCallback(
+    (element: HTMLDivElement | null) => {
+      registerRef(index, element);
+    },
+    [index, registerRef],
+  );
+  const seek = useCallback(() => {
+    onSeek(line);
+  }, [line, onSeek]);
+  const onKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLDivElement>) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        onSeek(line);
+      }
+    },
+    [line, onSeek],
+  );
+
+  return (
+    <div
+      ref={setRef}
+      role={line.timeMs !== null ? "button" : undefined}
+      tabIndex={line.timeMs !== null ? 0 : undefined}
+      onClick={seek}
+      onKeyDown={onKeyDown}
+      className={cn(
+        "lyrics-line max-w-[40ch] whitespace-pre-wrap",
+        immersive && "max-w-[720px]",
+        line.timeMs !== null &&
+          "cursor-pointer rounded-[6px] outline-none focus-visible:ring-2 focus-visible:ring-white/20",
+        background && "pl-3 font-medium",
+        active ? "is-active text-foreground" : "hover:opacity-60",
+      )}
+      data-active={active ? "true" : "false"}
+      data-background={background ? "true" : "false"}
+    >
+      {line.text === "♪" ? (
+        <span className="inline-flex items-center gap-2 text-[0.55em] font-medium text-foreground/45">
+          <span className="inline-block size-1.5 rounded-full bg-current" />
+          <span className="inline-block size-1.5 rounded-full bg-current" />
+          <span className="inline-block size-1.5 rounded-full bg-current" />
+        </span>
+      ) : (
+        <WordLine line={line} active={active} positionMs={positionMs} />
+      )}
+    </div>
+  );
+});
 
 function lyricsAttempts(
   track: Track,
@@ -123,7 +243,8 @@ export function LyricsView({ track, immersive = false }: { track: Track; immersi
 
   const lines = useMemo(() => data ?? [], [data]);
   const synced = isSynced(lines);
-  const current = activeLine(lines, positionMs - style.offsetMs);
+  const playhead = positionMs - style.offsetMs;
+  const current = useMemo(() => activeLine(lines, playhead), [lines, playhead]);
 
   useEffect(() => {
     setFollowing(true);
@@ -151,36 +272,47 @@ export function LyricsView({ track, immersive = false }: { track: Track; immersi
     };
   }, []);
 
-  const pauseFollow = () => {
+  const pauseFollow = useCallback(() => {
     setFollowing(false);
     if (resumeTimer.current !== null) window.clearTimeout(resumeTimer.current);
     resumeTimer.current = window.setTimeout(() => setFollowing(true), 6500);
-  };
+  }, []);
 
-  const resumeFollow = () => {
+  const resumeFollow = useCallback(() => {
     if (resumeTimer.current !== null) window.clearTimeout(resumeTimer.current);
     setFollowing(true);
-  };
+  }, []);
 
-  const seekToLine = (line: LyricLine) => {
-    if (line.timeMs === null) return;
-    player().seek(line.timeMs);
-    resumeFollow();
-  };
+  const seekToLine = useCallback(
+    (line: LyricLine) => {
+      if (line.timeMs === null) return;
+      player().seek(line.timeMs);
+      resumeFollow();
+    },
+    [resumeFollow],
+  );
 
-  const rootStyle = {
-    "--lyric-scale": style.fontScale,
-    "--ambient-a": palette.primary,
-    "--ambient-b": palette.secondary,
-    "--ambient-c": palette.accent,
-    "--lyric-enter-blur": style.blur
-      ? style.mode === "effects" || style.mode === "neon"
-        ? "12px"
-        : style.mode === "default" || style.mode === "aurora"
-          ? "8px"
-          : "0px"
-      : "0px",
-  } as CSSProperties;
+  const registerRef = useCallback((index: number, element: HTMLDivElement | null) => {
+    lineRefs.current[index] = element;
+  }, []);
+
+  const rootStyle = useMemo(
+    () =>
+      ({
+        "--lyric-scale": style.fontScale,
+        "--ambient-a": palette.primary,
+        "--ambient-b": palette.secondary,
+        "--ambient-c": palette.accent,
+        "--lyric-enter-blur": style.blur
+          ? style.mode === "effects" || style.mode === "neon"
+            ? "12px"
+            : style.mode === "default" || style.mode === "aurora"
+              ? "8px"
+              : "0px"
+          : "0px",
+      }) as CSSProperties,
+    [palette.accent, palette.primary, palette.secondary, style.blur, style.fontScale, style.mode],
+  );
 
   return (
     <div
@@ -190,6 +322,8 @@ export function LyricsView({ track, immersive = false }: { track: Track; immersi
       )}
       style={rootStyle}
       data-mode={style.mode}
+      data-font={style.font}
+      data-word={style.wordStyle}
       data-blur={style.blur ? "true" : "false"}
     >
       {!immersive && (
@@ -270,53 +404,19 @@ export function LyricsView({ track, immersive = false }: { track: Track; immersi
                   immersive && "mx-auto w-full max-w-[720px] space-y-5 md:space-y-7",
                 )}
               >
-                {lines.map((line, index) => {
-                  const active = index === current;
-                  const background =
-                    line.background || line.words?.every((word) => word.background);
-                  return (
-                    <div
-                      key={index}
-                      ref={(element) => {
-                        lineRefs.current[index] = element;
-                      }}
-                      role={line.timeMs !== null ? "button" : undefined}
-                      tabIndex={line.timeMs !== null ? 0 : undefined}
-                      onClick={() => seekToLine(line)}
-                      onKeyDown={(event) => {
-                        if (event.key === "Enter" || event.key === " ") {
-                          event.preventDefault();
-                          seekToLine(line);
-                        }
-                      }}
-                      className={cn(
-                        "lyrics-line max-w-[40ch] whitespace-pre-wrap",
-                        immersive && "max-w-[720px]",
-                        line.timeMs !== null &&
-                          "cursor-pointer rounded-[6px] outline-none focus-visible:ring-2 focus-visible:ring-white/20",
-                        background && "pl-3 font-medium",
-                        active ? "is-active text-foreground" : "hover:opacity-60",
-                      )}
-                      data-active={active ? "true" : "false"}
-                      data-background={background ? "true" : "false"}
-                    >
-                      {line.text === "♪" ? (
-                        <span className="inline-flex items-center gap-2 text-[0.55em] font-medium text-foreground/45">
-                          <span className="inline-block size-1.5 rounded-full bg-current" />
-                          <span className="inline-block size-1.5 rounded-full bg-current" />
-                          <span className="inline-block size-1.5 rounded-full bg-current" />
-                        </span>
-                      ) : (
-                        <WordLine
-                          line={line}
-                          active={active}
-                          positionMs={positionMs - style.offsetMs}
-                          mode={style.mode}
-                        />
-                      )}
-                    </div>
-                  );
-                })}
+                {lines.map((line, index) => (
+                  <LyricRow
+                    key={index}
+                    line={line}
+                    index={index}
+                    active={index === current}
+                    positionMs={index === current ? playhead : 0}
+                    immersive={immersive}
+                    background={line.background === true || line.words?.every((w) => w.background) === true}
+                    onSeek={seekToLine}
+                    registerRef={registerRef}
+                  />
+                ))}
               </div>
             </div>
             {!following && (
