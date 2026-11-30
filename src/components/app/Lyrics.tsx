@@ -20,7 +20,8 @@ import {
   type LyricLine,
   type LyricWord,
 } from "@/lib/player/lyrics";
-import { useLyricsStyle, type LyricsWordStyle } from "@/lib/player/lyrics-style";
+import { useLyricsStyle } from "@/lib/player/lyrics-style";
+import { betterLyrics, LYRICS_PROVIDER_LABELS, type LyricsResult } from "@/lib/lyrics/chain";
 import { useCoverPalette } from "@/lib/cover-palette";
 import { usePlayer } from "@/lib/player/store";
 import { cn } from "@/lib/utils";
@@ -73,7 +74,8 @@ function WordLine({
   return (
     <>
       {words.map((word, index) => {
-        const progress = active && !word.background ? wordProgress(word, words[index + 1], positionMs) : 0;
+        const progress =
+          active && !word.background ? wordProgress(word, words[index + 1], positionMs) : 0;
         const sung = progress > 0;
         return (
           <span
@@ -172,7 +174,7 @@ const LyricRow = memo(function LyricRow({
 
 function lyricsAttempts(
   track: Track,
-): Array<{ title: string; artist: string; durationMs: number | undefined }> {
+): Array<{ title: string; artist: string; album: string; durationMs: number | undefined }> {
   const artists =
     track.artistList?.map((artist) => artist.name.trim()).filter(Boolean) ??
     track.artists
@@ -184,17 +186,18 @@ function lyricsAttempts(
     .replace(/\s*[([][^)\]]*[)\]]/g, "")
     .replace(/\s*-\s*(remaster(ed)?|live|radio edit|version).*$/i, "")
     .trim();
+  const album = track.album?.title ?? "";
   const attempts = [
-    { title: track.title, artist: primary, durationMs: track.durationMs },
-    { title: track.title, artist: artists.join(", "), durationMs: undefined },
-    { title: cleanTitle || track.title, artist: primary, durationMs: undefined },
-    { title: cleanTitle || track.title, artist: "", durationMs: undefined },
+    { title: track.title, artist: primary, album, durationMs: track.durationMs },
+    { title: track.title, artist: artists.join(", "), album: "", durationMs: undefined },
+    { title: cleanTitle || track.title, artist: primary, album: "", durationMs: undefined },
+    { title: cleanTitle || track.title, artist: "", album: "", durationMs: undefined },
   ];
   // A provider may index a remix or edit under the parent title; this last pass
   // is intentionally cheap because it runs only after all other combinations.
   const baseTitle = track.title.split(/\s+[-–—]\s+/)[0]?.trim();
   if (baseTitle && baseTitle !== cleanTitle) {
-    attempts.push({ title: baseTitle, artist: primary, durationMs: undefined });
+    attempts.push({ title: baseTitle, artist: primary, album: "", durationMs: undefined });
   }
   const seen = new Set<string>();
   return attempts.filter((attempt) => {
@@ -205,24 +208,36 @@ function lyricsAttempts(
   });
 }
 
-async function fetchLyrics(track: Track): Promise<LyricLine[]> {
-  for (const attempt of lyricsAttempts(track)) {
+async function fetchLyrics(track: Track): Promise<LyricsResult | null> {
+  let best: LyricsResult | null = null;
+  // Metadata variants are tried in order, but never more than a handful: every
+  // attempt asks two providers at once and providers rate-limit per client.
+  for (const attempt of lyricsAttempts(track).slice(0, 4)) {
     try {
       const result = await lyricsLookup({
         data: {
           title: attempt.title,
           artist: attempt.artist,
+          album: attempt.album,
           ...(attempt.durationMs ? { durationMs: attempt.durationMs } : {}),
         },
       });
       if (!result.ok || !result.content?.trim() || !result.format) continue;
-      const parsed = parseLyrics(result.format, result.content);
-      if (parsed.some((line) => line.text.trim())) return parsed;
+      const lines = parseLyrics(result.format, result.content);
+      if (!lines.some((line) => line.text.trim())) continue;
+      const candidate: LyricsResult = {
+        lines,
+        provider: result.provider ?? "lrclib",
+        sync: result.sync ?? (isSynced(lines) ? "line" : "plain"),
+      };
+      // Word timings are the ceiling: no later title variant can beat them.
+      if (candidate.sync === "word") return candidate;
+      best = betterLyrics(best, candidate);
     } catch {
       // Try the next metadata combination: providers index different title forms.
     }
   }
-  return [];
+  return best;
 }
 
 export function LyricsView({ track, immersive = false }: { track: Track; immersive?: boolean }) {
@@ -241,8 +256,14 @@ export function LyricsView({ track, immersive = false }: { track: Track; immersi
     queryFn: () => fetchLyrics(track),
   });
 
-  const lines = useMemo(() => data ?? [], [data]);
+  const lines = useMemo(() => data?.lines ?? [], [data]);
   const synced = isSynced(lines);
+  const provider = data ? LYRICS_PROVIDER_LABELS[data.provider] : "";
+  const sourceLabel = !lines.length
+    ? ""
+    : synced
+      ? `${provider} · ${data?.sync === "word" ? "palabra a palabra" : "por líneas"}`
+      : "Sin sincronizar";
   const playhead = positionMs - style.offsetMs;
   const current = useMemo(() => activeLine(lines, playhead), [lines, playhead]);
 
@@ -333,12 +354,13 @@ export function LyricsView({ track, immersive = false }: { track: Track; immersi
           </span>
           <span className="flex items-center gap-2">
             <span
+              title={synced ? `Letra de ${provider}` : undefined}
               className={cn(
-                "rounded-full px-2 py-0.5 text-[10px] font-medium",
+                "max-w-[15ch] truncate rounded-full px-2 py-0.5 text-[10px] font-medium",
                 synced ? "bg-fill text-muted-foreground" : "text-muted-foreground/50",
               )}
             >
-              {synced ? "Sincronizada" : lines.length ? "Sin sincronizar" : ""}
+              {sourceLabel}
             </span>
             <LyricsStyleButton compact />
           </span>
@@ -412,7 +434,9 @@ export function LyricsView({ track, immersive = false }: { track: Track; immersi
                     active={index === current}
                     positionMs={index === current ? playhead : 0}
                     immersive={immersive}
-                    background={line.background === true || line.words?.every((w) => w.background) === true}
+                    background={
+                      line.background === true || line.words?.every((w) => w.background) === true
+                    }
                     onSeek={seekToLine}
                     registerRef={registerRef}
                   />

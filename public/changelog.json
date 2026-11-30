@@ -1,6 +1,21 @@
 {
   "entries": [
     {
+      "id": "2026-11-30-fuentes-letras",
+      "date": "2026-11-30",
+      "title": "Tres fuentes de letras y palabra por palabra de verdad",
+      "url": "https://marea.flufyy.workers.dev/",
+      "summary": "Marea deja de depender de una sola fuente: ahora pregunta a LRCMux, LRCLIB y lyrics.ovh a la vez y se queda con la mejor sincronía disponible.",
+      "changes": [
+        "Nueva fuente LRCMux, que reúne Deezer, KuGou y YouTube Music y devuelve tiempos por palabra en formato LRC mejorado cuando existen. Se pide a la vez que LRCLIB, así que no cuesta una espera extra.",
+        "Se elige la letra por calidad de sincronía: palabra a palabra primero, luego por líneas y al final texto plano. Antes se quedaba con la primera respuesta válida.",
+        "Si no hay resultado, se prueban variantes del título y del artista, manteniendo la mejor encontrada y parando en cuanto aparece una con palabras.",
+        "La cabecera de la letra dice de dónde viene y con qué detalle: «LRCMux · palabra a palabra», «LRCLIB · por líneas» o «Sin sincronizar».",
+        "Se envía el álbum y la duración cuando se conocen, lo que reduce las letras de otra versión o directo, y se descartan las pistas marcadas como instrumentales.",
+        "Cada llamada a un proveedor sigue haciéndose en el servidor: sin cuentas, sin claves y sin CORS en el navegador."
+      ]
+    },
+    {
       "id": "2026-11-30-letras",
       "date": "2026-11-30",
       "title": "Letra palabra por palabra, seis tipografías y más efectos",
