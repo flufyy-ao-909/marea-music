@@ -20,11 +20,12 @@ export function useInviteStats() {
   });
 }
 
-export function useTopInviters() {
+export function useTopInviters(enabled = true) {
   return useQuery({
     queryKey: inviteKeys.top,
     queryFn: () => listTopInviters(10),
     staleTime: 5 * 60_000,
+    enabled,
   });
 }
 

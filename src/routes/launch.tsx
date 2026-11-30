@@ -6,6 +6,7 @@ import { AvatarFrame } from "@/components/social/AvatarFrame";
 import { FRAMES, INVITE_REWARDS } from "@/lib/social/badges";
 import { launchCountdown, useLaunchStats } from "@/lib/social/launch";
 import { useTopInviters } from "@/lib/social/invites-queries";
+import { useAuth } from "@/lib/auth/use-auth";
 
 const OG_IMAGE = "https://marea.flufyy.workers.dev/og/launch.jpg";
 
@@ -34,7 +35,9 @@ export const Route = createFileRoute("/launch")({
 
 function LaunchPage() {
   const stats = useLaunchStats();
-  const top = useTopInviters();
+  const { session } = useAuth();
+  // The ranking RPC is authenticated-only, so a visitor does not trigger it.
+  const top = useTopInviters(Boolean(session));
   const [copied, setCopied] = useState(false);
   const left = launchCountdown();
 
