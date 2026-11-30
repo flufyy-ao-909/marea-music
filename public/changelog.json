@@ -1,6 +1,21 @@
 {
   "entries": [
     {
+      "id": "2026-11-30-algoritmo-letras",
+      "date": "2026-11-30",
+      "title": "La letra que aparece ahora es la que corresponde a la canción",
+      "url": "https://marea.flufyy.workers.dev/",
+      "summary": "Marea puntúa cada letra encontrada y se queda con la que mejor encaja con el tema, en vez de con la primera que llegué.",
+      "changes": [
+        "Cada letra se puntúa por cuatro cosas: si tiene sincronía por palabra, si sus tiempos llegan hasta el final del tema, si empieza demasiado tarde y si tiene una densidad de líneas razonable para su duración.",
+        "Se comparan todas las variantes encontradas (con y sin álbum, con el título limpio, con el artista principal) y gana la de mayor puntuación, no la primera que responde.",
+        "Detecta letras de otra versión: si la letra sigue más allá de donde termina el tema (un directo, un remix, una versión extendida), recibe una penalización y Marea sigue buscando una que encaje.",
+        "Detecta letras incompletas: cuando una letra se corta antes de la última parte de la canción, se descarta a favor de otra mejor.",
+        "Menos peticiones al encontrar una letra palabra por palabra que encaja con la duración: deja de preguntar al resto de variantes.",
+        "Las letras ya consultadas se guardan diez minutos en el servidor, así que volver a abrir la misma canción no vuelve a pedirlas a los proveedores."
+      ]
+    },
+    {
       "id": "2026-11-30-letras-efectos",
       "date": "2026-11-30",
       "title": "La letra recupera sus efectos y el cambio de línea se suaviza",

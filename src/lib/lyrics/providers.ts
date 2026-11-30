@@ -94,9 +94,35 @@ async function fromLyricsOvh(data: LyricsQuery): Promise<LyricsCandidate | null>
   }
 }
 
+// The player asks again every time a track is reopened, and title variants make
+// several lookups for the same song. A short per-isolate cache keeps that off
+// the providers without ever serving stale lyrics for long.
+const CACHE_TTL_MS = 10 * 60_000;
+const CACHE_LIMIT = 200;
+const cache = new Map<string, { at: number; value: LyricsFetch | null }>();
+
+function cacheKey(data: LyricsQuery): string {
+  return [
+    data.title,
+    data.artist,
+    data.album ?? "",
+    data.durationMs ? String(Math.round(data.durationMs / 1000)) : "",
+  ]
+    .map((part) => part.trim().toLowerCase())
+    .join("|");
+}
+
+function remember(key: string, value: LyricsFetch | null): void {
+  if (cache.size >= CACHE_LIMIT) {
+    const oldest = cache.keys().next().value;
+    if (oldest !== undefined) cache.delete(oldest);
+  }
+  cache.set(key, { at: Date.now(), value });
+}
+
 // Both synced sources are asked at once; the caller waits for the better one
 // instead of paying for two sequential round trips.
-export async function lookupLyrics(data: LyricsQuery): Promise<LyricsFetch | null> {
+async function fetchLyrics(data: LyricsQuery): Promise<LyricsFetch | null> {
   const [lrcmux, lrclib] = await Promise.all([fromLrcmux(data), fromLrclib(data)]);
   const best = pickBestCandidate([lrclib, lrcmux]);
   if (best) {
@@ -109,4 +135,13 @@ export async function lookupLyrics(data: LyricsQuery): Promise<LyricsFetch | nul
   }
   const fallback = await fromLyricsOvh(data);
   return fallback ? { ...fallback, format: "plain" } : null;
+}
+
+export async function lookupLyrics(data: LyricsQuery): Promise<LyricsFetch | null> {
+  const key = cacheKey(data);
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.value;
+  const value = await fetchLyrics(data);
+  remember(key, value);
+  return value;
 }

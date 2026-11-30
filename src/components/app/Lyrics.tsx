@@ -22,7 +22,12 @@ import {
   type LyricWord,
 } from "@/lib/player/lyrics";
 import { useLyricsStyle } from "@/lib/player/lyrics-style";
-import { betterLyrics, LYRICS_PROVIDER_LABELS, type LyricsResult } from "@/lib/lyrics/chain";
+import {
+  betterLyrics,
+  LYRICS_PROVIDER_LABELS,
+  makeLyricsResult,
+  type LyricsResult,
+} from "@/lib/lyrics/chain";
 import { useCoverPalette } from "@/lib/cover-palette";
 import { usePlayer } from "@/lib/player/store";
 import { cn } from "@/lib/utils";
@@ -219,6 +224,11 @@ function lyricsAttempts(
   });
 }
 
+// A word-synced sheet whose timings fit the track scores 100 or more; anything
+// below means the match is doubtful (a stub, a longer edit, a live take) and is
+// worth another metadata variant.
+const CONFIDENT_SCORE = 100;
+
 async function fetchLyrics(track: Track): Promise<LyricsResult | null> {
   let best: LyricsResult | null = null;
   // Metadata variants are tried in order, but never more than a handful: every
@@ -236,13 +246,15 @@ async function fetchLyrics(track: Track): Promise<LyricsResult | null> {
       if (!result.ok || !result.content?.trim() || !result.format) continue;
       const lines = parseLyrics(result.format, result.content);
       if (!lines.some((line) => line.text.trim())) continue;
-      const candidate: LyricsResult = {
+      const candidate = makeLyricsResult(
         lines,
-        provider: result.provider ?? "lrclib",
-        sync: result.sync ?? (isSynced(lines) ? "line" : "plain"),
-      };
-      // Word timings are the ceiling: no later title variant can beat them.
-      if (candidate.sync === "word") return candidate;
+        result.provider ?? "lrclib",
+        result.sync ?? (isSynced(lines) ? "line" : "plain"),
+        track.durationMs,
+      );
+      // Word timings that fit the track are the ceiling: no later title variant
+      // can beat them, so stop asking the providers.
+      if (candidate.score >= CONFIDENT_SCORE) return candidate;
       best = betterLyrics(best, candidate);
     } catch {
       // Try the next metadata combination: providers index different title forms.

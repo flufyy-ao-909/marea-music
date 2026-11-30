@@ -1,5 +1,29 @@
 import { describe, expect, it } from "vitest";
-import { hasWordSync, pickBestCandidate, syncOfLrc, betterLyrics } from "./chain";
+import type { LyricLine } from "@/lib/player/lyrics";
+import {
+  betterLyrics,
+  hasWordSync,
+  makeLyricsResult,
+  pickBestCandidate,
+  scoreLyrics,
+  syncOfLrc,
+} from "./chain";
+
+function synced(from: number, to: number, step: number, words = false): LyricLine[] {
+  const lines: LyricLine[] = [];
+  for (let time = from; time <= to; time += step) {
+    lines.push({
+      timeMs: time,
+      text: "una línea de la canción",
+      ...(words
+        ? { words: [{ timeMs: time, endMs: time + step, text: "una línea de la canción " }] }
+        : {}),
+    });
+  }
+  return lines;
+}
+
+const TRACK = 200_000;
 
 describe("lyrics provider chain", () => {
   it("prefers word timings over curated line sync", () => {
@@ -35,11 +59,80 @@ describe("lyrics provider chain", () => {
     expect(syncOfLrc("Hola")).toBe("plain");
   });
 
-  it("keeps the better of two lookup attempts", () => {
-    const line = { lines: [], provider: "lrclib" as const, sync: "line" as const };
-    const word = { lines: [], provider: "lrcmux" as const, sync: "word" as const };
-    expect(betterLyrics(line, word)).toBe(word);
-    expect(betterLyrics(word, line)).toBe(word);
-    expect(betterLyrics(null, line)).toBe(line);
+  it("scores a complete word-synced sheet above a line-synced one", () => {
+    const full = scoreLyrics({
+      sync: "word",
+      provider: "lrcmux",
+      lines: synced(5_000, TRACK - 5_000, 5_000, true),
+      trackDurationMs: TRACK,
+    });
+    const lineOnly = scoreLyrics({
+      sync: "line",
+      provider: "lrclib",
+      lines: synced(5_000, TRACK - 5_000, 5_000),
+      trackDurationMs: TRACK,
+    });
+    expect(full).toBeGreaterThan(lineOnly);
+  });
+
+  it("punishes a sheet that stops halfway through the track", () => {
+    const half = scoreLyrics({
+      sync: "word",
+      provider: "lrcmux",
+      lines: synced(5_000, 80_000, 5_000, true),
+      trackDurationMs: TRACK,
+    });
+    const full = scoreLyrics({
+      sync: "word",
+      provider: "lrcmux",
+      lines: synced(5_000, TRACK - 5_000, 5_000, true),
+      trackDurationMs: TRACK,
+    });
+    expect(half).toBeLessThan(full - 20);
+  });
+
+  it("punishes a longer edit that runs past the track", () => {
+    const longer = scoreLyrics({
+      sync: "line",
+      provider: "lrclib",
+      lines: synced(5_000, TRACK * 1.6, 5_000),
+      trackDurationMs: TRACK,
+    });
+    const fitting = scoreLyrics({
+      sync: "line",
+      provider: "lrclib",
+      lines: synced(5_000, TRACK - 5_000, 5_000),
+      trackDurationMs: TRACK,
+    });
+    expect(longer).toBeLessThan(fitting);
+  });
+
+  it("punishes a stub with almost no lines", () => {
+    const stub = scoreLyrics({
+      sync: "line",
+      provider: "lrclib",
+      lines: synced(5_000, 15_000, 5_000),
+      trackDurationMs: TRACK,
+    });
+    const dense = scoreLyrics({
+      sync: "line",
+      provider: "lrclib",
+      lines: synced(5_000, TRACK - 5_000, 5_000),
+      trackDurationMs: TRACK,
+    });
+    expect(stub).toBeLessThan(dense);
+  });
+
+  it("keeps the higher scoring result between attempts", () => {
+    const good = makeLyricsResult(
+      synced(5_000, TRACK - 5_000, 5_000, true),
+      "lrcmux",
+      "word",
+      TRACK,
+    );
+    const weak = makeLyricsResult(synced(5_000, 60_000, 5_000, true), "lrcmux", "word", TRACK);
+    expect(betterLyrics(weak, good)).toBe(good);
+    expect(betterLyrics(good, weak)).toBe(good);
+    expect(betterLyrics(null, weak)).toBe(weak);
   });
 });
