@@ -1,0 +1,19 @@
+{
+  "name": "marea-bot-edge",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-26",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "vars": {
+    "DISCORD_GUILD_ID": "1575554789453070530",
+    "MAREA_APP_URL": "https://marea.flufyy.workers.dev",
+    "MESSAGE_CONTENT_INTENT": "true"
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "BOT", "class_name": "MareaBot" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["MareaBot"] }],
+  "triggers": {
+    "crons": ["*/5 * * * *"]
+  }
+}
