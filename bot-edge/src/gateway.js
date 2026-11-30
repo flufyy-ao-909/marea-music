@@ -2,6 +2,7 @@ import { buildConfig } from "./config.js";
 import { createRest } from "./rest.js";
 import { createAudit, relative } from "./audit.js";
 import { createFeatures } from "./features.js";
+import { publishChangelog } from "./announce.js";
 
 const GATEWAY_URL = "wss://gateway.discord.gg/?v=10&encoding=json";
 const INTENTS = 1 | 2 | 512 | 1024 | 32768; // Guilds, GuildMembers, GuildMessages, Reactions, MessageContent
@@ -65,6 +66,22 @@ export class MareaBot {
       console.warn("[marea-bot] Reinicio del objeto pedido tras un deploy.");
       this.state.ctx?.abort?.("restart requested");
       return Response.json({ ok: true, restarting: true });
+    }
+    if (url.pathname === "/announce") {
+      try {
+        return Response.json(
+          await publishChangelog({
+            rest: this.rest,
+            config: this.config,
+            storage: this.state.storage,
+          }),
+        );
+      } catch (error) {
+        return Response.json(
+          { ok: false, error: String(error?.message ?? error) },
+          { status: 500 },
+        );
+      }
     }
     if (url.pathname === "/watchdog") {
       return Response.json(

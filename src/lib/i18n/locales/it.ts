@@ -32,6 +32,7 @@ export const it: Record<MessageKey, string> = {
   "nav.search": "Cerca",
   "nav.library": "Libreria",
   "nav.feed": "Feed",
+  "nav.missions": "Missioni",
   "nav.messages": "Messaggi",
   "nav.settings": "Impostazioni",
   "nav.main": "Principale",

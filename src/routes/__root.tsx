@@ -37,6 +37,16 @@ function NotFoundComponent() {
             {t("status.backHome")}
           </Link>
         </div>
+        <p className="mt-4 text-[11.5px] text-muted-foreground/50">
+          O puedes quedarte en el{" "}
+          <Link
+            to="/naufragio"
+            className="underline decoration-dotted underline-offset-4 transition-colors hover:text-muted-foreground"
+          >
+            naufragio
+          </Link>
+          .
+        </p>
       </div>
     </div>
   );

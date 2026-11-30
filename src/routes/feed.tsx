@@ -20,6 +20,7 @@ import { pageHead } from "@/lib/head";
 import { cn } from "@/lib/utils";
 import { useSharedPlaylists } from "@/lib/social/queries";
 import { StoriesBar } from "@/components/feed/StoriesBar";
+import { MissionsStrip } from "@/components/social/MissionsStrip";
 import { UserBadges, VerifiedMark } from "@/components/social/UserBadges";
 import { player } from "@/lib/player/engine";
 import { currentTrack, usePlayer } from "@/lib/player/store";
@@ -111,6 +112,8 @@ function Feed() {
           <Users className="size-3.5" /> Ver personas
         </Link>
       </div>
+
+      <MissionsStrip />
 
       <StoriesBar />
 

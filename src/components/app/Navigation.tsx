@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import {
+  Compass,
   Heart,
   Home,
   Library,
@@ -9,6 +10,7 @@ import {
   Rss,
   Search,
   Settings,
+  Target,
   Upload,
 } from "lucide-react";
 import { Cover } from "./Cover";
@@ -19,7 +21,7 @@ import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 const NAV: readonly {
-  to: "/" | "/search" | "/library" | "/feed" | "/messages" | "/settings";
+  to: "/" | "/search" | "/library" | "/feed" | "/missions" | "/messages" | "/settings";
   label: MessageKey;
   Icon: typeof Home;
   exact: boolean;
@@ -28,6 +30,7 @@ const NAV: readonly {
   { to: "/search", label: "nav.search", Icon: Search, exact: false },
   { to: "/library", label: "nav.library", Icon: Library, exact: false },
   { to: "/feed", label: "nav.feed", Icon: Rss, exact: false },
+  { to: "/missions", label: "nav.missions", Icon: Target, exact: false },
   { to: "/messages", label: "nav.messages", Icon: MessageSquare, exact: false },
   { to: "/settings", label: "nav.settings", Icon: Settings, exact: false },
 ];
@@ -145,6 +148,18 @@ export function Sidebar() {
             ))}
           </div>
         )}
+      </div>
+
+      <div className="mt-auto flex flex-col items-center pt-4">
+        <Link
+          to="/archivo"
+          aria-label="El archivo"
+          className="group rail-button opacity-40 outline-none transition-opacity hover:opacity-100 focus-visible:opacity-100"
+          activeProps={{ className: "!opacity-100 !bg-white/[0.09] !text-white" }}
+        >
+          <Compass className="size-[17px]" />
+          <RailTip>El archivo</RailTip>
+        </Link>
       </div>
     </aside>
   );

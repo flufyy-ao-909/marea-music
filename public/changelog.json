@@ -1,0 +1,36 @@
+{
+  "entries": [
+    {
+      "id": "2026-11-30",
+      "date": "2026-11-30",
+      "title": "Marcos que se mueven y campaña de lanzamiento",
+      "url": "https://marea.flufyy.workers.dev/launch",
+      "summary": "Los marcos de perfil dejan de ser un aro plano y Marea tiene por fin una cara pública que se puede compartir.",
+      "changes": [
+        "Marcos de avatar nuevos al estilo Discord: aro de material con giro o pulso, brillo especular, glow y ornamentos (destello en Hielo, Coral, Cometa, Prisma y Tinta; puntas en Corona).",
+        "Diez marcos en total y selector con previsualización real: ves tu inicial dentro del marco antes de elegirlo.",
+        "Arreglado el fallo que devolvía el perfil a «sin marco» al guardar Hielo, Coral, Prisma o Tinta: la base de datos ya acepta todo el catálogo.",
+        "Nueva página pública /launch con contadores reales, los marcos, las recompensas y botón para compartir; al pegar el enlace se ve una imagen propia.",
+        "Recompensas de invitación renovadas: 1 persona (etiqueta Invitador y marco Marea), 3 (acento Coral), 5 (Aurora y lista de Embajadores), 10 (Padrino, Cometa y acceso anticipado), 20 (Corona y mención) y 30 (Tinta y tu código en el ranking para siempre).",
+        "Cada recompensa muestra el marco que desbloquea y cuánto falta para la siguiente.",
+        "Misiones a un clic: página propia y acceso desde la barra lateral, con rango, etiquetas y lo que falta para la siguiente.",
+        "El bot de Discord corre ahora en Cloudflare y avisa al staff y por mensaje privado si se cae, con recuperación automática."
+      ]
+    },
+    {
+      "id": "2026-11-29",
+      "date": "2026-11-29",
+      "title": "Radios, subidas y un perfil más serio",
+      "url": "https://marea.flufyy.workers.dev/radio",
+      "summary": "Veinte estilos de radio, música subida por la comunidad y arreglos en invitaciones, perfiles y listas.",
+      "changes": [
+        "Radios con veinte estilos y canciones conocidas; la radio personal ya no se queda cargando para siempre.",
+        "Subidas de la comunidad: puedes publicar tu música y escucharla dentro de Marea.",
+        "Fotos de perfil en toda la app, también en el feed y en las listas de personas.",
+        "Al registrarte hay que elegir nombre de usuario, y las invitaciones explican por qué fallan en vez de quedarse calladas.",
+        "Etiqueta Admin para el equipo, sin perder las de Fundador e Invitador al sincronizar.",
+        "Arreglada la creación de listas y la migración del lanzamiento."
+      ]
+    }
+  ]
+}

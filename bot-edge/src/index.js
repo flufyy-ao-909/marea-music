@@ -49,6 +49,24 @@ export default {
    * avisa al staff si no) y mantenerlo despierto.
    */
   async scheduled(_event, env, ctx) {
+    // Cada deploy de la web publica su changelog: el bot lo anuncia solo.
+    ctx.waitUntil(
+      (async () => {
+        try {
+          const response = await stub(env).fetch("https://bot/announce", {
+            method: "POST",
+            signal: AbortSignal.timeout(15_000),
+          });
+          const result = await response.json();
+          if (result?.published) {
+            console.log(`[marea-bot] Anunciadas ${result.published} entrada(s): ${result.ids?.join(", ")}`);
+          }
+        } catch (error) {
+          console.warn(`[marea-bot] No se pudo anunciar el changelog: ${error?.message ?? error}`);
+        }
+      })(),
+    );
+
     ctx.waitUntil(
       (async () => {
         try {

@@ -10,10 +10,15 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ArchivoRouteImport } from './routes/archivo'
+import { Route as CintaRouteImport } from './routes/cinta'
+import { Route as FaroRouteImport } from './routes/faro'
 import { Route as FeedRouteImport } from './routes/feed'
 import { Route as InviteRouteImport } from './routes/invite'
 import { Route as LaunchRouteImport } from './routes/launch'
 import { Route as MessagesRouteImport } from './routes/messages'
+import { Route as MissionsRouteImport } from './routes/missions'
+import { Route as NaufragioRouteImport } from './routes/naufragio'
 import { Route as PeopleRouteImport } from './routes/people'
 import { Route as RadioRouteImport } from './routes/radio'
 import { Route as SearchRouteImport } from './routes/search'
@@ -37,6 +42,21 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ArchivoRoute = ArchivoRouteImport.update({
+  id: '/archivo',
+  path: '/archivo',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CintaRoute = CintaRouteImport.update({
+  id: '/cinta',
+  path: '/cinta',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FaroRoute = FaroRouteImport.update({
+  id: '/faro',
+  path: '/faro',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FeedRoute = FeedRouteImport.update({
   id: '/feed',
   path: '/feed',
@@ -55,6 +75,16 @@ const LaunchRoute = LaunchRouteImport.update({
 const MessagesRoute = MessagesRouteImport.update({
   id: '/messages',
   path: '/messages',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MissionsRoute = MissionsRouteImport.update({
+  id: '/missions',
+  path: '/missions',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NaufragioRoute = NaufragioRouteImport.update({
+  id: '/naufragio',
+  path: '/naufragio',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PeopleRoute = PeopleRouteImport.update({
@@ -145,10 +175,15 @@ const ApiDiscordVerifyRoute = ApiDiscordVerifyRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/archivo': typeof ArchivoRoute
+  '/cinta': typeof CintaRoute
+  '/faro': typeof FaroRoute
   '/feed': typeof FeedRoute
   '/invite': typeof InviteRoute
   '/launch': typeof LaunchRoute
   '/messages': typeof MessagesRoute
+  '/missions': typeof MissionsRoute
+  '/naufragio': typeof NaufragioRoute
   '/people': typeof PeopleRoute
   '/radio': typeof RadioRoute
   '/search': typeof SearchRoute
@@ -169,10 +204,15 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/archivo': typeof ArchivoRoute
+  '/cinta': typeof CintaRoute
+  '/faro': typeof FaroRoute
   '/feed': typeof FeedRoute
   '/invite': typeof InviteRoute
   '/launch': typeof LaunchRoute
   '/messages': typeof MessagesRoute
+  '/missions': typeof MissionsRoute
+  '/naufragio': typeof NaufragioRoute
   '/people': typeof PeopleRoute
   '/radio': typeof RadioRoute
   '/search': typeof SearchRoute
@@ -194,10 +234,15 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/archivo': typeof ArchivoRoute
+  '/cinta': typeof CintaRoute
+  '/faro': typeof FaroRoute
   '/feed': typeof FeedRoute
   '/invite': typeof InviteRoute
   '/launch': typeof LaunchRoute
   '/messages': typeof MessagesRoute
+  '/missions': typeof MissionsRoute
+  '/naufragio': typeof NaufragioRoute
   '/people': typeof PeopleRoute
   '/radio': typeof RadioRoute
   '/search': typeof SearchRoute
@@ -220,10 +265,15 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/archivo'
+    | '/cinta'
+    | '/faro'
     | '/feed'
     | '/invite'
     | '/launch'
     | '/messages'
+    | '/missions'
+    | '/naufragio'
     | '/people'
     | '/radio'
     | '/search'
@@ -244,10 +294,15 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/archivo'
+    | '/cinta'
+    | '/faro'
     | '/feed'
     | '/invite'
     | '/launch'
     | '/messages'
+    | '/missions'
+    | '/naufragio'
     | '/people'
     | '/radio'
     | '/search'
@@ -268,10 +323,15 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/archivo'
+    | '/cinta'
+    | '/faro'
     | '/feed'
     | '/invite'
     | '/launch'
     | '/messages'
+    | '/missions'
+    | '/naufragio'
     | '/people'
     | '/radio'
     | '/search'
@@ -293,10 +353,15 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ArchivoRoute: typeof ArchivoRoute
+  CintaRoute: typeof CintaRoute
+  FaroRoute: typeof FaroRoute
   FeedRoute: typeof FeedRoute
   InviteRoute: typeof InviteRoute
   LaunchRoute: typeof LaunchRoute
   MessagesRoute: typeof MessagesRoute
+  MissionsRoute: typeof MissionsRoute
+  NaufragioRoute: typeof NaufragioRoute
   PeopleRoute: typeof PeopleRoute
   RadioRoute: typeof RadioRoute
   SearchRoute: typeof SearchRoute
@@ -325,6 +390,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/archivo': {
+      id: '/archivo'
+      path: '/archivo'
+      fullPath: '/archivo'
+      preLoaderRoute: typeof ArchivoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cinta': {
+      id: '/cinta'
+      path: '/cinta'
+      fullPath: '/cinta'
+      preLoaderRoute: typeof CintaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/faro': {
+      id: '/faro'
+      path: '/faro'
+      fullPath: '/faro'
+      preLoaderRoute: typeof FaroRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/feed': {
       id: '/feed'
       path: '/feed'
@@ -351,6 +437,20 @@ declare module '@tanstack/react-router' {
       path: '/messages'
       fullPath: '/messages'
       preLoaderRoute: typeof MessagesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/missions': {
+      id: '/missions'
+      path: '/missions'
+      fullPath: '/missions'
+      preLoaderRoute: typeof MissionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/naufragio': {
+      id: '/naufragio'
+      path: '/naufragio'
+      fullPath: '/naufragio'
+      preLoaderRoute: typeof NaufragioRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/people': {
@@ -477,10 +577,15 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ArchivoRoute: ArchivoRoute,
+  CintaRoute: CintaRoute,
+  FaroRoute: FaroRoute,
   FeedRoute: FeedRoute,
   InviteRoute: InviteRoute,
   LaunchRoute: LaunchRoute,
   MessagesRoute: MessagesRoute,
+  MissionsRoute: MissionsRoute,
+  NaufragioRoute: NaufragioRoute,
   PeopleRoute: PeopleRoute,
   RadioRoute: RadioRoute,
   SearchRoute: SearchRoute,

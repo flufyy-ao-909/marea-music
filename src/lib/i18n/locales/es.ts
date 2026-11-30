@@ -31,6 +31,7 @@ export const es = {
   "nav.search": "Buscar",
   "nav.library": "Biblioteca",
   "nav.feed": "Feed",
+  "nav.missions": "Misiones",
   "nav.messages": "Mensajes",
   "nav.settings": "Ajustes",
   "nav.main": "Principal",

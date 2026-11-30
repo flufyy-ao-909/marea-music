@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { Loader2, Pause, Play, Plus, Radio as RadioIcon, RefreshCw, Sparkles } from "lucide-react";
 import { Cover } from "@/components/app/Cover";
 import { TrackList } from "@/components/app/TrackList";
@@ -238,6 +238,14 @@ function Radio() {
             {item.label}
           </button>
         ))}
+        <Link
+          to="/cinta"
+          aria-label="La cinta"
+          title="Cinta 01"
+          className="ml-auto h-8 shrink-0 rounded-full border border-dashed border-white/10 px-2.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-white/20 transition-colors hover:border-white/25 hover:text-white/65"
+        >
+          C-60
+        </Link>
       </div>
 
       <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-5 px-5 sm:grid-cols-3 md:px-8 lg:grid-cols-4">
