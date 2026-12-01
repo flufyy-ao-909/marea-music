@@ -526,6 +526,27 @@
   animation: lyric-word-pop 460ms var(--lyric-ease) both;
 }
 
+/* Todo: the three word treatments at once — the gradient sweeps the glyphs, the
+   word being sung glows, and every word lands with the pop. */
+.lyrics-stage[data-word="total"] .lyrics-word {
+  display: inline-block;
+  white-space: pre;
+  text-shadow: 0 0 12px color-mix(in oklab, var(--ambient-a, var(--accent)) 32%, transparent);
+}
+
+.lyrics-stage[data-word="total"] .lyrics-word-sung {
+  animation: lyric-word-pop 460ms var(--lyric-ease) both;
+  text-shadow:
+    0 0 12px color-mix(in oklab, var(--ambient-a, var(--accent)) 52%, transparent),
+    0 0 32px color-mix(in oklab, var(--ambient-b, var(--accent)) 34%, transparent);
+}
+
+.lyrics-stage[data-word="total"] .lyrics-word[data-word-current="true"] {
+  text-shadow:
+    0 0 14px color-mix(in oklab, var(--ambient-a, var(--accent)) 62%, transparent),
+    0 0 38px color-mix(in oklab, var(--ambient-b, var(--accent)) 44%, transparent);
+}
+
 @keyframes lyric-word-pop {
   0% {
     transform: translateY(0.14em) scale(0.9);
@@ -563,8 +584,7 @@
 /* Lines without word timings keep the old full-width gradient sweep, so the
    Marea and Aurora scenes still shimmer end to end. */
 .lyrics-mode-effects .lyrics-line.is-active > span:not(.lyrics-word):not(.lyrics-dots),
-.lyrics-mode-aurora .lyrics-line.is-active > span:not(.lyrics-word):not(.lyrics-dots),
-.lyrics-mode-total .lyrics-line.is-active > span:not(.lyrics-word):not(.lyrics-dots) {
+.lyrics-mode-aurora .lyrics-line.is-active > span:not(.lyrics-word):not(.lyrics-dots) {
   background-image: linear-gradient(
     100deg,
     color-mix(in oklab, var(--foreground) 94%, white) 0%,
@@ -589,8 +609,7 @@
   }
 }
 
-.lyrics-mode-effects .lyrics-line.is-active::after,
-.lyrics-mode-total .lyrics-line.is-active::after {
+.lyrics-mode-effects .lyrics-line.is-active::after {
   content: "";
   position: absolute;
   left: 0;
@@ -659,26 +678,6 @@
 .lyrics-mode-minimal .lyrics-line {
   --lyric-font-weight: 500;
   --lyric-tracking: -0.018em;
-}
-
-/* Todo: every scene at once — the cover gradient, the club halo, the phosphor
-   split and the breathing underline on the same line, so nothing available in
-   another mode stays missing here. */
-.lyrics-mode-total {
-  --lyric-sung: color-mix(in oklab, var(--ambient-a, var(--accent)) 55%, white);
-  --lyric-sung-a: color-mix(in oklab, var(--ambient-a, var(--accent)) 88%, white);
-  --lyric-sung-b: color-mix(in oklab, var(--ambient-b, var(--accent)) 84%, white);
-  --lyric-sung-c: color-mix(in oklab, var(--ambient-c, var(--accent)) 78%, white);
-  --lyric-unsung: color-mix(in oklab, var(--foreground) 30%, transparent);
-}
-
-.lyrics-mode-total .lyrics-line.is-active {
-  letter-spacing: var(--lyric-tracking);
-  text-shadow:
-    -0.028em 0 color-mix(in oklab, var(--ambient-c, #ff54d6) 32%, transparent),
-    0.028em 0 color-mix(in oklab, var(--ambient-b, #48e7ff) 28%, transparent),
-    0 0 18px color-mix(in oklab, var(--ambient-a, var(--accent)) 34%, transparent),
-    0 0 46px color-mix(in oklab, var(--ambient-b, var(--accent)) 24%, transparent);
 }
 
 /* Neón: high-contrast glow borrowed from club signage, without hiding the
@@ -803,8 +802,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lyrics-mode-effects .lyrics-line.is-active::after,
-  .lyrics-mode-total .lyrics-line.is-active::after {
+  .lyrics-mode-effects .lyrics-line.is-active::after {
     animation: none;
     opacity: 0.8;
     transform: none;

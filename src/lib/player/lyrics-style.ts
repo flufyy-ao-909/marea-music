@@ -1,11 +1,11 @@
 import { useSyncExternalStore } from "react";
 
 export type LyricsMode =
-  "total" | "effects" | "default" | "minimal" | "neon" | "retro" | "aurora" | "vapor" | "cine";
+  "effects" | "default" | "minimal" | "neon" | "retro" | "aurora" | "vapor" | "cine";
 
 export type LyricsFont = "montserrat" | "grotesk" | "sora" | "syne" | "unbounded" | "serif";
 
-export type LyricsWordStyle = "fill" | "glow" | "pop";
+export type LyricsWordStyle = "total" | "fill" | "glow" | "pop";
 
 export interface LyricsStyle {
   mode: LyricsMode;
@@ -18,7 +18,6 @@ export interface LyricsStyle {
 }
 
 export const LYRICS_MODE_ORDER: LyricsMode[] = [
-  "total",
   "effects",
   "neon",
   "aurora",
@@ -30,7 +29,6 @@ export const LYRICS_MODE_ORDER: LyricsMode[] = [
 ];
 
 export const LYRICS_MODE_LABELS: Record<LyricsMode, { name: string; hint: string }> = {
-  total: { name: "Todo", hint: "Todos los efectos juntos" },
   effects: { name: "Marea", hint: "Color de portada y pulso" },
   neon: { name: "Neón", hint: "Brillo de club y contorno" },
   aurora: { name: "Aurora", hint: "Degradado suave en movimiento" },
@@ -84,9 +82,10 @@ export const LYRICS_FONT_LABELS: Record<LyricsFont, { name: string; hint: string
     },
   };
 
-export const LYRICS_WORD_ORDER: LyricsWordStyle[] = ["fill", "glow", "pop"];
+export const LYRICS_WORD_ORDER: LyricsWordStyle[] = ["total", "fill", "glow", "pop"];
 
 export const LYRICS_WORD_LABELS: Record<LyricsWordStyle, { name: string; hint: string }> = {
+  total: { name: "Todo", hint: "Barrido, brillo y salto" },
   fill: { name: "Barrido", hint: "Se enciende palabra a palabra" },
   glow: { name: "Brillo", hint: "Halo en la palabra actual" },
   pop: { name: "Salto", hint: "Cada palabra entra con golpe" },
@@ -101,7 +100,7 @@ const WORD_STYLES = new Set<LyricsWordStyle>(LYRICS_WORD_ORDER);
 const initial: LyricsStyle = {
   mode: "effects",
   font: "montserrat",
-  wordStyle: "fill",
+  wordStyle: "total",
   blur: true,
   animatedBackground: true,
   fontScale: 1,

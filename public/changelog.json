@@ -1,16 +1,16 @@
 {
   "entries": [
     {
-      "id": "2026-12-01-letra-todo",
+      "id": "2026-12-01-palabra-todo",
       "date": "2026-12-01",
-      "title": "Nueva escena «Todo»: todos los efectos de la letra juntos",
+      "title": "Palabra por palabra con todos los efectos a la vez",
       "url": "https://marea.flufyy.workers.dev/",
-      "summary": "Una escena que reúne lo que antes estaba repartido entre las demás: color de portada, halo, desdoblamiento y subrayado a la vez.",
+      "summary": "La nueva opción «Todo» del selector de palabra por palabra aplica a la vez el barrido de color, el brillo y el salto en cada palabra.",
       "changes": [
-        "La escena «Todo» combina el degradado con los colores de la portada, el halo de club de Neón, el desdoblamiento rosa y cian de Vapor y el subrayado que respira de Marea en la misma línea.",
-        "Las líneas que no traen tiempos por palabra también se ven con el degradado completo, así que dentro de esta escena no queda ninguna línea plana o apagada.",
-        "Aparece la primera en el selector de estilo, junto a Marea, Neón, Aurora, Vapor, Cine, Retro, Limpio y Minimal, que siguen igual y se pueden seguir eligiendo.",
-        "Se mantiene el respeto a «reducir movimiento»: con esa preferencia activada, el subrayado se queda quieto en lugar de animarse."
+        "El selector «Palabra por palabra» estrena una opción «Todo» que junta las tres anteriores: el degradado que barre cada palabra, el halo con los colores de la portada y el golpe de entrada.",
+        "Pasa a ser la opción por defecto para quien no hubiera elegido otra, así que la letra ya se enciende con los tres efectos sin tocar nada.",
+        "La palabra que se está cantando lleva un halo más fuerte que el resto, para que el foco se note en medio de la línea.",
+        "Barrido, Brillo y Salto siguen disponibles por separado, y la escena, la tipografía y el resto de ajustes no cambian."
       ]
     },
     {

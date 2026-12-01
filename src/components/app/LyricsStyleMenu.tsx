@@ -9,7 +9,6 @@ import {
   Terminal,
   TextQuote,
   Type,
-  Wand2,
   Waves,
   Zap,
 } from "lucide-react";
@@ -29,7 +28,6 @@ import {
 import { cn } from "@/lib/utils";
 
 const MODE_ICONS: Record<LyricsMode, typeof Sparkles> = {
-  total: Wand2,
   effects: Sparkles,
   neon: Zap,
   aurora: Sun,
@@ -163,7 +161,7 @@ export function LyricsStylePanel() {
 
       <div>
         <p className="text-[12px] font-semibold">Palabra por palabra</p>
-        <div className="mt-2 grid grid-cols-3 gap-1.5">
+        <div className="mt-2 grid grid-cols-2 gap-1.5">
           {LYRICS_WORD_ORDER.map((wordStyle) => {
             const active = style.wordStyle === wordStyle;
             const meta = LYRICS_WORD_LABELS[wordStyle];
@@ -248,7 +246,7 @@ export function LyricsStylePanel() {
           setLyricsStyle({
             mode: "effects",
             font: "montserrat",
-            wordStyle: "fill",
+            wordStyle: "total",
             blur: true,
             animatedBackground: true,
             fontScale: 1,
