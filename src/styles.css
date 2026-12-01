@@ -547,21 +547,19 @@
     0 0 38px color-mix(in oklab, var(--ambient-b, var(--accent)) 44%, transparent);
 }
 
+/* The word already sits in the line, dim, while it waits its turn. Fading it in
+   from near zero at that exact moment made short words ("the", "of") vanish
+   under the unsung colour, so the punch is transform-only and the word stays
+   legible from the first frame. */
 @keyframes lyric-word-pop {
   0% {
-    transform: translateY(0.14em) scale(0.9);
-    opacity: 0.35;
-    filter: blur(2px);
+    transform: translateY(0.12em) scale(0.93);
   }
   62% {
-    transform: translateY(-0.03em) scale(1.045);
-    opacity: 1;
-    filter: blur(0);
+    transform: translateY(-0.03em) scale(1.035);
   }
   100% {
     transform: none;
-    opacity: 1;
-    filter: blur(0);
   }
 }
 
