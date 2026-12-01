@@ -38,6 +38,7 @@ class PlayerEngine {
   private mediaPrimed = false;
   private keepAlive: HTMLAudioElement | null = null;
   private retryArmed = false;
+  private backgroundSkips = 0;
   private nativeUrl: string | null = null;
   private nativeProxied = false;
   private nativeToken = 0;
@@ -138,6 +139,11 @@ class PlayerEngine {
         this.enablePlaybackAudioSession();
         if (this.ctx?.state === "suspended") void this.ctx.resume();
         if (getPlayerState().isPlaying) this.startKeepAlive();
+        // Re-claim the session as the screen goes off. iOS decides whether the
+        // page keeps running from the handlers and the state it sees at that
+        // moment, and a session without them is the one it suspends.
+        this.setupMediaSession();
+        this.syncMediaSessionState(getPlayerState().isPlaying ? "playing" : "paused");
         return;
       }
       if (this.ctx?.state === "suspended") void this.ctx.resume();
@@ -156,6 +162,14 @@ class PlayerEngine {
       // rejected, retry the same object through the same-origin relay.
       if (this.nativeUrl && !this.nativeProxied) {
         void this.startNative(this.nativeUrl, "stream", this.token, true);
+        return;
+      }
+      // The YouTube iframe cannot play while the screen is locked, so a hidden
+      // page moves on instead of going silent until the phone is unlocked. The
+      // cap keeps a queue of dead streams from skipping forever.
+      if (this.mobilePlayback && document.hidden && this.backgroundSkips < 2) {
+        this.backgroundSkips += 1;
+        this.next(true);
         return;
       }
       // A signed URL can expire or be missing for a track: try direct audio
@@ -436,17 +450,17 @@ class PlayerEngine {
     this.loading = false;
     this.nativeUrl = url;
     this.nativeToken = token;
-    // Direct audio can be played by the media element on phones. YouTube's
-    // signed URLs need relay headers, and any processed/equalized path needs
-    // the same-origin relay for CORS, so those stay proxied.
-    // Community uploads already live on a CORS-friendly public bucket, so the
-    // element can play them straight: the relay only understands YouTube.
+    // On phones the element plays the signed googlevideo URL straight: the relay
+    // is only needed for the Web Audio equalizer (it needs CORS). Keeping the
+    // relayed URL there tied every byte to a Worker response, which is the part
+    // that does not survive the screen locking — the native media session dies
+    // with the request. forceProxy is the retry when YouTube rejects the direct
+    // URL. Desktop keeps the relay so the equalizer can process the stream.
+    // Community uploads already live on a CORS-friendly public bucket, so there
+    // is nothing to relay for them anywhere: the relay only understands YouTube.
     this.nativeProxied = direct
       ? forceProxy || (this.mobilePlayback && getPlayerState().eqMobile)
-      : forceProxy ||
-        !this.mobilePlayback ||
-        source === "stream" ||
-        (this.mobilePlayback && getPlayerState().eqMobile);
+      : forceProxy || !this.mobilePlayback || getPlayerState().eqMobile;
     this.enablePlaybackAudioSession();
     this.applyCrossOrigin();
     this.audio.loop = this.mobilePlayback;
@@ -664,6 +678,7 @@ class PlayerEngine {
 
   // ---- events ------------------------------------------------------------
   private onPlaying() {
+    this.backgroundSkips = 0;
     this.enablePlaybackAudioSession();
     if (this.ctx?.state === "suspended") void this.ctx.resume();
     setPlayerState({ isPlaying: true, buffering: false, error: null });

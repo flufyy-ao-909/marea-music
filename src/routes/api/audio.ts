@@ -70,7 +70,11 @@ export const Route = createFileRoute("/api/audio")({
         try {
           upstream = await fetch(target, {
             headers,
-            redirect: "error",
+            // googlevideo answers with a redirect when the request comes from a
+            // different address than the one that resolved the URL (the edge
+            // and the player do not always share one). Refusing redirects turned
+            // that into a 502 and left the element with no audio at all.
+            redirect: "follow",
           });
         } catch {
           return new Response("Upstream unreachable", { status: 502 });
