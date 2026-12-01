@@ -1,14 +1,7 @@
 import { useSyncExternalStore } from "react";
 
 export type LyricsMode =
-  | "effects"
-  | "default"
-  | "minimal"
-  | "neon"
-  | "retro"
-  | "aurora"
-  | "vapor"
-  | "cine";
+  "total" | "effects" | "default" | "minimal" | "neon" | "retro" | "aurora" | "vapor" | "cine";
 
 export type LyricsFont = "montserrat" | "grotesk" | "sora" | "syne" | "unbounded" | "serif";
 
@@ -25,6 +18,7 @@ export interface LyricsStyle {
 }
 
 export const LYRICS_MODE_ORDER: LyricsMode[] = [
+  "total",
   "effects",
   "neon",
   "aurora",
@@ -36,6 +30,7 @@ export const LYRICS_MODE_ORDER: LyricsMode[] = [
 ];
 
 export const LYRICS_MODE_LABELS: Record<LyricsMode, { name: string; hint: string }> = {
+  total: { name: "Todo", hint: "Todos los efectos juntos" },
   effects: { name: "Marea", hint: "Color de portada y pulso" },
   neon: { name: "Neón", hint: "Brillo de club y contorno" },
   aurora: { name: "Aurora", hint: "Degradado suave en movimiento" },
@@ -55,38 +50,39 @@ export const LYRICS_FONT_ORDER: LyricsFont[] = [
   "serif",
 ];
 
-export const LYRICS_FONT_LABELS: Record<LyricsFont, { name: string; hint: string; stack: string }> = {
-  montserrat: {
-    name: "Montserrat",
-    hint: "Redonda y neutra",
-    stack: '"Montserrat Variable", Montserrat, ui-sans-serif, sans-serif',
-  },
-  grotesk: {
-    name: "Grotesk",
-    hint: "Técnica, algo estrecha",
-    stack: '"Space Grotesk Variable", "Inter Variable", ui-sans-serif, sans-serif',
-  },
-  sora: {
-    name: "Sora",
-    hint: "Geométrica y limpia",
-    stack: '"Sora Variable", "Inter Variable", ui-sans-serif, sans-serif',
-  },
-  syne: {
-    name: "Syne",
-    hint: "Ancha, con carácter",
-    stack: '"Syne Variable", "Inter Variable", ui-sans-serif, sans-serif',
-  },
-  unbounded: {
-    name: "Unbounded",
-    hint: "Redonda, muy display",
-    stack: '"Unbounded Variable", "Inter Variable", ui-sans-serif, sans-serif',
-  },
-  serif: {
-    name: "Serif",
-    hint: "Editorial, tipo revista",
-    stack: '"Instrument Serif", "Times New Roman", serif',
-  },
-};
+export const LYRICS_FONT_LABELS: Record<LyricsFont, { name: string; hint: string; stack: string }> =
+  {
+    montserrat: {
+      name: "Montserrat",
+      hint: "Redonda y neutra",
+      stack: '"Montserrat Variable", Montserrat, ui-sans-serif, sans-serif',
+    },
+    grotesk: {
+      name: "Grotesk",
+      hint: "Técnica, algo estrecha",
+      stack: '"Space Grotesk Variable", "Inter Variable", ui-sans-serif, sans-serif',
+    },
+    sora: {
+      name: "Sora",
+      hint: "Geométrica y limpia",
+      stack: '"Sora Variable", "Inter Variable", ui-sans-serif, sans-serif',
+    },
+    syne: {
+      name: "Syne",
+      hint: "Ancha, con carácter",
+      stack: '"Syne Variable", "Inter Variable", ui-sans-serif, sans-serif',
+    },
+    unbounded: {
+      name: "Unbounded",
+      hint: "Redonda, muy display",
+      stack: '"Unbounded Variable", "Inter Variable", ui-sans-serif, sans-serif',
+    },
+    serif: {
+      name: "Serif",
+      hint: "Editorial, tipo revista",
+      stack: '"Instrument Serif", "Times New Roman", serif',
+    },
+  };
 
 export const LYRICS_WORD_ORDER: LyricsWordStyle[] = ["fill", "glow", "pop"];
 

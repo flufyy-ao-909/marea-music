@@ -1,6 +1,19 @@
 {
   "entries": [
     {
+      "id": "2026-12-01-letra-todo",
+      "date": "2026-12-01",
+      "title": "Nueva escena «Todo»: todos los efectos de la letra juntos",
+      "url": "https://marea.flufyy.workers.dev/",
+      "summary": "Una escena que reúne lo que antes estaba repartido entre las demás: color de portada, halo, desdoblamiento y subrayado a la vez.",
+      "changes": [
+        "La escena «Todo» combina el degradado con los colores de la portada, el halo de club de Neón, el desdoblamiento rosa y cian de Vapor y el subrayado que respira de Marea en la misma línea.",
+        "Las líneas que no traen tiempos por palabra también se ven con el degradado completo, así que dentro de esta escena no queda ninguna línea plana o apagada.",
+        "Aparece la primera en el selector de estilo, junto a Marea, Neón, Aurora, Vapor, Cine, Retro, Limpio y Minimal, que siguen igual y se pueden seguir eligiendo.",
+        "Se mantiene el respeto a «reducir movimiento»: con esa preferencia activada, el subrayado se queda quieto en lugar de animarse."
+      ]
+    },
+    {
       "id": "2026-11-30-algoritmo-letras",
       "date": "2026-11-30",
       "title": "La letra que aparece ahora es la que corresponde a la canción",

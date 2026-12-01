@@ -9,6 +9,7 @@ import {
   Terminal,
   TextQuote,
   Type,
+  Wand2,
   Waves,
   Zap,
 } from "lucide-react";
@@ -28,6 +29,7 @@ import {
 import { cn } from "@/lib/utils";
 
 const MODE_ICONS: Record<LyricsMode, typeof Sparkles> = {
+  total: Wand2,
   effects: Sparkles,
   neon: Zap,
   aurora: Sun,
