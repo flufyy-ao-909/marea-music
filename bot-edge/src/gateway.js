@@ -2,6 +2,7 @@ import { buildConfig } from "./config.js";
 import { createRest } from "./rest.js";
 import { createAudit, relative } from "./audit.js";
 import { createFeatures } from "./features.js";
+import { createFounderCounter } from "./founders.js";
 
 const GATEWAY_URL = "wss://gateway.discord.gg/?v=10&encoding=json";
 const INTENTS = 1 | 2 | 512 | 1024 | 32768; // Guilds, GuildMembers, GuildMessages, Reactions, MessageContent
@@ -27,6 +28,12 @@ export class MareaBot {
       audit: this.audit,
       storage: state.storage,
       cache: this.cache,
+    });
+
+    this.founders = createFounderCounter({
+      rest: this.rest,
+      config: this.config,
+      storage: state.storage,
     });
 
     this.ws = null;
@@ -68,6 +75,9 @@ export class MareaBot {
       this.state.abort?.("restart requested");
       return Response.json({ ok: true, restarting: true });
     }
+    if (url.pathname === "/founders") {
+      return Response.json(await this.founders.refresh(url.searchParams.get("force") === "1"));
+    }
     if (url.pathname === "/watchdog") {
       return Response.json(
         await this.checkHealth(
@@ -82,6 +92,7 @@ export class MareaBot {
       session: Boolean(this.sessionId),
       ws: this.ws?.readyState ?? null,
       lastEventAt: this.lastEventAt,
+      founders: await this.founders.snapshot(),
     });
   }
 
@@ -319,6 +330,9 @@ export class MareaBot {
         if (!this.identifiedOnce) {
           this.identifiedOnce = true;
           await this.features.onReady();
+          await this.founders
+            .refresh()
+            .catch((error) => console.warn(`[marea-bot] Contador de fundadores: ${error?.message ?? error}`));
         }
         break;
       }

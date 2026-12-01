@@ -15,12 +15,7 @@ import { toast } from "sonner";
 import { UserAvatar } from "@/components/app/UserAvatar";
 import { AvatarFrame } from "@/components/social/AvatarFrame";
 import { useMyProfile } from "@/lib/social/feed-queries";
-import {
-  INVITE_REWARDS,
-  frameById,
-  nextInviteReward,
-  unlockedRewards,
-} from "@/lib/social/badges";
+import { INVITE_REWARDS, frameById, nextInviteReward, unlockedRewards } from "@/lib/social/badges";
 import { inviteUrl } from "@/lib/social/invites";
 import { useClaimInvite, useInviteStats, useTopInviters } from "@/lib/social/invites-queries";
 import { cn } from "@/lib/utils";
@@ -276,6 +271,9 @@ export function InvitePanel({ compact = false }: { compact?: boolean }) {
         <div className="flex items-center gap-2">
           <Sparkles className="size-4 text-accent" />
           <h2 className="text-[14px] font-semibold">Premios de personalización</h2>
+          <span className="ml-auto shrink-0 text-[11px] tabular-nums text-muted-foreground">
+            {unlocked.length}/{INVITE_REWARDS.length} desbloqueados
+          </span>
         </div>
         <p className="mt-1 text-[12px] text-muted-foreground">
           Marcos animados, etiquetas y colores exclusivos. Se acumulan: el de las 30 personas se

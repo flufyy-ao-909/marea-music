@@ -100,6 +100,9 @@ export function buildConfig(env) {
     verifyRoleId: envString(env, "VERIFY_ROLE_ID", "1576187325220917320"),
     appUrl: envString(env, "MAREA_APP_URL", "").replace(/\/+$/, ""),
     sharedSecret: envString(env, "BOT_SHARED_SECRET", ""),
+    foundersChannelId: envString(env, "FOUNDERS_CHANNEL_ID", CHANNELS.botCommands),
+    foundersMessageId: envString(env, "FOUNDERS_MESSAGE_ID", ""),
+    foundersRefreshMinutes: envNumber(env, "FOUNDERS_REFRESH_MINUTES", 10),
     honeypot: {
       channelId: envString(env, "HONEYPOT_CHANNEL_ID", "1576187398348476426"),
       timeoutMinutes: envNumber(env, "HONEYPOT_TIMEOUT_MINUTES", 1440),

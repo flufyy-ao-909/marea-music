@@ -22,7 +22,8 @@ export const Route = createFileRoute("/launch")({
       { property: "og:title", content: "Marea — la música vuelve a ser tuya" },
       {
         property: "og:description",
-        content: "Radios propias, listas compartidas y marcos de perfil que no se compran. Entra antes del lanzamiento.",
+        content:
+          "Radios propias, listas compartidas y marcos de perfil que no se compran. Entra antes del lanzamiento.",
       },
       { property: "og:image", content: OG_IMAGE },
       { property: "og:type", content: "website" },
@@ -45,7 +46,7 @@ function LaunchPage() {
   const verified = stats.data?.verified ?? 0;
   const used = Math.max(0, 100 - (stats.data?.founder_slots ?? 100));
 
-  const frames = FRAMES.filter((frame) => frame.id !== "none").slice(0, 8);
+  const frames = FRAMES.filter((frame) => frame.id !== "none");
 
   const share = async () => {
     const url = `${window.location.origin}/launch`;
@@ -114,23 +115,29 @@ function LaunchPage() {
 
           <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-[12.5px] text-white/60">
             <span>
-              <span className="font-display text-[22px] font-bold tabular-nums text-white">{members}</span>{" "}
+              <span className="font-display text-[22px] font-bold tabular-nums text-white">
+                {members}
+              </span>{" "}
               ya dentro
             </span>
             <span>
-              <span className="font-display text-[22px] font-bold tabular-nums text-white">{verified}</span>{" "}
+              <span className="font-display text-[22px] font-bold tabular-nums text-white">
+                {verified}
+              </span>{" "}
               con Discord verificado
             </span>
             <span>
-              <span className="font-display text-[22px] font-bold tabular-nums text-white">{used}/100</span>{" "}
+              <span className="font-display text-[22px] font-bold tabular-nums text-white">
+                {used}/100
+              </span>{" "}
               plazas de Fundador
             </span>
           </div>
 
           {!left.launched && (
             <p className="mt-3 inline-flex items-center gap-2 rounded-full border border-accent/25 bg-accent/[0.08] px-3 py-1 text-[11.5px] text-accent">
-              <Sparkles className="size-3.5" /> Faltan {left.days} días para el lanzamiento; quien llegue
-              antes conserva la etiqueta OG.
+              <Sparkles className="size-3.5" /> Faltan {left.days} días para el lanzamiento; quien
+              llegue antes conserva la etiqueta OG.
             </p>
           )}
         </div>
@@ -161,7 +168,9 @@ function LaunchPage() {
             >
               <item.icon className="size-4 text-accent" />
               <h2 className="mt-2 text-[14.5px] font-semibold">{item.title}</h2>
-              <p className="mt-1 text-[12.5px] leading-relaxed text-muted-foreground">{item.text}</p>
+              <p className="mt-1 text-[12.5px] leading-relaxed text-muted-foreground">
+                {item.text}
+              </p>
             </div>
           ))}
         </div>
@@ -202,8 +211,12 @@ function LaunchPage() {
             Recompensas
           </p>
           <h2 className="mt-1 font-display text-[28px] font-bold tracking-[-0.04em] md:text-[34px]">
-            Trae a tres y ya se nota.
+            Once premios, de una persona a cincuenta.
           </h2>
+          <p className="mt-1.5 max-w-xl text-[13px] leading-relaxed text-muted-foreground">
+            Un marco en cada escalón no hay hueco vacío: a las 2 llega Hielo, a las 7 Bruma, a las
+            15 Prisma, a las 25 Medusa y a las 50 Faro. Todo se acumula.
+          </p>
           <ol className="mt-4 grid gap-2 sm:grid-cols-2">
             {INVITE_REWARDS.map((reward) => (
               <li

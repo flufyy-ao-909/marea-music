@@ -1,6 +1,20 @@
 {
   "entries": [
     {
+      "id": "2026-12-01-recompensas-campana",
+      "date": "2026-12-01",
+      "title": "Once recompensas de campaña y contador de fundadores en Discord",
+      "url": "https://marea.flufyy.workers.dev/launch",
+      "summary": "La escalera de invitaciones pasa de seis a once premios, con tres marcos nuevos, y el Discord publica cuántas plazas de Fundador quedan.",
+      "changes": [
+        "La escalera de invitaciones tiene ahora once escalones: 1, 2, 3, 5, 7, 10, 15, 20, 25, 30 y 50 personas, sin tramos que no dieran nada.",
+        "Tres marcos nuevos para los huecos: Bruma a las 7 invitaciones, Medusa a las 25 y Faro a las 50, con sus aros animados y ornamento.",
+        "Coral pasa a ser el premio de las 3 personas (que es cuando de verdad se desbloquea) y Prisma se suma a las 15 junto a Hielo a las 2, que antes se ganaban sin aparecer en la lista.",
+        "En el perfil y en la página de la campaña se ven los trece marcos del catálogo, y la tarjeta de premios indica cuántos llevas desbloqueados.",
+        "El bot mantiene un mensaje fijo en Discord con las plazas de Fundador que quedan, con barra de progreso, y lo actualiza solo cada 10 minutos."
+      ]
+    },
+    {
       "id": "2026-12-01-palabra-todo",
       "date": "2026-12-01",
       "title": "Palabra por palabra con todos los efectos a la vez",

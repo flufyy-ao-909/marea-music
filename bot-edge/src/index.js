@@ -98,6 +98,20 @@ export default {
           const reason = error?.name === "TimeoutError" ? "sin respuesta en 10 s" : String(error?.message ?? error);
           await alertUnreachable(env, reason);
         }
+
+        // Contador de plazas de Fundador: se refresca solo (el objeto lleva su
+        // propio antirrebote, así que llamarlo cada 5 min no edita de más).
+        try {
+          const response = await stub(env).fetch("https://bot/founders", {
+            signal: AbortSignal.timeout(15_000),
+          });
+          const result = await response.json().catch(() => null);
+          if (result && result.ok === false) {
+            console.warn(`[marea-bot] Contador de fundadores sin actualizar: ${result.reason}`);
+          }
+        } catch (error) {
+          console.warn(`[marea-bot] Contador de fundadores: ${error?.message ?? error}`);
+        }
       })(),
     );
   },

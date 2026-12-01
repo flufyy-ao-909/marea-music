@@ -44,6 +44,14 @@ export function createRest(token) {
       return call("POST", `/channels/${channelId}/messages`, payload);
     },
 
+    editMessage(channelId, messageId, payload) {
+      return call("PATCH", `/channels/${channelId}/messages/${messageId}`, payload);
+    },
+
+    pinMessage(channelId, messageId) {
+      return call("PUT", `/channels/${channelId}/pins/${messageId}`);
+    },
+
     deleteMessage(channelId, messageId) {
       return call("DELETE", `/channels/${channelId}/messages/${messageId}`);
     },

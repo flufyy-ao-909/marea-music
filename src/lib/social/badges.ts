@@ -364,6 +364,17 @@ export const FRAMES: readonly ProfileFrame[] = [
     animated: "spin",
   },
   {
+    id: "bruma",
+    label: "Bruma",
+    gradient: "conic-gradient(from 75deg, #4c5a58, #a7c4bd, #eef7f3, #86a8a0, #4c5a58)",
+    ring: "conic-gradient(from 75deg, #46534f, #a7c4bd 24%, #f2fbf7 44%, #7f9c94 64%, #46534f)",
+    edge: "#d6fff2",
+    minInvites: 7,
+    animated: "pulse",
+    ornament: "spark",
+    selectable: true,
+  },
+  {
     id: "cometa",
     label: "Cometa",
     gradient: "conic-gradient(from 250deg, #b4682f, #f5c26b, #fff4cd, #f4a261, #b4682f)",
@@ -376,8 +387,7 @@ export const FRAMES: readonly ProfileFrame[] = [
   {
     id: "prisma",
     label: "Prisma",
-    gradient:
-      "conic-gradient(from 0deg, #9de6d0, #8fb7ff, #c9a7ff, #f0a6c8, #f5c26b, #9de6d0)",
+    gradient: "conic-gradient(from 0deg, #9de6d0, #8fb7ff, #c9a7ff, #f0a6c8, #f5c26b, #9de6d0)",
     ring: "conic-gradient(from 0deg, #9de6d0 0%, #8fb7ff 18%, #c9a7ff 36%, #f0a6c8 54%, #f5c26b 74%, #9de6d0 100%)",
     edge: "#d9fff4",
     minInvites: 15,
@@ -395,6 +405,17 @@ export const FRAMES: readonly ProfileFrame[] = [
     ornament: "crown",
   },
   {
+    id: "medusa",
+    label: "Medusa",
+    gradient: "conic-gradient(from 240deg, #2f2a6b, #7fd8ff, #d9c6ff, #6a5bd6, #2f2a6b)",
+    ring: "conic-gradient(from 240deg, #262157, #7fd8ff 20%, #e6dcff 40%, #6a5bd6 62%, #262157)",
+    edge: "#c9f2ff",
+    minInvites: 25,
+    animated: "spin",
+    ornament: "spark",
+    selectable: true,
+  },
+  {
     id: "tinta",
     label: "Tinta",
     gradient: "conic-gradient(from 40deg, #1d2a19, #7db84a, #d7ff5c, #4d7a33, #1d2a19)",
@@ -404,9 +425,25 @@ export const FRAMES: readonly ProfileFrame[] = [
     animated: "spin",
     ornament: "spark",
   },
+  {
+    id: "faro",
+    label: "Faro",
+    gradient: "conic-gradient(from 200deg, #9c2f3a, #ffd9d6, #fffdf8, #ff7a6f, #9c2f3a)",
+    ring: "conic-gradient(from 200deg, #8d2a34, #ffd9d6 22%, #fffdf8 40%, #ff7a6f 62%, #8d2a34)",
+    edge: "#ffe3da",
+    minInvites: 50,
+    animated: "none",
+    ornament: "crown",
+    selectable: true,
+  },
 ];
 
-/** Marcos que la base de datos acepta hoy; el resto se oculta en el selector. */
+/**
+ * Marcos que la base de datos acepta hoy; el resto se oculta en el selector, así
+ * que nadie elige uno que la base vaya a devolver a "none". Bruma, Medusa y
+ * Faro se añaden a esta lista en cuanto se aplique la migración
+ * `20261201120000_founder_frames.sql` (`npx supabase db push`).
+ */
 export const STORABLE_FRAMES: readonly string[] = [
   "none",
   "ola",
@@ -426,7 +463,8 @@ export function frameById(id: string | null | undefined): ProfileFrame {
 
 export function unlockedFrames(invites: number): ProfileFrame[] {
   return FRAMES.filter(
-    (frame) => frame.minInvites <= invites && (!frame.selectable || STORABLE_FRAMES.includes(frame.id)),
+    (frame) =>
+      frame.minInvites <= invites && (!frame.selectable || STORABLE_FRAMES.includes(frame.id)),
   );
 }
 
@@ -452,10 +490,16 @@ export const INVITE_REWARDS: readonly InviteReward[] = [
     badge: "invitador",
   },
   {
+    at: 2,
+    title: "Costumbre",
+    description: "Marco Hielo con destello: el primer aro animado de la escalera.",
+    frame: "hielo",
+  },
+  {
     at: 3,
     title: "Ritmo propio",
-    description: "Acento Coral para tu perfil y el marco que combine contigo.",
-    frame: "ola",
+    description: "Marco Coral que respira, con acento coral para tu perfil.",
+    frame: "coral",
     accent: "#ff9a76",
   },
   {
@@ -466,12 +510,24 @@ export const INVITE_REWARDS: readonly InviteReward[] = [
     manual: "Rol Embajador en Discord",
   },
   {
+    at: 7,
+    title: "Bruma",
+    description: "Marco Bruma, un aro lento color sal que no se ve en las capturas.",
+    frame: "bruma",
+  },
+  {
     at: 10,
     title: "Padrino",
     description: "Etiqueta Padrino, marco Cometa y acceso anticipado a lo siguiente.",
     frame: "cometa",
     badge: "padrino",
     manual: "Acceso anticipado a funciones nuevas",
+  },
+  {
+    at: 15,
+    title: "Prisma",
+    description: "Marco Prisma de seis colores y tu etiqueta de invitador destacada en el perfil.",
+    frame: "prisma",
   },
   {
     at: 20,
@@ -481,10 +537,24 @@ export const INVITE_REWARDS: readonly InviteReward[] = [
     manual: "Mención en la campaña de lanzamiento",
   },
   {
+    at: 25,
+    title: "Medusa",
+    description: "Marco Medusa, violeta y cian, de los que aparecen una vez cada temporada.",
+    frame: "medusa",
+  },
+  {
     at: 30,
     title: "Marea infinita",
-    description: "Marco Tinta, el más raro de ver, y tu código en el ranking para siempre.",
+    description:
+      "Marco Tinta, el más raro de la primera temporada, y tu código en el ranking para siempre.",
     frame: "tinta",
+  },
+  {
+    at: 50,
+    title: "Faro",
+    description: "Marco Faro con puntas y una de las cincuenta sillas de la comunidad.",
+    frame: "faro",
+    manual: "Rol Fundador de la comunidad en Discord",
   },
 ];
 
