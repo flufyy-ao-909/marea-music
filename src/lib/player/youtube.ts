@@ -61,8 +61,6 @@ function loadApi(): Promise<YTNamespace> {
 export class YoutubeBackend {
   private player: YTPlayer | null = null;
   private ready: Promise<YTPlayer> | null = null;
-  private host: HTMLElement | null = null;
-  private revealed = false;
 
   constructor(private events: YoutubeEvents) {}
 
@@ -82,14 +80,11 @@ export class YoutubeBackend {
             host.appendChild(inner);
             document.body.appendChild(host);
           }
-          this.host = host;
           const target = host.firstElementChild as HTMLElement;
           const p = new YT.Player(target, {
             width: 200,
             height: 200,
-            // Controls are off while the player is hidden behind the app's own
-            // bar, but iOS needs something to tap (see reveal()).
-            playerVars: { autoplay: 1, controls: 1, disablekb: 1, playsinline: 1, rel: 0 },
+            playerVars: { autoplay: 1, controls: 0, disablekb: 1, playsinline: 1, rel: 0 },
             events: {
               onReady: () => {
                 this.player = p;
@@ -107,51 +102,6 @@ export class YoutubeBackend {
         }),
     );
     return this.ready;
-  }
-
-  // iOS (and only iOS here) refuses to start an embed from a script call: the
-  // play has to come from a tap inside the frame. Parked offscreen there is
-  // nothing to tap, so the player is shown above the bar instead and the user
-  // starts it by hand.
-  reveal() {
-    const host = this.host;
-    if (!host || this.revealed) return;
-    this.revealed = true;
-    host.style.cssText = [
-      "position:fixed",
-      "left:50%",
-      "transform:translateX(-50%)",
-      "bottom:calc(env(safe-area-inset-bottom) + 84px)",
-      "width:min(360px, calc(100vw - 24px))",
-      "height:min(220px, 42vh)",
-      "z-index:60",
-      "overflow:hidden",
-      "border-radius:14px",
-      "background:#000",
-      "box-shadow:0 14px 36px rgba(0,0,0,0.45)",
-      "pointer-events:auto",
-    ].join(";");
-    host.setAttribute("aria-hidden", "false");
-    if (!document.getElementById("marea-yt-style")) {
-      const style = document.createElement("style");
-      style.id = "marea-yt-style";
-      style.textContent =
-        "#marea-yt-host iframe{position:absolute;inset:0;width:100%!important;height:100%!important;border:0;}";
-      document.head.appendChild(style);
-    }
-  }
-
-  hide() {
-    const host = this.host;
-    if (!host || !this.revealed) return;
-    this.revealed = false;
-    host.style.cssText =
-      "position:fixed;left:-9999px;bottom:0;width:200px;height:200px;pointer-events:none;";
-    host.setAttribute("aria-hidden", "true");
-  }
-
-  isRevealed() {
-    return this.revealed;
   }
 
   async load(videoId: string, volume: number, muted: boolean): Promise<void> {
