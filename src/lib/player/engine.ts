@@ -39,6 +39,7 @@ class PlayerEngine {
   private keepAlive: HTMLAudioElement | null = null;
   private retryArmed = false;
   private backgroundSkips = 0;
+  private pendingAdvance = false;
   private nativeUrl: string | null = null;
   private nativeProxied = false;
   private nativeToken = 0;
@@ -148,6 +149,13 @@ class PlayerEngine {
       }
       if (this.ctx?.state === "suspended") void this.ctx.resume();
       this.syncMediaSessionPosition();
+      // A locked phone kept looping the current track because swapping in the
+      // next stream could not be trusted while the page was suspended. The
+      // queue moves on now that the page is awake again.
+      if (this.pendingAdvance) {
+        this.pendingAdvance = false;
+        if (getPlayerState().isPlaying) this.next(true);
+      }
     });
     a.addEventListener("ended", () => {
       if (this.isNative()) this.onEnded();
@@ -169,7 +177,7 @@ class PlayerEngine {
       // cap keeps a queue of dead streams from skipping forever.
       if (this.mobilePlayback && document.hidden && this.backgroundSkips < 2) {
         this.backgroundSkips += 1;
-        this.next(true);
+        this.next(true, true);
         return;
       }
       // A signed URL can expire or be missing for a track: try direct audio
@@ -465,8 +473,11 @@ class PlayerEngine {
     this.applyCrossOrigin();
     this.audio.loop = this.mobilePlayback;
     // Pause inside the same event that detected the track change. iOS will not
-    // start a new source after an await while the screen is locked.
-    this.audio.pause();
+    // start a new source after an await while the screen is locked. While the
+    // page is hidden the pause is left to the source swap itself: an explicit
+    // pause hands the iOS audio session back and the play() below can be
+    // refused, which is what left locked phones silent.
+    if (!(this.mobilePlayback && document.hidden)) this.audio.pause();
     this.audio.src = this.nativeProxied ? audioProxyUrl(url) : url;
     if (startAt > 0) {
       this.manualSeekUntil = Date.now() + 1_500;
@@ -733,7 +744,7 @@ class PlayerEngine {
     else if (currentTrack(s)) void this.load();
   }
 
-  next(auto = false) {
+  next(auto = false, force = false) {
     const s = getPlayerState();
     if (!auto) this.unlock();
     const n = nextIndex(
@@ -758,6 +769,23 @@ class PlayerEngine {
       if (nextTrack && prefetched?.trackId === nextTrack.id) {
         if (this.playPrefetched(n, prefetched)) return;
       }
+      // A locked screen suspends the page far more aggressively than it suspends
+      // media playback, so resolving the next stream may never happen there.
+      // Rather than pause into silence, keep the looping track audible and let
+      // the queue advance on the next loop (if the prefetch lands) or on unlock.
+      if (
+        auto &&
+        !force &&
+        this.mobilePlayback &&
+        document.hidden &&
+        this.src() === "stream" &&
+        this.audio.loop
+      ) {
+        this.pendingAdvance = true;
+        this.prefetchNext();
+        return;
+      }
+      this.pendingAdvance = false;
       this.prefetched = null;
       setPlayerState({ index: n });
       void this.load();
