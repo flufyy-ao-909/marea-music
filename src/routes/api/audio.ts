@@ -10,6 +10,13 @@ const PASS_HEADERS = [
   "last-modified",
 ];
 const YOUTUBE_CLIENTS: Record<string, { userAgent: string; origin: string }> = {
+  // Streams resolved by a real browser are signed for the web client, and
+  // googlevideo turns a mismatched client into a 403.
+  WEB: {
+    userAgent:
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36",
+    origin: "https://www.youtube.com",
+  },
   VISIONOS: {
     userAgent:
       "com.google.visionos.youtube/1.04(RealityDevice17,1; U; CPU visionOS 26_6_0 like Mac OS X; en_US)",

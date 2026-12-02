@@ -11,4 +11,10 @@
   "observability": {
     "enabled": true,
   },
+  // Browser Run: a real Chromium gets past the bot check the Worker's own
+  // requests cannot, and is the only source of audio on a network that blocks
+  // plain YouTube playback. See src/lib/catalog/browser-stream.ts.
+  "browser": {
+    "binding": "BROWSER",
+  },
 }

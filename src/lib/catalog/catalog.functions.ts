@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeader } from "@tanstack/react-start/server";
 import { catalogSchema } from "./catalog-schema";
 import { innertubeCatalog } from "./innertube/innertubeCatalog";
+import { browserBinding, browserIntegrity } from "./browser-stream";
 import { InnertubeError } from "./innertube/innertubeClient";
 import {
   resolveDirectAudioStream,
@@ -34,6 +35,27 @@ function resolverStream(id: string, codec?: "opus" | "aac"): ResolvedAudioStream
   };
 }
 
+// The browser is the only thing that gets past the bot check on a network where
+// YouTube rejects the Worker's own requests. It is used for its attestation, not
+// for its URLs (those are bound to the browser's address): the token comes back
+// here and the request that follows is the Worker's own.
+async function resolveStream(id: string, codec?: "opus" | "aac"): Promise<ResolvedAudioStream> {
+  // Off unless asked for: a browser visit costs Browser Run minutes and only
+  // helps where a token can be minted, so it stays behind an explicit switch.
+  const enabled = (process.env["MAREA_BROWSER_RESOLVER"] ?? "").trim() === "1";
+  const binding = enabled ? await browserBinding() : null;
+  const videoId = toVideoId(id);
+  if (binding && videoId) {
+    try {
+      const integrity = await browserIntegrity(binding, videoId, AbortSignal.timeout(40_000));
+      return await resolveDirectAudioStream(id, AbortSignal.timeout(20_000), codec, integrity);
+    } catch (error) {
+      console.error("[marea] browser token", error instanceof Error ? error.message : error);
+    }
+  }
+  return resolveDirectAudioStream(id, AbortSignal.timeout(20_000), codec);
+}
+
 // Public music catalog (search, tracks, albums, artists, playlists, radio), read
 // from YouTube Music. Holds no user data.
 export const catalogCall = createServerFn({ method: "POST" })
@@ -52,8 +74,7 @@ export const catalogCall = createServerFn({ method: "POST" })
             break;
           case "stream":
             result =
-              resolverStream(data.id, data.codec) ??
-              (await resolveDirectAudioStream(data.id, AbortSignal.timeout(20_000), data.codec));
+              resolverStream(data.id, data.codec) ?? (await resolveStream(data.id, data.codec));
             break;
           case "radio":
             result = await innertubeCatalog.getRadio(data.id, { k: data.k });

@@ -241,6 +241,7 @@ async function resolveWithProfile(
   visitorData: string,
   preferredCodec?: "opus" | "aac",
   signal?: AbortSignal,
+  poToken?: string,
 ): Promise<ResolvedAudioStream> {
   const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
   const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
@@ -262,6 +263,9 @@ async function resolveWithProfile(
         videoId,
         contentCheckOk: true,
         racyCheckOk: true,
+        // The attestation a browser minted: with it the player is served instead
+        // of being asked to sign in.
+        ...(poToken ? { serviceIntegrityDimensions: { poToken } } : {}),
         context: {
           client: {
             clientName: profile.clientName,
@@ -331,6 +335,7 @@ export async function resolveDirectAudioStream(
   trackId: string,
   signal?: AbortSignal,
   preferredCodec?: "opus" | "aac",
+  integrity?: { poToken: string; visitorData: string },
 ): Promise<ResolvedAudioStream> {
   const videoId = toVideoId(trackId);
   if (!videoId) throw new YouTubeAudioError("Not a YouTube video.");
@@ -338,7 +343,7 @@ export async function resolveDirectAudioStream(
   const cached = cachedStream(cacheKey);
   if (cached) return cached;
   const failures: string[] = [];
-  let visitorData = await getVisitorData();
+  let visitorData = integrity?.visitorData || (await getVisitorData());
   // A refresh costs a full page load and hands the next request a brand new
   // identity, which is itself a bot-check trigger. One per resolution, at most.
   let refreshed = false;
@@ -350,6 +355,7 @@ export async function resolveDirectAudioStream(
         visitorData,
         preferredCodec,
         signal,
+        integrity?.poToken,
       );
       cacheStream(cacheKey, stream);
       return stream;
@@ -359,7 +365,8 @@ export async function resolveDirectAudioStream(
       failures.push(`${profile.clientName}: ${message}`);
       // A stale visitor id is the usual cause of the sign-in check. Refresh it
       // once for the next profile instead of failing the whole resolution.
-      if (!refreshed && visitorData && /sign in|login|bot|confirm/i.test(message)) {
+      // A token that did not help is not worth refreshing a second time.
+      if (!refreshed && !integrity && visitorData && /sign in|login|bot|confirm/i.test(message)) {
         refreshed = true;
         visitorData = await getVisitorData(true);
       }
