@@ -480,6 +480,7 @@ class PlayerEngine {
     direct = false,
   ) {
     setPlayerState({ source });
+    this.yt.hide();
     this.lastNativeTime = 0;
     this.loading = false;
     this.nativeUrl = url;
@@ -714,6 +715,10 @@ class PlayerEngine {
         setPlayerState({ buffering: false, error: "No se pudo cargar la canción." });
       return;
     }
+    // Safari only starts an embed from a tap inside the frame, so on iOS the
+    // player is shown instead of parked offscreen: the user presses its own
+    // play button. Everywhere else it stays hidden behind the app's controls.
+    if (isIOSDevice()) this.yt.reveal();
     if (this.ytTimer) clearInterval(this.ytTimer);
     this.ytTimer = setInterval(() => {
       if (this.src() !== "youtube") return;
@@ -966,6 +971,7 @@ class PlayerEngine {
 
   stopAll() {
     this.tracker.flush();
+    this.yt.hide();
     this.stopBackends();
     this.stopKeepAlive();
     this.audio.removeAttribute("src");
