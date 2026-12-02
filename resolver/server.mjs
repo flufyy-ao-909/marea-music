@@ -20,6 +20,11 @@ const YTDLP = process.env["YTDLP_BIN"] ?? "yt-dlp";
 const CACHE_MS = 60 * 60 * 1000;
 const RESOLVE_TIMEOUT_MS = 25_000;
 
+// A media element starts asking with `Range: bytes=0-`, which googlevideo
+// answers with 403. Bounded chunks are accepted and still buffer several
+// seconds of audio, so every upstream request is chunked here.
+const RANGE_CHUNK = 256 * 1024;
+
 // itag 140 is AAC in MP4 (iOS cannot decode the Opus/WebM ones in a media
 // element), 251 is the high quality Opus stream.
 const FORMATS = {
@@ -38,6 +43,19 @@ const PASS_HEADERS = [
 
 /** @type {Map<string, { url: string; at: number }>} */
 const cache = new Map();
+
+export function boundedRange(range) {
+  if (!range) return undefined;
+  const match = /^bytes=(\d+)-(\d*)$/.exec(range);
+  if (!match) return undefined;
+  const start = Number(match[1]);
+  if (!Number.isSafeInteger(start)) return undefined;
+  if (match[2]) {
+    const end = Number(match[2]);
+    return Number.isSafeInteger(end) && end >= start ? `bytes=${start}-${end}` : undefined;
+  }
+  return `bytes=${start}-${start + RANGE_CHUNK - 1}`;
+}
 
 function resolveUrl(videoId, codec) {
   const args = [
@@ -80,9 +98,9 @@ async function streamUrl(videoId, codec) {
 
 function authorized(request, url) {
   if (!TOKEN) return true;
-  const header = request.headers["x-resolver-token"];
-  const query = url.searchParams.get("token");
-  return header === TOKEN || query === TOKEN;
+  return (
+    request.headers["x-resolver-token"] === TOKEN || url.searchParams.get("token") === TOKEN
+  );
 }
 
 function json(response, status, body) {
@@ -94,7 +112,9 @@ function json(response, status, body) {
   response.end(JSON.stringify(body));
 }
 
-async function proxyAudio(request, response, target, range) {
+// Returns the upstream status. Error statuses are answered without writing, so
+// the caller can resolve again and retry on the same response.
+async function proxyAudio(response, target, range) {
   const upstream = await fetch(target, {
     headers: {
       ...(range ? { range } : {}),
@@ -102,6 +122,10 @@ async function proxyAudio(request, response, target, range) {
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36",
     },
   });
+  if (upstream.status >= 400) {
+    await upstream.body?.cancel().catch(() => undefined);
+    return upstream.status;
+  }
   const headers = {
     "access-control-allow-origin": "*",
     "access-control-expose-headers": PASS_HEADERS.join(", "),
@@ -157,17 +181,15 @@ const server = createServer(async (request, response) => {
     return;
   }
 
-  const range = request.headers.range;
+  const range = boundedRange(request.headers.range);
   try {
-    let status = await proxyAudio(request, response, await streamUrl(videoId, codec), range);
+    let status = await proxyAudio(response, await streamUrl(videoId, codec), range);
     if (status === 403 || status === 410) {
       // A cached URL can expire or be rejected: resolve once more before failing.
       cache.delete(`${videoId}:${codec}`);
-      if (!response.headersSent) {
-        status = await proxyAudio(request, response, await streamUrl(videoId, codec), range);
-      }
+      status = await proxyAudio(response, await streamUrl(videoId, codec), range);
     }
-    if (status >= 400 && !response.headersSent) json(response, status, { error: "upstream" });
+    if (status >= 400) json(response, status, { error: "upstream" });
   } catch (error) {
     if (!response.headersSent) {
       json(response, 502, {
