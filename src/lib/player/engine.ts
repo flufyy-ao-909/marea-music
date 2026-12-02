@@ -36,6 +36,8 @@ class PlayerEngine {
   private manualSeekUntil = 0;
   private loading = false;
   private mediaPrimed = false;
+  private pausedBySystem = false;
+  private explicitPause = false;
   private keepAlive: HTMLAudioElement | null = null;
   private retryArmed = false;
   private backgroundSkips = 0;
@@ -92,7 +94,12 @@ class PlayerEngine {
     const a = this.audio;
     a.addEventListener("playing", () => this.onPlaying());
     a.addEventListener("pause", () => {
-      if (this.isNative()) this.onPaused();
+      if (!this.isNative()) return;
+      // The system pauses the element when the screen locks or the browser
+      // reclaims its audio session. Remember it so unlocking resumes instead of
+      // leaving the player dead until the user taps play again.
+      if (document.hidden && !this.explicitPause) this.pausedBySystem = true;
+      this.onPaused();
     });
     a.addEventListener("waiting", () => setPlayerState({ buffering: true }));
     a.addEventListener("timeupdate", () => {
@@ -149,6 +156,10 @@ class PlayerEngine {
       }
       if (this.ctx?.state === "suspended") void this.ctx.resume();
       this.syncMediaSessionPosition();
+      if (this.pausedBySystem) {
+        this.pausedBySystem = false;
+        if (this.isNative() && currentTrack()) this.resume();
+      }
       // A locked phone kept looping the current track because swapping in the
       // next stream could not be trusted while the page was suspended. The
       // queue moves on now that the page is awake again.
@@ -172,12 +183,21 @@ class PlayerEngine {
         void this.startNative(this.nativeUrl, "stream", this.token, true);
         return;
       }
-      // The YouTube iframe cannot play while the screen is locked, so a hidden
-      // page moves on instead of going silent until the phone is unlocked. The
-      // cap keeps a queue of dead streams from skipping forever.
-      if (this.mobilePlayback && document.hidden && this.backgroundSkips < 2) {
-        this.backgroundSkips += 1;
-        this.next(true, true);
+      // The YouTube iframe pauses itself as soon as the page is hidden, so on a
+      // phone it can never cover a locked screen: handing the track over to it
+      // was the silence that started the moment the screen turned off. Mobile
+      // stays on the media element and either retries or skips. The cap keeps a
+      // queue of dead streams from skipping forever.
+      if (this.mobilePlayback) {
+        setPlayerState({
+          buffering: false,
+          isPlaying: false,
+          error: "Esta canción no se puede reproducir.",
+        });
+        if (document.hidden && this.backgroundSkips < 2) {
+          this.backgroundSkips += 1;
+          this.next(true, true);
+        }
         return;
       }
       // A signed URL can expire or be missing for a track: try direct audio
@@ -226,14 +246,15 @@ class PlayerEngine {
     );
   }
 
-  // Direct audio is the default on phones because it is the path that survives
-  // the lock screen most reliably. The equalizer opts into the processed path.
+  // Direct audio is the only path that survives the lock screen on phones: a
+  // Web Audio graph is suspended when the screen turns off, so an equalized
+  // mobile session goes silent exactly when background playback matters.
   isMobilePlayback() {
     return this.mobilePlayback;
   }
 
   private usesProcessedAudio() {
-    return !this.mobilePlayback || getPlayerState().eqMobile;
+    return !this.mobilePlayback;
   }
 
   private applyCrossOrigin() {
@@ -242,26 +263,6 @@ class PlayerEngine {
     } else if (this.audio.hasAttribute("crossorigin")) {
       this.audio.removeAttribute("crossorigin");
     }
-  }
-
-  // The processed path needs the same-origin relay: Web Audio would receive
-  // silence from a cross-origin media element that has no CORS approval.
-  activateMobileEqualizer() {
-    if (!this.mobilePlayback) return;
-    setPlayerState({ eqMobile: true, eqEnabled: true });
-    this.applyCrossOrigin();
-    this.applyEq();
-    if (!this.nativeUrl || !this.isNative() || this.nativeProxied) return;
-    const source = this.src();
-    if (source !== "stream") return;
-    void this.startNative(
-      this.nativeUrl,
-      source,
-      this.token,
-      true,
-      this.audio.currentTime,
-      !this.audio.paused,
-    );
   }
 
   private ensureGraph() {
@@ -466,9 +467,7 @@ class PlayerEngine {
     // URL. Desktop keeps the relay so the equalizer can process the stream.
     // Community uploads already live on a CORS-friendly public bucket, so there
     // is nothing to relay for them anywhere: the relay only understands YouTube.
-    this.nativeProxied = direct
-      ? forceProxy || (this.mobilePlayback && getPlayerState().eqMobile)
-      : forceProxy || !this.mobilePlayback || getPlayerState().eqMobile;
+    this.nativeProxied = direct ? forceProxy : forceProxy || !this.mobilePlayback;
     this.enablePlaybackAudioSession();
     this.applyCrossOrigin();
     this.audio.loop = this.mobilePlayback;
@@ -573,6 +572,17 @@ class PlayerEngine {
       // YouTube may refuse direct audio; the iframe is still available.
     }
     if (token !== this.token) return;
+    // Never hand a phone over to the YouTube iframe: it pauses itself when the
+    // page is hidden, which is the locked-screen silence this path avoids.
+    if (this.mobilePlayback) {
+      this.loading = false;
+      setPlayerState({
+        buffering: false,
+        isPlaying: false,
+        error: "Esta canción no se puede reproducir.",
+      });
+      return;
+    }
     await this.playIframe(videoId, token);
   }
 
@@ -690,6 +700,8 @@ class PlayerEngine {
   // ---- events ------------------------------------------------------------
   private onPlaying() {
     this.backgroundSkips = 0;
+    this.explicitPause = false;
+    this.pausedBySystem = false;
     this.enablePlaybackAudioSession();
     if (this.ctx?.state === "suspended") void this.ctx.resume();
     setPlayerState({ isPlaying: true, buffering: false, error: null });
@@ -731,6 +743,7 @@ class PlayerEngine {
   }
 
   pause() {
+    this.explicitPause = true;
     this.stopKeepAlive();
     if (this.src() === "youtube") this.yt.pause();
     else this.audio.pause();

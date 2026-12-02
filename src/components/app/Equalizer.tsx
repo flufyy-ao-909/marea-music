@@ -29,9 +29,6 @@ const fmt = (db: number) => `${db > 0 ? "+" : ""}${Number.isInteger(db) ? db : d
 const ratio = (db: number) => (db - EQ_MIN_DB) / (EQ_MAX_DB - EQ_MIN_DB);
 
 function setGains(gains: number[]) {
-  if (player().isMobilePlayback() && !getPlayerState().eqMobile) {
-    player().activateMobileEqualizer();
-  }
   setPlayerState({ eqGains: gains, eqEnabled: true });
   player().applyEq();
 }
@@ -111,16 +108,15 @@ function Band({
 }
 
 export function EqualizerPanel() {
-  const { eqEnabled, eqMobile, eqGains, eqCustom, source } = usePlayer((s) => ({
+  const { eqEnabled, eqGains, eqCustom, source } = usePlayer((s) => ({
     eqEnabled: s.eqEnabled,
-    eqMobile: s.eqMobile,
     eqGains: s.eqGains,
     eqCustom: s.eqCustom,
     source: s.source,
   }));
   const eqAvailable = player().canEqualize();
   const mobile = player().isMobilePlayback();
-  const eqOn = eqEnabled && (!mobile || eqMobile);
+  const eqOn = eqEnabled && !mobile;
   const preset = findEqPreset(eqGains);
   const custom = findEqCustomPreset(eqCustom, eqGains);
   const [tab, setTab] = useState<Tab>(preset?.category ?? (custom ? "custom" : "enhance"));
@@ -152,12 +148,8 @@ export function EqualizerPanel() {
         <Switch
           aria-label="Activar ecualizador"
           checked={eqOn && eqAvailable}
-          disabled={!eqAvailable}
+          disabled={!eqAvailable || mobile}
           onCheckedChange={(v) => {
-            if (v && mobile && !eqMobile) {
-              player().activateMobileEqualizer();
-              return;
-            }
             setPlayerState({ eqEnabled: v });
             player().applyEq();
           }}
@@ -169,37 +161,12 @@ export function EqualizerPanel() {
           cambios.
         </p>
       )}
-      {eqAvailable && mobile && !eqMobile && (
+      {eqAvailable && mobile && (
         <div className="rounded-[10px] bg-fill px-3 py-2 text-[12px] leading-relaxed text-muted-foreground">
           <p>
-            El audio directo es el que mejor sigue sonando con la pantalla bloqueada. Activa el
-            ecualizador para procesar el sonido en este dispositivo.
+            En el móvil el audio va directo: es lo único que sigue sonando con la pantalla
+            bloqueada. El ecualizador se aplica en el ordenador.
           </p>
-          <button
-            type="button"
-            onClick={() => player().activateMobileEqualizer()}
-            className="mt-2 inline-flex h-8 items-center rounded-[7px] bg-headline px-2.5 text-[12px] font-semibold text-[#111308] transition-transform active:scale-[0.97]"
-          >
-            Activar en este móvil
-          </button>
-        </div>
-      )}
-      {eqAvailable && mobile && eqMobile && (
-        <div className="rounded-[10px] bg-fill px-3 py-2 text-[12px] leading-relaxed text-muted-foreground">
-          <p>
-            Ecualizador procesado en este dispositivo. El modo directo es el más estable con la
-            pantalla bloqueada.
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              setPlayerState({ eqEnabled: false, eqMobile: false });
-              window.location.reload();
-            }}
-            className="mt-1 font-semibold text-foreground underline underline-offset-2"
-          >
-            Volver al modo directo
-          </button>
         </div>
       )}
       {source === "youtube" && (

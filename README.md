@@ -25,7 +25,7 @@ Reproductor de música para el navegador con catálogo de YouTube Music, cuentas
 | Área | Detalle |
 | --- | --- |
 | Música | Catálogo público de YouTube Music, búsqueda, álbumes, artistas, mixes diarios, cola, aleatorio, repetir y ecualizador de 10 bandas |
-| Audio | Reproductor propio: stream directo en el móvil (sigue sonando con la pantalla bloqueada), proxy en `/api/audio` para el ecualizador y controles en pantalla completa |
+| Audio | Reproductor propio: stream directo en el móvil, que es el único modo que sigue sonando con la pantalla bloqueada (sin Web Audio ni iframe), proxy en `/api/audio` y ecualizador de 10 bandas en el ordenador |
 | Letras | LRCLIB con lyrics.ovh como respaldo; letras sincronizadas palabra a palabra y varios estilos visuales |
 | Cuenta | Supabase Auth: correo/contraseña y Discord. Google está preparado, pero necesita credenciales propias |
 | Biblioteca | Me gusta, listas, álbumes, artistas y listas guardadas **en la cuenta** (Supabase), sincronizadas entre dispositivos con Realtime. El historial de escucha sigue siendo local |
