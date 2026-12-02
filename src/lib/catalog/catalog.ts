@@ -1,5 +1,6 @@
 // Browser wrapper around the catalog server function.
 import { catalogCall } from "./catalog.functions";
+import { resolveNativeStream } from "./native-stream";
 import type { CatalogRequest } from "./catalog-schema";
 import type {
   AlbumDetails,
@@ -69,8 +70,14 @@ export async function discovery(
 export const catalog = {
   search: (q: string, type: SearchType = "all") => call<SearchResponse>({ op: "search", q, type }),
   track: (id: string) => call<TrackDetails>({ op: "track", id }),
-  stream: (id: string, codec?: "opus" | "aac") =>
-    call<CatalogAudioStream>({ op: "stream", id, ...(codec ? { codec } : {}) }),
+  stream: async (id: string, codec?: "opus" | "aac") => {
+    // Inside the app wrapper the phone resolves with its own address, which
+    // YouTube does not bot-check. In a browser this returns null straight away
+    // and the Worker resolves as always.
+    const native = await resolveNativeStream(id, codec);
+    if (native) return native;
+    return call<CatalogAudioStream>({ op: "stream", id, ...(codec ? { codec } : {}) });
+  },
   radio: (id: string, k = 25) => call<RadioResponse>({ op: "radio", id, k }),
   album: (id: string) => call<AlbumDetails>({ op: "album", id }),
   artist: (id: string) => call<ArtistDetails>({ op: "artist", id }),

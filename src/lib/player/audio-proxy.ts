@@ -25,6 +25,8 @@ export function isAllowedAudioUrl(raw: string): boolean {
 }
 
 export function audioProxyUrl(raw: string): string {
+  // A stream the native wrapper already relayed must not be relayed twice.
+  if (raw.startsWith("/api/audio?")) return raw;
   return `/api/audio?u=${encodeURIComponent(raw)}`;
 }
 

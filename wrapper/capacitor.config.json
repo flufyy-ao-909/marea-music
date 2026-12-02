@@ -1,0 +1,13 @@
+{
+  "appId": "com.marea.app",
+  "appName": "Marea",
+  "webDir": "www",
+  "server": {
+    "url": "https://marea.flufyy.workers.dev",
+    "cleartext": false
+  },
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": true
+  }
+}
