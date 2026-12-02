@@ -57,6 +57,9 @@ export const catalogCall = createServerFn({ method: "POST" })
         }
         return { ok: true, json: JSON.stringify(result) };
       } catch (error) {
+        // The response only carries a status, so the reason has to be logged or
+        // a failing resolver is impossible to diagnose from production.
+        console.error("[marea] catalog", data.op, error instanceof Error ? error.message : error);
         return {
           ok: false,
           status:

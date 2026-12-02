@@ -24,6 +24,9 @@ interface PlaybackProfile {
   origin: string;
   userAgent: string;
   extraContext: Record<string, string | number>;
+  // The embedded-player clients only answer when the request claims to come
+  // from an embed, which is how a plain web player reaches them.
+  thirdParty?: boolean;
 }
 
 const ANDROID_PROFILE: PlaybackProfile = {
@@ -73,10 +76,32 @@ const ANDROID_VR_PROFILE: PlaybackProfile = {
   },
 };
 
-// VISIONOS is preferred because ANDROID streams can be capped around the first
-// megabyte by YouTube. A visitor id from the public page keeps VISIONOS out of
-// the bot-check wall without needing an account.
-const PROFILES: readonly PlaybackProfile[] = [VISIONOS_PROFILE, ANDROID_PROFILE];
+// YouTube gates clients one by one, and the gate depends on the address the
+// request comes from: from a Worker's datacenter IP the living-room and simple
+// embedded clients answer "Sign in to confirm you're not a bot" or "YouTube is
+// no longer supported in this application". The mobile app clients (ANDROID,
+// IOS) are the ones that still hand out plain audio URLs there, so they lead the
+// list and the rest stay as a second chance for when a version gets gated.
+const IOS_PROFILE: PlaybackProfile = {
+  clientName: "IOS",
+  clientVersion: "20.10.4",
+  clientIdHeader: "5",
+  origin: "https://www.youtube.com",
+  userAgent: "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X)",
+  extraContext: {
+    deviceMake: "Apple",
+    deviceModel: "iPhone16,2",
+    osName: "iPhone",
+    osVersion: "18.3.2.22D82",
+  },
+};
+
+const PROFILES: readonly PlaybackProfile[] = [
+  ANDROID_PROFILE,
+  IOS_PROFILE,
+  VISIONOS_PROFILE,
+  ANDROID_VR_PROFILE,
+];
 
 const PREFERRED_ITAGS = [251, 140, 250, 249, 139];
 const REQUEST_TIMEOUT_MS = 8_000;
@@ -250,6 +275,7 @@ async function resolveWithProfile(
             ...profile.extraContext,
           },
           user: { lockedSafetyMode: false },
+          ...(profile.thirdParty ? { thirdParty: { embedUrl: "https://www.youtube.com/" } } : {}),
         },
       }),
       signal: combined,
@@ -276,6 +302,35 @@ async function resolveWithProfile(
   return toResolvedStream(best);
 }
 
+// Every resolution is a request that YouTube may answer with a sign-in check,
+// and each track a listener plays is usually played again (repeats, the back
+// button, the same song from another screen). Keeping a resolved URL warm for
+// the life of the isolate turns those into no requests at all.
+const STREAM_CACHE_MS = 90 * 60 * 1000;
+const CACHE_LIMIT = 300;
+const streamCache = new Map<string, { stream: ResolvedAudioStream; expiresAt: number }>();
+
+function cachedStream(key: string): ResolvedAudioStream | null {
+  const hit = streamCache.get(key);
+  if (!hit) return null;
+  if (hit.expiresAt <= Date.now()) {
+    streamCache.delete(key);
+    return null;
+  }
+  return hit.stream;
+}
+
+function cacheStream(key: string, stream: ResolvedAudioStream) {
+  const urlExpiry = stream.expiresAt ? Date.parse(stream.expiresAt) - 5 * 60 * 1000 : 0;
+  const expiresAt = Math.min(Date.now() + STREAM_CACHE_MS, urlExpiry || Infinity);
+  if (expiresAt <= Date.now()) return;
+  if (streamCache.size >= CACHE_LIMIT) {
+    const oldest = streamCache.keys().next().value;
+    if (oldest) streamCache.delete(oldest);
+  }
+  streamCache.set(key, { stream, expiresAt });
+}
+
 export async function resolveDirectAudioStream(
   trackId: string,
   signal?: AbortSignal,
@@ -283,18 +338,33 @@ export async function resolveDirectAudioStream(
 ): Promise<ResolvedAudioStream> {
   const videoId = toVideoId(trackId);
   if (!videoId) throw new YouTubeAudioError("Not a YouTube video.");
+  const cacheKey = `${videoId}:${preferredCodec ?? "any"}`;
+  const cached = cachedStream(cacheKey);
+  if (cached) return cached;
   const failures: string[] = [];
   let visitorData = await getVisitorData();
+  // A refresh costs a full page load and hands the next request a brand new
+  // identity, which is itself a bot-check trigger. One per resolution, at most.
+  let refreshed = false;
   for (const profile of PROFILES) {
     try {
-      return await resolveWithProfile(videoId, profile, visitorData, preferredCodec, signal);
+      const stream = await resolveWithProfile(
+        videoId,
+        profile,
+        visitorData,
+        preferredCodec,
+        signal,
+      );
+      cacheStream(cacheKey, stream);
+      return stream;
     } catch (error) {
       if (signal?.aborted) throw error;
       const message = error instanceof Error ? error.message : String(error);
       failures.push(`${profile.clientName}: ${message}`);
       // A stale visitor id is the usual cause of the sign-in check. Refresh it
       // once for the next profile instead of failing the whole resolution.
-      if (visitorData && /sign in|login|bot|confirm/i.test(message)) {
+      if (!refreshed && visitorData && /sign in|login|bot|confirm/i.test(message)) {
+        refreshed = true;
         visitorData = await getVisitorData(true);
       }
     }

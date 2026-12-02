@@ -189,6 +189,12 @@ class PlayerEngine {
       // stays on the media element and either retries or skips. The cap keeps a
       // queue of dead streams from skipping forever.
       if (this.mobilePlayback) {
+        // With the screen on, the iframe can still play the track; locked, it
+        // would go silent, so the queue moves on instead.
+        if (!document.hidden && this.fallbackVideoId) {
+          void this.playIframe(this.fallbackVideoId, this.token);
+          return;
+        }
         setPlayerState({
           buffering: false,
           isPlaying: false,
@@ -572,15 +578,21 @@ class PlayerEngine {
       // YouTube may refuse direct audio; the iframe is still available.
     }
     if (token !== this.token) return;
-    // Never hand a phone over to the YouTube iframe: it pauses itself when the
-    // page is hidden, which is the locked-screen silence this path avoids.
-    if (this.mobilePlayback) {
+    // Not every track resolves: the catalog resolver is bot-checked from a
+    // Worker's address for a lot of licensed music. The iframe is the only thing
+    // left that plays those, but it goes silent the moment the page is hidden,
+    // so a locked phone skips instead of handing the track over to it.
+    if (this.mobilePlayback && document.hidden) {
       this.loading = false;
       setPlayerState({
         buffering: false,
         isPlaying: false,
         error: "Esta canción no se puede reproducir.",
       });
+      if (this.backgroundSkips < 2) {
+        this.backgroundSkips += 1;
+        this.next(true, true);
+      }
       return;
     }
     await this.playIframe(videoId, token);
