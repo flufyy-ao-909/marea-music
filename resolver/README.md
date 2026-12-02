@@ -1,0 +1,106 @@
+# Marea audio resolver
+
+YouTube bot-checks the address a stream is resolved from (`Sign in to confirm
+you're not a bot`) and Cloudflare's addresses are on that list, so the Worker can
+only resolve a handful of videos. This service runs on a machine with an ordinary
+home connection: `yt-dlp` asks for the audio URL, a `bgutil` sidecar mints the PO
+token YouTube wants, and the bytes are proxied back from here, because the token
+and the signed URL both belong to this machine's IP.
+
+```
+phone ──HTTPS──► resolver (tu casa) ──► googlevideo
+```
+
+## 1. Requisitos
+
+- Docker + Docker Compose en el servidor (un HP pequeño con 1 GB de RAM sobra).
+- Salida a internet normal, sin VPN.
+- Puerto 8080 libre en loopback.
+
+## 2. Arrancar
+
+```bash
+cd resolver
+cp .env.example .env
+# pon un token largo y aleatorio, por ejemplo:
+#   openssl rand -hex 24
+docker compose up -d --build
+docker compose logs -f resolver
+```
+
+Comprobar que está vivo:
+
+```bash
+curl -s http://127.0.0.1:8080/health
+# {"ok":true}
+```
+
+Y que resuelve y sirve audio de verdad (206 con `content-type: audio/mp4`):
+
+```bash
+TOKEN=$(grep RESOLVER_TOKEN .env | cut -d= -f2)
+curl -s -D - -o /dev/null -r 0-1023 \
+  "http://127.0.0.1:8080/stream?videoId=JseJETvMtHY&codec=aac&token=$TOKEN"
+```
+
+Si sale `502 unresolved`, mira los logs: el `message` dice qué cliente falló.
+
+## 3. Exponerlo (Cloudflare Tunnel)
+
+El túnel solo resuelve el tráfico **de entrada**: las peticiones del resolutor a
+YouTube siguen saliendo por la IP de casa, que es justo lo que hace que funcione.
+No hace falta abrir puertos ni IP fija.
+
+```bash
+cloudflared tunnel login
+cloudflared tunnel create marea-resolver
+cloudflared tunnel route dns marea-resolver resolver.tudominio.com
+```
+
+`~/.cloudflared/config.yml`:
+
+```yaml
+tunnel: marea-resolver
+credentials-file: /home/TU_USUARIO/.cloudflared/<id-del-tunel>.json
+ingress:
+  - hostname: resolver.tudominio.com
+    service: http://localhost:8080
+  - service: http_status:404
+```
+
+```bash
+sudo cloudflared service install
+curl -s https://resolver.tudominio.com/health
+```
+
+Alternativa sin Cloudflare: reenvío del 8080 en el router + DNS dinámico. Con el
+token puesto, el servicio no queda abierto a cualquiera.
+
+## 4. Conectarlo a Marea
+
+Dos variables en el Worker (`wrangler secret put` o el panel de Cloudflare):
+
+```
+MAREA_RESOLVER_URL=https://resolver.tudominio.com
+MAREA_RESOLVER_TOKEN=<el mismo del .env>
+```
+
+Con `MAREA_RESOLVER_URL` puesta, `catalog.stream` devuelve directamente
+`https://resolver.tudominio.com/stream?videoId=…&codec=…` y el `<audio>` del móvil
+reproduce desde ahí: es un elemento normal, así que **sigue sonando con la
+pantalla bloqueada**. Sin las variables todo sigue como ahora (Worker + iframe).
+
+Notas:
+
+- El token viaja en la URL del audio (es lo que permite que el móvil pida el
+  stream sin pasar por el Worker). Si se filtra, cámbialo en `.env` y en el
+  Worker.
+- Consumo: 128-160 kbps por oyente, desde tu conexión de casa.
+- El servicio cachea la URL resuelta una hora y la renueva sola si YouTube
+  responde 403/410.
+
+## 5. Si sigue el muro
+
+`Sign in to confirm you're not a bot` con el token generado significa que la IP de
+casa también está marcada (raro, pero pasa con CGNAT): en ese caso hay que pasar
+cookies de una cuenta, o cambiar de fuente de audio.

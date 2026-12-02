@@ -1,0 +1,28 @@
+# Marea audio resolver: yt-dlp + a PO token provider.
+#
+#   cp .env.example .env   # and set RESOLVER_TOKEN
+#   docker compose up -d --build
+#
+# The token provider is unauthenticated, so it is only exposed to the compose
+# network and never published on the host.
+services:
+  bgutil:
+    image: brainicism/bgutil-ytdlp-pot-provider:latest
+    restart: unless-stopped
+    init: true
+    expose:
+      - "4416"
+
+  resolver:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      - bgutil
+    environment:
+      PORT: "8080"
+      POT_PROVIDER_URL: http://bgutil:4416
+      RESOLVER_TOKEN: ${RESOLVER_TOKEN:?set RESOLVER_TOKEN in .env}
+    ports:
+      # Loopback only: cloudflared on the host reaches it here. Use "8080:8080"
+      # instead to try it from another device on the LAN.
+      - "127.0.0.1:8080:8080"

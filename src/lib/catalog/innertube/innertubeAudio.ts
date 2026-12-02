@@ -24,9 +24,6 @@ interface PlaybackProfile {
   origin: string;
   userAgent: string;
   extraContext: Record<string, string | number>;
-  // The embedded-player clients only answer when the request claims to come
-  // from an embed, which is how a plain web player reaches them.
-  thirdParty?: boolean;
 }
 
 const ANDROID_PROFILE: PlaybackProfile = {
@@ -275,7 +272,6 @@ async function resolveWithProfile(
             ...profile.extraContext,
           },
           user: { lockedSafetyMode: false },
-          ...(profile.thirdParty ? { thirdParty: { embedUrl: "https://www.youtube.com/" } } : {}),
         },
       }),
       signal: combined,

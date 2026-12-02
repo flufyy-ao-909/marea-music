@@ -3,9 +3,36 @@ import { setResponseHeader } from "@tanstack/react-start/server";
 import { catalogSchema } from "./catalog-schema";
 import { innertubeCatalog } from "./innertube/innertubeCatalog";
 import { InnertubeError } from "./innertube/innertubeClient";
-import { resolveDirectAudioStream, YouTubeAudioError } from "./innertube/innertubeAudio";
+import {
+  resolveDirectAudioStream,
+  toVideoId,
+  YouTubeAudioError,
+  type ResolvedAudioStream,
+} from "./innertube/innertubeAudio";
 import { MusicLinkError, resolveMusicLink } from "./links";
 import { discoveryTracks } from "./discovery";
+
+// A resolver on a home connection (see resolver/) is the only way to reach
+// licensed music: YouTube bot-checks the Worker's address. Its token and signed
+// URLs belong to that machine, so the client plays its URL straight instead of
+// asking the Worker for one.
+function resolverStream(id: string, codec?: "opus" | "aac"): ResolvedAudioStream | null {
+  const base = (process.env["MAREA_RESOLVER_URL"] ?? "").trim().replace(/\/+$/, "");
+  const videoId = toVideoId(id);
+  if (!base || !videoId) return null;
+  const params = new URLSearchParams({ videoId, codec: codec ?? "opus" });
+  const token = (process.env["MAREA_RESOLVER_TOKEN"] ?? "").trim();
+  if (token) params.set("token", token);
+  const aac = codec === "aac";
+  return {
+    url: `${base}/stream?${params.toString()}`,
+    mimeType: aac ? "audio/mp4" : "audio/webm",
+    codec: aac ? "aac" : "opus",
+    bitrate: 128_000,
+    itag: aac ? 140 : 251,
+    expiresAt: null,
+  };
+}
 
 // Public music catalog (search, tracks, albums, artists, playlists, radio), read
 // from YouTube Music. Holds no user data.
@@ -24,11 +51,9 @@ export const catalogCall = createServerFn({ method: "POST" })
             result = await innertubeCatalog.getTrack(data.id);
             break;
           case "stream":
-            result = await resolveDirectAudioStream(
-              data.id,
-              AbortSignal.timeout(20_000),
-              data.codec,
-            );
+            result =
+              resolverStream(data.id, data.codec) ??
+              (await resolveDirectAudioStream(data.id, AbortSignal.timeout(20_000), data.codec));
             break;
           case "radio":
             result = await innertubeCatalog.getRadio(data.id, { k: data.k });

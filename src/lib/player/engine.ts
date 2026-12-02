@@ -252,15 +252,14 @@ class PlayerEngine {
     );
   }
 
-  // Direct audio is the only path that survives the lock screen on phones: a
-  // Web Audio graph is suspended when the screen turns off, so an equalized
-  // mobile session goes silent exactly when background playback matters.
+  // Direct audio is the default on phones because it is the path that survives
+  // the lock screen; the equalizer opts into the processed path from the panel.
   isMobilePlayback() {
     return this.mobilePlayback;
   }
 
   private usesProcessedAudio() {
-    return !this.mobilePlayback;
+    return !this.mobilePlayback || getPlayerState().eqMobile;
   }
 
   private applyCrossOrigin() {
@@ -269,6 +268,26 @@ class PlayerEngine {
     } else if (this.audio.hasAttribute("crossorigin")) {
       this.audio.removeAttribute("crossorigin");
     }
+  }
+
+  // The processed path needs the same-origin relay: Web Audio would receive
+  // silence from a cross-origin media element that has no CORS approval.
+  activateMobileEqualizer() {
+    if (!this.mobilePlayback) return;
+    setPlayerState({ eqMobile: true, eqEnabled: true });
+    this.applyCrossOrigin();
+    this.applyEq();
+    if (!this.nativeUrl || !this.isNative() || this.nativeProxied) return;
+    const source = this.src();
+    if (source !== "stream") return;
+    void this.startNative(
+      this.nativeUrl,
+      source,
+      this.token,
+      true,
+      this.audio.currentTime,
+      !this.audio.paused,
+    );
   }
 
   private ensureGraph() {
@@ -473,7 +492,9 @@ class PlayerEngine {
     // URL. Desktop keeps the relay so the equalizer can process the stream.
     // Community uploads already live on a CORS-friendly public bucket, so there
     // is nothing to relay for them anywhere: the relay only understands YouTube.
-    this.nativeProxied = direct ? forceProxy : forceProxy || !this.mobilePlayback;
+    this.nativeProxied = direct
+      ? forceProxy || (this.mobilePlayback && getPlayerState().eqMobile)
+      : forceProxy || !this.mobilePlayback || getPlayerState().eqMobile;
     this.enablePlaybackAudioSession();
     this.applyCrossOrigin();
     this.audio.loop = this.mobilePlayback;
