@@ -338,6 +338,31 @@ interface PageLike {
   evaluate: (...args: unknown[]) => Promise<unknown>;
 }
 
+interface CdpSession {
+  send(method: string, params?: Record<string, unknown>): Promise<unknown>;
+  on(method: string, handler: (params: unknown) => void): void;
+}
+
+// The player may fetch media from a worker or service worker, where page hooks
+// never see the URL. Network events at the browser protocol level do.
+async function captureMediaByCdp(page: PageLike): Promise<Set<string>> {
+  const captured = new Set<string>();
+  try {
+    const factory = (page as unknown as { createCDPSession?: () => Promise<CdpSession> })
+      .createCDPSession;
+    if (!factory) return captured;
+    const cdp = await factory.call(page);
+    await cdp.send("Network.enable");
+    cdp.on("Network.requestWillBeSent", (params) => {
+      const url = (params as { request?: { url?: string } })?.request?.url ?? "";
+      if (url.includes("googlevideo.com")) captured.add(url);
+    });
+  } catch {
+    // Without CDP the page hooks still capture what they can.
+  }
+  return captured;
+}
+
 interface UploadOutcome {
   ok: boolean;
   status: number;
@@ -377,6 +402,7 @@ export async function browserDownload(
   const notes: string[] = [];
   try {
     const page = await browser.newPage();
+    const capturedMedia = await captureMediaByCdp(page as unknown as PageLike);
     try {
       await page.setUserAgent(DESKTOP_USER_AGENT);
       await page.setExtraHTTPHeaders({ "accept-language": "en-US,en;q=0.9" });
@@ -429,10 +455,11 @@ export async function browserDownload(
         } catch {
           state = { formats: [], media: [], video: null };
         }
-        mediaSeen = (state.media ?? []).length;
+        const media = [...(state.media ?? []), ...capturedMedia];
+        mediaSeen = media.length;
         videoState = state.video;
-        if (state.media && state.media.length) audioMediaHint = state.media.slice(-3);
-        const fromMedia = pickMediaAudio(state.media ?? []);
+        if (media.length) audioMediaHint = media.slice(-3);
+        const fromMedia = pickMediaAudio(media);
         if (fromMedia) {
           audio = fromMedia;
           break;

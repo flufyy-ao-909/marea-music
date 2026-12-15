@@ -3,7 +3,7 @@ import { getRequestUrl, setResponseHeader } from "@tanstack/react-start/server";
 import { catalogSchema } from "./catalog-schema";
 import { innertubeCatalog } from "./innertube/innertubeCatalog";
 import { browserBinding, browserDownload } from "./browser-stream";
-import { audioStorageAvailable, hasStoredAudio } from "./audio-store";
+import { audioStorageAvailable, hasStoredAudio, writeStoredAudio } from "./audio-store";
 import { InnertubeError } from "./innertube/innertubeClient";
 import {
   resolveDirectAudioStream,
@@ -117,7 +117,144 @@ async function ingestedStream(id: string): Promise<ResolvedAudioStream | null> {
   }
 }
 
+// Bounded ranges are what googlevideo accepts from the Worker (the same shape
+// the relay uses), so the audio can be fetched in full and stored once instead
+// of being relayed on every listen.
+const DOWNLOAD_CHUNK = 256 * 1024;
+const MAX_AUDIO_BYTES = 20 * 1024 * 1024;
+const CLIENT_HEADERS: Record<string, { userAgent: string; origin: string }> = {
+  ANDROID: {
+    userAgent: "com.google.android.youtube/20.10.38 (Linux; U; Android 14) gzip",
+    origin: "https://www.youtube.com",
+  },
+  IOS: {
+    userAgent: "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X)",
+    origin: "https://www.youtube.com",
+  },
+  VISIONOS: {
+    userAgent:
+      "com.google.visionos.youtube/1.04(RealityDevice17,1; U; CPU visionOS 26_6_0 like Mac OS X; en_US)",
+    origin: "https://music.youtube.com",
+  },
+  ANDROID_VR: {
+    userAgent:
+      "com.google.android.apps.youtube.vr.oculus/1.65.10 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip",
+    origin: "https://www.youtube.com",
+  },
+};
+
+function googlevideoHeaders(url: string): Record<string, string> {
+  let client = "ANDROID";
+  try {
+    client = new URL(url).searchParams.get("c") ?? client;
+  } catch {
+    // Keep the Android headers; the URL came from the resolver.
+  }
+  const profile = CLIENT_HEADERS[client] ?? CLIENT_HEADERS["ANDROID"]!;
+  return {
+    "user-agent": profile.userAgent,
+    origin: profile.origin,
+    referer: `${profile.origin}/`,
+    accept: "*/*",
+  };
+}
+
+// A signed URL names the address that resolved it, and Cloudflare may send the
+// download from another one of its addresses; the same block usually answers on
+// a retry.
+async function fetchAudioChunk(
+  url: string,
+  headers: Record<string, string>,
+  range: string,
+): Promise<Response | null> {
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    try {
+      const response = await fetch(url, {
+        headers: { ...headers, range },
+        redirect: "follow",
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (response.ok || response.status === 206) return response;
+      if (response.status !== 403 && response.status !== 410 && response.status < 500) {
+        console.error("[marea] audio download", response.status);
+        return null;
+      }
+      await response.arrayBuffer().catch(() => undefined);
+    } catch {
+      // Network hiccup on a bounded range: retry it.
+    }
+    if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, 250 * (attempt + 1)));
+  }
+  return null;
+}
+
+async function downloadAudioStream(stream: ResolvedAudioStream): Promise<ArrayBuffer | null> {
+  const headers = googlevideoHeaders(stream.url);
+  const parts: Uint8Array[] = [];
+  let total = stream.contentLength ?? 0;
+  let offset = 0;
+  for (let round = 0; round < 80; round += 1) {
+    const end =
+      total > 0 ? Math.min(offset + DOWNLOAD_CHUNK - 1, total - 1) : offset + DOWNLOAD_CHUNK - 1;
+    const response = await fetchAudioChunk(stream.url, headers, `bytes=${offset}-${end}`);
+    if (!response) {
+      console.error("[marea] audio download failed at", offset);
+      return null;
+    }
+    const contentRange = response.headers.get("content-range");
+    const size = contentRange ? /\/(\d+)$/.exec(contentRange)?.[1] : undefined;
+    if (size) total = Number(size) || total;
+    const chunk = new Uint8Array(await response.arrayBuffer());
+    if (!chunk.byteLength) break;
+    parts.push(chunk);
+    offset += chunk.byteLength;
+    if (offset > MAX_AUDIO_BYTES) return null;
+    if (response.status === 200) {
+      total = offset;
+      break;
+    }
+    if (total > 0 && offset >= total) break;
+    if (total === 0 && chunk.byteLength < DOWNLOAD_CHUNK) break;
+  }
+  if (!offset) return null;
+  const bytes = new Uint8Array(offset);
+  let at = 0;
+  for (const part of parts) {
+    bytes.set(part, at);
+    at += part.byteLength;
+  }
+  return bytes.buffer;
+}
+
 async function resolveStream(id: string, codec?: "opus" | "aac"): Promise<ResolvedAudioStream> {
+  const videoId = toVideoId(id);
+  if (videoId) {
+    try {
+      const stored = await hasStoredAudio(videoId);
+      if (stored !== null) return storedStream(videoId, stored || undefined);
+    } catch (error) {
+      console.error("[marea] audio store head", error instanceof Error ? error.message : error);
+    }
+  }
+  // Resolve AAC so the stored copy is playable on every phone, and keep the
+  // bytes once so later plays never depend on YouTube again.
+  try {
+    const stream = await resolveDirectAudioStream(id, AbortSignal.timeout(20_000), "aac");
+    if (videoId && stream.codec === "aac") {
+      const bytes = await downloadAudioStream(stream);
+      if (bytes) {
+        try {
+          await writeStoredAudio(videoId, bytes);
+          return storedStream(videoId, bytes.byteLength, true);
+        } catch (error) {
+          console.error("[marea] audio store put", error instanceof Error ? error.message : error);
+        }
+      }
+    }
+    return stream;
+  } catch (error) {
+    console.error("[marea] direct stream", error instanceof Error ? error.message : error);
+  }
   const stored = await ingestedStream(id);
   if (stored) return stored;
   return resolveDirectAudioStream(id, AbortSignal.timeout(20_000), codec);
