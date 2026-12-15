@@ -56,7 +56,50 @@ curl -s -D - -o /dev/null -r 0-1023 \
 
 Si sale `502 unresolved`, mira los logs: el `message` dice qué cliente falló.
 
-## 3. Exponerlo
+## 3. Modo recomendado: sin túnel (broker + poller)
+
+El móvil no carga audio de fuera: Marea lo guarda y lo sirve desde su propia web.
+El equipo de casa se conecta hacia fuera al broker (`resolver/broker/`), así que no
+hace falta túnel, puerto abierto ni URL que cambie.
+
+1. Desplegar el broker (una vez):
+
+```bash
+npx wrangler deploy --config resolver/broker/wrangler.jsonc
+openssl rand -hex 24 | npx wrangler secret put AUTH_TOKEN --config resolver/broker/wrangler.jsonc
+```
+
+2. Secretos del Worker principal `marea`:
+
+```
+MAREA_BROKER_URL=https://marea-resolver.<tu-subdominio>.workers.dev
+MAREA_BROKER_TOKEN=<el AUTH_TOKEN del broker>
+MAREA_INGEST_TOKEN=<token aleatorio; el mismo que INGEST_TOKEN en resolver/.env>
+```
+
+3. En `resolver/.env`:
+
+```
+BROKER_URL=https://marea-resolver.<tu-subdominio>.workers.dev
+BROKER_TOKEN=<el AUTH_TOKEN del broker>
+WORKER_URL=https://marea.flufyy.workers.dev
+INGEST_TOKEN=<el MAREA_INGEST_TOKEN>
+```
+
+4. Arrancar el poller (sustituye al servidor HTTP en este modo):
+
+```bash
+cd resolver
+node --env-file=.env poller.mjs
+```
+
+Cuando llega una petición de una canción que no está guardada, el Worker la
+encola en el broker, el poller la resuelve con `yt-dlp` desde la IP de casa y la
+sube a `/api/ingest`. El Worker devuelve `/api/audio?id=<id>&wait=1`, que espera
+la propagación y sirve el audio con rangos desde Marea. Después queda guardada:
+si el equipo está apagado, las canciones ya guardadas siguen sonando.
+
+## 4. Modo alternativo: túnel directo
 
 ### Túnel rápido (sin dominio ni cuenta)
 
@@ -69,6 +112,10 @@ navegadores. Cambia cada vez que se reinicia el túnel: si cambia, actualiza
 `MAREA_RESOLVER_URL` en el Worker. El túnel rápido de Cloudflare
 (`cloudflared tunnel --url http://127.0.0.1:8080`) es otra opción, pero su DNS
 puede tardar en publicarse.
+
+Serveo anónimo caduca a los 10 minutos y pinggy muestra una página intermedia
+a navegadores; para uso continuo, usa el modo sin túnel de arriba o un túnel con
+dominio propio.
 
 ### Túnel con dominio propio (Cloudflare Tunnel)
 
@@ -101,7 +148,7 @@ curl -s https://resolver.tudominio.com/health
 Alternativa sin Cloudflare: reenvío del 8080 en el router + DNS dinámico. Con el
 token puesto, el servicio no queda abierto a cualquiera.
 
-## 4. Conectarlo a Marea
+## 5. Conectarlo a Marea (modo túnel)
 
 Dos variables en el Worker (`wrangler secret put` o el panel de Cloudflare):
 
@@ -124,7 +171,7 @@ Notas:
 - El servicio cachea la URL resuelta una hora y la renueva sola si YouTube
   responde 403/410.
 
-## 5. Si sigue el muro
+## 6. Si sigue el muro
 
 `Sign in to confirm you're not a bot` con el token generado significa que la IP de
 casa también está marcada (raro, pero pasa con CGNAT): en ese caso hay que pasar

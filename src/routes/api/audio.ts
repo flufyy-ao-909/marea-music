@@ -35,7 +35,7 @@ const YOUTUBE_CLIENTS: Record<string, { userAgent: string; origin: string }> = {
 };
 
 const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
-const WAIT_ATTEMPTS = 20;
+const WAIT_ATTEMPTS = 40;
 const WAIT_STEP_MS = 500;
 
 function isGoogleVideo(url: string): boolean {

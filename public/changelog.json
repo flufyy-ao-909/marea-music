@@ -1,6 +1,20 @@
 {
   "entries": [
     {
+      "id": "2026-12-15-canciones-guardadas-solas",
+      "date": "2026-12-15",
+      "title": "Las canciones nuevas se guardan solas, también en iPhone",
+      "url": "https://marea.flufyy.workers.dev/",
+      "summary": "Cuando falta una canción, tu equipo la consigue y Marea la guarda; después se reproduce desde la misma web de Marea en cualquier móvil.",
+      "changes": [
+        "Tu móvil ya no carga el audio desde una dirección externa que cambia o caduca: todo sale de la misma web de Marea, con rangos y sin enlaces temporales.",
+        "Funciona en la app web del iPhone y de Android: el audio se guarda en AAC, que iOS reproduce sin problemas, y el sistema mantiene la canción con la pantalla bloqueada.",
+        "Si una canción ya estaba guardada, suena al instante aunque tu equipo esté apagado.",
+        "Si no estaba guardada y tu equipo está encendido, Marea la pide a tu equipo, la guarda en unos segundos y la reproduce justo después.",
+        "El resolutor de casa ya no necesita túnel ni puerto abierto: es él quien se conecta al servidor."
+      ]
+    },
+    {
       "id": "2026-12-15-reproduccion-pantalla-apagada",
       "date": "2026-12-15",
       "title": "La música sigue sonando con la pantalla apagada",

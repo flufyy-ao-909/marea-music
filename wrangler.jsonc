@@ -21,6 +21,9 @@
   // googlevideo URLs belong to the browser's address). The Worker prefers R2
   // (binding AUDIO_BUCKET) as soon as that bucket exists; Workers KV holds the
   // same bytes meanwhile because R2 is not enabled on the account yet.
+  // Broker Worker that connects the home fetcher (resolver/poller.mjs) to the
+  // Worker without a tunnel. See resolver/broker/.
+  "services": [{ "binding": "RESOLVER_BROKER", "service": "marea-resolver" }],
   "kv_namespaces": [
     {
       "binding": "AUDIO_KV",

@@ -1,0 +1,13 @@
+{
+  // Small Worker + Durable Object that puts the main Worker in contact with the
+  // home resolver without any tunnel: the home service polls /job and the Worker
+  // posts /enqueue, then waits until the audio has been uploaded to /api/ingest.
+  "name": "marea-resolver",
+  "main": "index.mjs",
+  "compatibility_date": "2026-11-26",
+  "durable_objects": {
+    "bindings": [{ "name": "QUEUE", "class_name": "ResolverQueue" }],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ResolverQueue"] }],
+  "observability": { "enabled": true },
+}
