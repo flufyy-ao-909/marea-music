@@ -51,6 +51,18 @@ function storedStream(videoId: string, bytes?: number, wait = false): ResolvedAu
   };
 }
 
+// A stored song is served without touching YouTube or the home resolver.
+async function storedStreamFor(id: string): Promise<ResolvedAudioStream | null> {
+  const videoId = toVideoId(id);
+  if (!videoId) return null;
+  try {
+    const stored = await hasStoredAudio(videoId);
+    return stored !== null ? storedStream(videoId, stored || undefined) : null;
+  } catch {
+    return null;
+  }
+}
+
 function ingestConfig(videoId: string): { uploadUrl: string; token: string } | null {
   const token = (process.env["MAREA_INGEST_TOKEN"] ?? "").trim();
   if (!token) return null;
@@ -278,7 +290,9 @@ export const catalogCall = createServerFn({ method: "POST" })
             break;
           case "stream":
             result =
-              resolverStream(data.id, data.codec) ?? (await resolveStream(data.id, data.codec));
+              (await storedStreamFor(data.id)) ??
+              resolverStream(data.id, data.codec) ??
+              (await resolveStream(data.id, data.codec));
             break;
           case "radio":
             result = await innertubeCatalog.getRadio(data.id, { k: data.k });

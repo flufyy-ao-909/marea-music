@@ -1,6 +1,19 @@
 {
   "entries": [
     {
+      "id": "2026-12-15-reproduccion-pantalla-apagada",
+      "date": "2026-12-15",
+      "title": "La música sigue sonando con la pantalla apagada",
+      "url": "https://marea.flufyy.workers.dev/",
+      "summary": "Marea guarda el audio en el servidor y lo reproduce desde ahí, así que el móvil ya no depende del reproductor de YouTube ni de una URL que caduca.",
+      "changes": [
+        "Cada canción se descarga una vez en AAC y se guarda en el servidor; las siguientes reproducciones salen de Marea y tardan milisegundos.",
+        "El móvil reproduce desde la propia dirección de Marea con un elemento de audio normal, así que el sistema mantiene la música al bloquear la pantalla.",
+        "Si una canción todavía no está guardada, se resuelve y se guarda en ese momento desde un equipo con conexión doméstica.",
+        "Las canciones ya guardadas siguen sonando aunque YouTube bloquee la petición a la nube, y el reproductor de YouTube queda solo como último recurso."
+      ]
+    },
+    {
       "id": "2026-12-01-recompensas-campana",
       "date": "2026-12-01",
       "title": "Once recompensas de campaña y contador de fundadores en Discord",

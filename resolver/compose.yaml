@@ -19,8 +19,10 @@ services:
     depends_on:
       - bgutil
     environment:
+      HOST: 0.0.0.0
       PORT: "8080"
       POT_PROVIDER_URL: http://bgutil:4416
+      YTDLP_PLAYER_CLIENT: mweb,tv,web_safari
       RESOLVER_TOKEN: ${RESOLVER_TOKEN:?set RESOLVER_TOKEN in .env}
     ports:
       # Loopback only: cloudflared on the host reaches it here. Use "8080:8080"

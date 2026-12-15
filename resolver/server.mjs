@@ -13,10 +13,14 @@
 import { execFile } from "node:child_process";
 import { createServer } from "node:http";
 
-const PORT = Number(process.env["PORT"] ?? 8080);
+const PORT = Number(process.env["RESOLVER_PORT"] ?? process.env["PORT"] ?? 8080) || 8080;
+const HOST = process.env["HOST"] ?? "127.0.0.1";
 const TOKEN = process.env["RESOLVER_TOKEN"] ?? "";
-const POT_URL = process.env["POT_PROVIDER_URL"] ?? "http://bgutil:4416";
+const POT_URL = (process.env["POT_PROVIDER_URL"] ?? "").trim();
+const PLAYER_CLIENT = (process.env["YTDLP_PLAYER_CLIENT"] ?? "").trim();
 const YTDLP = process.env["YTDLP_BIN"] ?? "yt-dlp";
+// For `python -m yt_dlp` installations (e.g. Windows without the standalone exe).
+const YTDLP_PREFIX = (process.env["YTDLP_PREFIX"] ?? "").split(/\s+/).filter(Boolean);
 const CACHE_MS = 60 * 60 * 1000;
 const RESOLVE_TIMEOUT_MS = 25_000;
 
@@ -59,18 +63,16 @@ export function boundedRange(range) {
 
 function resolveUrl(videoId, codec) {
   const args = [
+    ...YTDLP_PREFIX,
     "--no-playlist",
     "--no-warnings",
     "--no-progress",
     "-f",
     FORMATS[codec],
-    "--extractor-args",
-    "youtube:player_client=mweb,tv,web_safari",
-    "--extractor-args",
-    `youtubepot-bgutilhttp:base_url=${POT_URL}`,
-    "-g",
-    `https://www.youtube.com/watch?v=${videoId}`,
   ];
+  if (PLAYER_CLIENT) args.push("--extractor-args", `youtube:player_client=${PLAYER_CLIENT}`);
+  if (POT_URL) args.push("--extractor-args", `youtubepot-bgutilhttp:base_url=${POT_URL}`);
+  args.push("-g", `https://www.youtube.com/watch?v=${videoId}`);
   return new Promise((resolve, reject) => {
     execFile(YTDLP, args, { timeout: RESOLVE_TIMEOUT_MS, maxBuffer: 1 << 20 }, (error, stdout) => {
       if (error) {
@@ -202,6 +204,6 @@ const server = createServer(async (request, response) => {
   }
 });
 
-server.listen(PORT, "0.0.0.0", () => {
-  console.log(`[resolver] listening on :${PORT} (pot provider ${POT_URL})`);
+server.listen(PORT, HOST, () => {
+  console.log(`[resolver] listening on ${HOST}:${PORT} (pot provider ${POT_URL || "none"})`);
 });

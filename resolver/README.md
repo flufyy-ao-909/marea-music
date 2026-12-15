@@ -19,6 +19,8 @@ phone ──HTTPS──► resolver (tu casa) ──► googlevideo
 
 ## 2. Arrancar
 
+Con Docker:
+
 ```bash
 cd resolver
 cp .env.example .env
@@ -26,6 +28,15 @@ cp .env.example .env
 #   openssl rand -hex 24
 docker compose up -d --build
 docker compose logs -f resolver
+```
+
+En Windows sin Docker (yt-dlp con `python -m pip install --user -U yt-dlp`):
+
+```powershell
+cd resolver
+copy .env.example .env
+# en .env: YTDLP_BIN=python y YTDLP_PREFIX=-m yt_dlp
+node --env-file=.env server.mjs
 ```
 
 Comprobar que está vivo:
@@ -45,7 +56,21 @@ curl -s -D - -o /dev/null -r 0-1023 \
 
 Si sale `502 unresolved`, mira los logs: el `message` dice qué cliente falló.
 
-## 3. Exponerlo (Cloudflare Tunnel)
+## 3. Exponerlo
+
+### Túnel rápido (sin dominio ni cuenta)
+
+```bash
+ssh -o StrictHostKeyChecking=no -o ServerAliveInterval=30 -R 80:127.0.0.1:8080 serveo.net
+```
+
+Imprime una URL `https://<algo>.serveousercontent.com` que ya sirve el audio a
+navegadores. Cambia cada vez que se reinicia el túnel: si cambia, actualiza
+`MAREA_RESOLVER_URL` en el Worker. El túnel rápido de Cloudflare
+(`cloudflared tunnel --url http://127.0.0.1:8080`) es otra opción, pero su DNS
+puede tardar en publicarse.
+
+### Túnel con dominio propio (Cloudflare Tunnel)
 
 El túnel solo resuelve el tráfico **de entrada**: las peticiones del resolutor a
 YouTube siguen saliendo por la IP de casa, que es justo lo que hace que funcione.
