@@ -1,8 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
-import { setResponseHeader } from "@tanstack/react-start/server";
+import { getRequestUrl, setResponseHeader } from "@tanstack/react-start/server";
 import { catalogSchema } from "./catalog-schema";
 import { innertubeCatalog } from "./innertube/innertubeCatalog";
-import { browserBinding, browserIntegrity } from "./browser-stream";
+import { browserBinding, browserDownload } from "./browser-stream";
+import { audioStorageAvailable, hasStoredAudio } from "./audio-store";
 import { InnertubeError } from "./innertube/innertubeClient";
 import {
   resolveDirectAudioStream,
@@ -35,24 +36,90 @@ function resolverStream(id: string, codec?: "opus" | "aac"): ResolvedAudioStream
   };
 }
 
-// The browser is the only thing that gets past the bot check on a network where
-// YouTube rejects the Worker's own requests. It is used for its attestation, not
-// for its URLs (those are bound to the browser's address): the token comes back
-// here and the request that follows is the Worker's own.
-async function resolveStream(id: string, codec?: "opus" | "aac"): Promise<ResolvedAudioStream> {
-  // Off unless asked for: a browser visit costs Browser Run minutes and only
-  // helps where a token can be minted, so it stays behind an explicit switch.
-  const enabled = (process.env["MAREA_BROWSER_RESOLVER"] ?? "").trim() === "1";
-  const binding = enabled ? await browserBinding() : null;
-  const videoId = toVideoId(id);
-  if (binding && videoId) {
+// Audio the browser downloaded lives in storage (R2, or Workers KV meanwhile)
+// and plays from Marea itself: no signed URL, no expiry, same-origin for every
+// phone. `wait=1` tells the route that a fresh ingest may still be propagating.
+function storedStream(videoId: string, bytes?: number, wait = false): ResolvedAudioStream {
+  return {
+    url: `/api/audio?id=${encodeURIComponent(videoId)}${wait ? "&wait=1" : ""}`,
+    mimeType: "audio/mp4",
+    codec: "aac",
+    bitrate: 128_000,
+    itag: 140,
+    expiresAt: null,
+    ...(bytes ? { contentLength: bytes } : {}),
+  };
+}
+
+function ingestConfig(videoId: string): { uploadUrl: string; token: string } | null {
+  const token = (process.env["MAREA_INGEST_TOKEN"] ?? "").trim();
+  if (!token) return null;
+  let origin = (process.env["MAREA_PUBLIC_URL"] ?? "").trim();
+  if (!origin) {
     try {
-      const integrity = await browserIntegrity(binding, videoId, AbortSignal.timeout(40_000));
-      return await resolveDirectAudioStream(id, AbortSignal.timeout(20_000), codec, integrity);
-    } catch (error) {
-      console.error("[marea] browser token", error instanceof Error ? error.message : error);
+      origin = new URL(getRequestUrl()).origin;
+    } catch {
+      origin = "";
     }
   }
+  if (!origin) return null;
+  return {
+    uploadUrl: `${origin.replace(/\/+$/, "")}/api/ingest?id=${encodeURIComponent(videoId)}`,
+    token,
+  };
+}
+
+// Browser Run allows one new browser every 20 seconds on the free plan, so
+// launches are spaced here and a failure pauses them: a burst of songs must not
+// turn into a burst of rejected browser calls.
+const BROWSER_SPACING_MS = 21_000;
+let lastBrowserLaunch = 0;
+let browserPausedUntil = 0;
+let browserChain: Promise<void> = Promise.resolve();
+
+function browserTurn(): Promise<void> {
+  const next = browserChain.then(async () => {
+    const wait = lastBrowserLaunch + BROWSER_SPACING_MS - Date.now();
+    if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+    lastBrowserLaunch = Date.now();
+  });
+  browserChain = next.catch(() => undefined);
+  return next;
+}
+
+// A Cloudflare browser is the only thing that gets past the bot check on a
+// network where YouTube rejects the Worker's own requests. It downloads the
+// AAC audio and posts the bytes to the ingest endpoint; the phone then streams
+// them from /api/audio.
+async function ingestedStream(id: string): Promise<ResolvedAudioStream | null> {
+  const videoId = toVideoId(id);
+  if (!videoId) return null;
+  try {
+    const stored = await hasStoredAudio(videoId);
+    if (stored !== null) return storedStream(videoId, stored || undefined);
+  } catch (error) {
+    console.error("[marea] audio store head", error instanceof Error ? error.message : error);
+  }
+  const upload = ingestConfig(videoId);
+  if (!upload) return null;
+  const binding = await browserBinding();
+  if (!binding || !(await audioStorageAvailable())) return null;
+  if (Date.now() < browserPausedUntil) return null;
+  await browserTurn();
+  try {
+    const result = await browserDownload(binding, videoId, upload, AbortSignal.timeout(70_000));
+    return storedStream(videoId, result.bytes, true);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : error;
+    console.error("[marea] browser ingest", message);
+    browserPausedUntil = Date.now() + (/429|rate limit/i.test(String(message)) ? 300_000 : 60_000);
+    return null;
+  }
+}
+
+async function resolveStream(id: string, codec?: "opus" | "aac"): Promise<ResolvedAudioStream> {
+  const stored = await ingestedStream(id);
+  if (stored) return stored;
   return resolveDirectAudioStream(id, AbortSignal.timeout(20_000), codec);
 }
 

@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { isAllowedAudioUrl, upstreamRange } from "@/lib/player/audio-proxy";
+import { readStoredAudio, STORED_AUDIO_TYPE } from "@/lib/catalog/audio-store";
 
 const PASS_HEADERS = [
   "content-type",
@@ -33,6 +34,10 @@ const YOUTUBE_CLIENTS: Record<string, { userAgent: string; origin: string }> = {
   },
 };
 
+const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
+const WAIT_ATTEMPTS = 20;
+const WAIT_STEP_MS = 500;
+
 function isGoogleVideo(url: string): boolean {
   try {
     const host = new URL(url).hostname;
@@ -58,11 +63,79 @@ function youtubeHeaders(url: string): Record<string, string> {
   };
 }
 
+function parseRange(
+  header: string | null,
+  total: number,
+): { start: number; end: number } | "invalid" | null {
+  if (!header) return null;
+  const match = /^bytes=(\d*)-(\d*)$/.exec(header.trim());
+  if (!match) return null;
+  const rawStart = match[1] ?? "";
+  const rawEnd = match[2] ?? "";
+  if (!rawStart && !rawEnd) return "invalid";
+  let start: number;
+  let end: number;
+  if (!rawStart) {
+    const suffix = Number(rawEnd);
+    if (!Number.isSafeInteger(suffix) || suffix <= 0) return "invalid";
+    start = Math.max(0, total - suffix);
+    end = total - 1;
+  } else {
+    start = Number(rawStart);
+    end = rawEnd ? Number(rawEnd) : total - 1;
+    if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || end < start) {
+      return "invalid";
+    }
+    end = Math.min(end, total - 1);
+  }
+  if (start >= total || total <= 0) return "invalid";
+  return { start, end };
+}
+
+// Stored audio: the bytes live in R2/KV, so a media element gets plain byte
+// ranges with no upstream dependency and no expiry. `wait=1` covers the short
+// propagation delay of a fresh ingest right after it was uploaded.
+async function serveStored(id: string, request: Request): Promise<Response> {
+  if (!VIDEO_ID.test(id)) return new Response("Not allowed", { status: 400 });
+  const wait = new URL(request.url).searchParams.get("wait") === "1";
+  let bytes: ArrayBuffer | null = null;
+  for (let attempt = 0; attempt < (wait ? WAIT_ATTEMPTS : 1); attempt += 1) {
+    bytes = await readStoredAudio(id).catch(() => null);
+    if (bytes) break;
+    if (attempt + 1 < WAIT_ATTEMPTS) {
+      await new Promise((resolve) => setTimeout(resolve, WAIT_STEP_MS));
+    }
+  }
+  if (!bytes) return new Response("Not found", { status: 404 });
+  const total = bytes.byteLength;
+  const range = parseRange(request.headers.get("range"), total);
+  if (range === "invalid") {
+    return new Response("Range not satisfiable", {
+      status: 416,
+      headers: { "content-range": `bytes */${total}` },
+    });
+  }
+  const start = range ? range.start : 0;
+  const end = range ? range.end : total - 1;
+  const body = range ? bytes.slice(start, end + 1) : bytes;
+  const headers = new Headers({
+    "content-type": STORED_AUDIO_TYPE,
+    "accept-ranges": "bytes",
+    "content-length": String(body.byteLength),
+    "cache-control": "public, max-age=86400, immutable",
+  });
+  if (range) headers.set("content-range", `bytes ${start}-${end}/${total}`);
+  return new Response(body, { status: range ? 206 : 200, headers });
+}
+
 export const Route = createFileRoute("/api/audio")({
   server: {
     handlers: {
       GET: async ({ request }) => {
-        const target = new URL(request.url).searchParams.get("u") ?? "";
+        const params = new URL(request.url).searchParams;
+        const id = params.get("id");
+        if (id && !params.get("u")) return serveStored(id, request);
+        const target = params.get("u") ?? "";
         if (target.length > 8192 || !isAllowedAudioUrl(target)) {
           return new Response("Not allowed", { status: 400 });
         }

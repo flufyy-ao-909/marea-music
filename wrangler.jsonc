@@ -17,4 +17,14 @@
   "browser": {
     "binding": "BROWSER",
   },
+  // Audio the browser downloaded is stored so phones stream it from Marea (the
+  // googlevideo URLs belong to the browser's address). The Worker prefers R2
+  // (binding AUDIO_BUCKET) as soon as that bucket exists; Workers KV holds the
+  // same bytes meanwhile because R2 is not enabled on the account yet.
+  "kv_namespaces": [
+    {
+      "binding": "AUDIO_KV",
+      "id": "a9411476c688405ba58589963d8cd1d9",
+    },
+  ],
 }
