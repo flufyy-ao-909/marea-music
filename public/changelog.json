@@ -1,6 +1,19 @@
 {
   "entries": [
     {
+      "id": "2026-12-22-letras-traducidas-idiomas",
+      "date": "2026-12-22",
+      "title": "Letras traducidas y cuatro idiomas nuevos",
+      "url": "https://marea.flufyy.workers.dev/",
+      "summary": "La letra se puede traducir al idioma de la interfaz, que ahora también habla ruso, japonés, chino y coreano.",
+      "changes": [
+        "Botón Traducir en la letra: la canción muestra debajo de cada línea su traducción al idioma elegido en Ajustes y se puede volver al original con un toque.",
+        "La traducción se hace en el servidor y se guarda 24 horas, así que volver a abrir la canción no repite la petición.",
+        "Cuatro idiomas nuevos para la interfaz: Русский, 日本語, 中文 y 한국어, además de español, inglés, portugués, francés, italiano y alemán.",
+        "La letra ya no redibuja todas las líneas en cada avance del reproductor: solo se actualiza la línea que suena, también cuando hay traducción."
+      ]
+    },
+    {
       "id": "2026-12-15-canciones-guardadas-solas",
       "date": "2026-12-15",
       "title": "Las canciones nuevas se guardan solas, también en iPhone",

@@ -229,6 +229,11 @@ export const es = {
   "settings.taste": "Tus gustos",
   "settings.tasteText": "Artistas y estilos que guían tus recomendaciones.",
   "settings.tasteOpen": "Editar",
+
+  "lyrics.translate": "Traducir",
+  "lyrics.original": "Ver original",
+  "lyrics.translating": "Traduciendo…",
+  "lyrics.translationError": "No se pudo traducir la letra",
 } as const;
 
 export type MessageKey = keyof typeof es;

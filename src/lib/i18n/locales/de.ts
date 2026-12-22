@@ -230,4 +230,9 @@ export const de: Record<MessageKey, string> = {
   "settings.taste": "Dein Geschmack",
   "settings.tasteText": "Artists und Stile, die deine Empfehlungen leiten.",
   "settings.tasteOpen": "Ändern",
+
+  "lyrics.translate": "Übersetzen",
+  "lyrics.original": "Original anzeigen",
+  "lyrics.translating": "Wird übersetzt…",
+  "lyrics.translationError": "Liedtext konnte nicht übersetzt werden",
 };

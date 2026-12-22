@@ -8,10 +8,14 @@ import { pt } from "./locales/pt";
 import { fr } from "./locales/fr";
 import { it } from "./locales/it";
 import { de } from "./locales/de";
+import { ru } from "./locales/ru";
+import { ja } from "./locales/ja";
+import { zh } from "./locales/zh";
+import { ko } from "./locales/ko";
 
 export type { MessageKey };
 
-export type Locale = "es" | "en" | "pt" | "fr" | "it" | "de";
+export type Locale = "es" | "en" | "pt" | "fr" | "it" | "de" | "ru" | "ja" | "zh" | "ko";
 
 export const LOCALES: readonly { id: Locale; label: string; htmlLang: string }[] = [
   { id: "es", label: "Español", htmlLang: "es" },
@@ -20,9 +24,24 @@ export const LOCALES: readonly { id: Locale; label: string; htmlLang: string }[]
   { id: "fr", label: "Français", htmlLang: "fr" },
   { id: "it", label: "Italiano", htmlLang: "it" },
   { id: "de", label: "Deutsch", htmlLang: "de" },
+  { id: "ru", label: "Русский", htmlLang: "ru" },
+  { id: "ja", label: "日本語", htmlLang: "ja" },
+  { id: "zh", label: "中文", htmlLang: "zh-CN" },
+  { id: "ko", label: "한국어", htmlLang: "ko" },
 ];
 
-const DICTIONARIES: Record<Locale, Record<MessageKey, string>> = { es, en, pt, fr, it, de };
+const DICTIONARIES: Record<Locale, Record<MessageKey, string>> = {
+  es,
+  en,
+  pt,
+  fr,
+  it,
+  de,
+  ru,
+  ja,
+  zh,
+  ko,
+};
 
 const STORAGE_KEY = "marea:locale:v1";
 const DEFAULT_LOCALE: Locale = "es";

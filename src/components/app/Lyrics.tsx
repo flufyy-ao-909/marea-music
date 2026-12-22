@@ -10,8 +10,10 @@ import {
   type KeyboardEvent,
 } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { AudioLines, RefreshCw } from "lucide-react";
-import { lyricsLookup } from "@/lib/lyrics/lyrics.functions";
+import { AudioLines, Languages, RefreshCw } from "lucide-react";
+import { lyricsLookup, lyricsTranslate } from "@/lib/lyrics/lyrics.functions";
+import { UI_LOCALE_TARGET } from "@/lib/lyrics/translate";
+import { useI18n } from "@/lib/i18n";
 import type { Track } from "@/lib/music/model";
 import { player } from "@/lib/player/engine";
 import {
@@ -55,12 +57,15 @@ function wordProgress(word: LyricWord, next: LyricWord | undefined, positionMs: 
 function WordLine({
   line,
   active,
-  positionMs,
+  offsetMs,
 }: {
   line: LyricLine;
   active: boolean;
-  positionMs: number;
+  offsetMs: number;
 }) {
+  // Only the active line follows the playhead: the rest return a constant
+  // snapshot, so a position tick does not re-render the whole sheet.
+  const positionMs = usePlayer((s) => (active && line.words?.length ? s.positionMs - offsetMs : 0));
   const words = line.words;
   if (!words?.length) {
     return <span>{line.text}</span>;
@@ -123,7 +128,8 @@ const LyricRow = memo(function LyricRow({
   line,
   index,
   active,
-  positionMs,
+  offsetMs,
+  translation,
   immersive,
   background,
   onSeek,
@@ -132,7 +138,8 @@ const LyricRow = memo(function LyricRow({
   line: LyricLine;
   index: number;
   active: boolean;
-  positionMs: number;
+  offsetMs: number;
+  translation?: string | undefined;
   immersive: boolean;
   background: boolean;
   onSeek: (line: LyricLine) => void;
@@ -182,7 +189,14 @@ const LyricRow = memo(function LyricRow({
           <span className="inline-block size-1.5 rounded-full bg-current" />
         </span>
       ) : (
-        <WordLine line={line} active={active} positionMs={positionMs} />
+        <>
+          <WordLine line={line} active={active} offsetMs={offsetMs} />
+          {translation?.trim() ? (
+            <span className="lyrics-translation mt-1 block text-[0.6em] leading-snug text-muted-foreground/75">
+              {translation}
+            </span>
+          ) : null}
+        </>
       )}
     </div>
   );
@@ -264,10 +278,11 @@ async function fetchLyrics(track: Track): Promise<LyricsResult | null> {
 }
 
 export function LyricsView({ track, immersive = false }: { track: Track; immersive?: boolean }) {
-  const positionMs = usePlayer((s) => s.positionMs);
+  const { locale, t } = useI18n();
   const style = useLyricsStyle();
   const palette = useCoverPalette(track.coverUrl);
   const [following, setFollowing] = useState(true);
+  const [showTranslation, setShowTranslation] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const lineRefs = useRef<Array<HTMLDivElement | null>>([]);
   const resumeTimer = useRef<number | null>(null);
@@ -287,8 +302,35 @@ export function LyricsView({ track, immersive = false }: { track: Track; immersi
     : synced
       ? `${provider} · ${data?.sync === "word" ? "palabra a palabra" : "por líneas"}`
       : "Sin sincronizar";
-  const playhead = positionMs - style.offsetMs;
-  const current = useMemo(() => activeLine(lines, playhead), [lines, playhead]);
+  // Selecting only the active line index keeps the sheet still on every position
+  // tick; the active row subscribes to the clock on its own.
+  const current = usePlayer((s) => activeLine(lines, s.positionMs - style.offsetMs));
+
+  const target = UI_LOCALE_TARGET[locale] ?? "es";
+  const translation = useQuery({
+    queryKey: [
+      "lyrics-translation",
+      track.id,
+      target,
+      lines.length,
+      lines[0]?.text ?? "",
+      lines[lines.length - 1]?.text ?? "",
+    ],
+    enabled: showTranslation && lines.length > 0,
+    staleTime: 24 * 60 * 60_000,
+    retry: 1,
+    queryFn: async () => {
+      const result = await lyricsTranslate({
+        data: {
+          target,
+          lines: lines.slice(0, 250).map((line) => line.text.slice(0, 500)),
+        },
+      });
+      if (!result.ok || !result.lines) throw new Error("translation failed");
+      return result.lines;
+    },
+  });
+  const translatedLines = showTranslation ? translation.data : undefined;
 
   useEffect(() => {
     setFollowing(true);
@@ -340,6 +382,24 @@ export function LyricsView({ track, immersive = false }: { track: Track; immersi
     lineRefs.current[index] = element;
   }, []);
 
+  const translateLabel = showTranslation ? t("lyrics.original") : t("lyrics.translate");
+  const translateButton = (
+    <button
+      type="button"
+      aria-pressed={showTranslation}
+      disabled={!lines.length}
+      onClick={() => setShowTranslation((value) => !value)}
+      title={translation.isError ? t("lyrics.translationError") : undefined}
+      className={cn(
+        "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-black/20 px-3 text-[12px] font-semibold backdrop-blur-xl transition-colors hover:bg-white/10 disabled:opacity-40",
+        showTranslation && "border-white/25 bg-white/[0.12] text-foreground",
+      )}
+    >
+      <Languages className={cn("size-3.5", translation.isFetching && "animate-pulse")} />
+      {translation.isFetching ? t("lyrics.translating") : translateLabel}
+    </button>
+  );
+
   const rootStyle = useMemo(
     () =>
       ({
@@ -385,12 +445,14 @@ export function LyricsView({ track, immersive = false }: { track: Track; immersi
             >
               {sourceLabel}
             </span>
+            {translateButton}
             <LyricsStyleButton compact />
           </span>
         </div>
       )}
 
       <div className={cn("relative min-h-0 flex-1", immersive && "pt-2")}>
+        {immersive && <div className="absolute right-1 top-0 z-20">{translateButton}</div>}
         {isLoading ? (
           <div
             className={cn(
@@ -455,7 +517,8 @@ export function LyricsView({ track, immersive = false }: { track: Track; immersi
                     line={line}
                     index={index}
                     active={index === current}
-                    positionMs={index === current ? playhead : 0}
+                    offsetMs={style.offsetMs}
+                    translation={translatedLines?.[index]}
                     immersive={immersive}
                     background={
                       line.background === true || line.words?.every((w) => w.background) === true
