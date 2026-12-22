@@ -368,7 +368,10 @@ async function resolveStream(id: string, codec?: "opus" | "aac"): Promise<Resolv
     }
   }
   // Resolve AAC so the stored copy is playable on every phone, and keep the
-  // bytes once so later plays never depend on YouTube again.
+  // bytes once so later plays never depend on YouTube again. When the bytes
+  // cannot be stored, keep the stream as a last resort but still try the other
+  // paths first: a stored copy is what survives the lock screen.
+  let earlyStream: ResolvedAudioStream | null = null;
   try {
     const stream = await resolveDirectAudioStream(id, AbortSignal.timeout(20_000), "aac");
     if (videoId && stream.codec === "aac") {
@@ -382,7 +385,7 @@ async function resolveStream(id: string, codec?: "opus" | "aac"): Promise<Resolv
         }
       }
     }
-    return stream;
+    earlyStream = stream;
   } catch (error) {
     console.error("[marea] direct stream", error instanceof Error ? error.message : error);
   }
@@ -455,6 +458,7 @@ async function resolveStream(id: string, codec?: "opus" | "aac"): Promise<Resolv
   }
   const stored = await ingestedStream(id);
   if (stored) return stored;
+  if (earlyStream) return earlyStream;
   return resolveDirectAudioStream(id, AbortSignal.timeout(20_000), codec);
 }
 
