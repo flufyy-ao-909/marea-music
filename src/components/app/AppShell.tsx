@@ -126,10 +126,16 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [currentUserId, providerToken]);
 
   useEffect(() => {
-    loadLocale();
-    loadPlayerPrefs();
-    loadLyricsStyle();
-    setReady(true);
+    let active = true;
+    void loadLocale().finally(() => {
+      if (!active) return;
+      loadPlayerPrefs();
+      loadLyricsStyle();
+      setReady(true);
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {

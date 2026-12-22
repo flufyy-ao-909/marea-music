@@ -22,7 +22,7 @@ export function AgeVerificationPanel({
   profile: Profile | null;
   compact?: boolean;
 }) {
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   const qc = useQueryClient();
   const countries = useMemo(() => sortedCountries(locale), [locale]);
   const declaredAge = profile?.birth_date ? ageFromBirthDate(profile.birth_date) : null;
@@ -51,13 +51,14 @@ export function AgeVerificationPanel({
           <ShieldCheck className="size-4" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[13.5px] font-semibold">Edad verificada</span>
+          <span className="block text-[13.5px] font-semibold">{t("verify.verifiedTitle")}</span>
           <span className="mt-0.5 block text-[12px] leading-relaxed text-muted-foreground">
-            Funciones sociales desbloqueadas
             {profile.country_code
-              ? ` · ${countryName(profile.country_code, locale)} (mínimo ${minSocialAge(profile.country_code)} años)`
-              : ""}
-            .
+              ? t("verify.verifiedMeta", {
+                  country: countryName(profile.country_code, locale),
+                  minAge: minSocialAge(profile.country_code),
+                })
+              : t("verify.verifiedPlain")}
           </span>
         </span>
         <Check className="mt-1 size-4 shrink-0 text-accent" />
@@ -70,22 +71,22 @@ export function AgeVerificationPanel({
     if (pending) return;
     setError("");
     if (!country) {
-      setError("Elige tu país.");
+      setError(t("verify.errorCountry"));
       return;
     }
     if (!birthDate) {
-      setError("Indica tu fecha de nacimiento.");
+      setError(t("verify.errorBirthDate"));
       return;
     }
     if (birthDate > today) {
-      setError("La fecha de nacimiento no puede estar en el futuro.");
+      setError(t("verify.errorFuture"));
       return;
     }
     setPending(true);
     try {
       const result = await verifyAge(birthDate, country);
       if (result.eligible) {
-        toast.success("Edad verificada. Ya puedes usar las funciones sociales.");
+        toast.success(t("verify.success"));
         setEditing(true);
         void qc.invalidateQueries({ queryKey: ["social"] });
         return;
@@ -96,7 +97,8 @@ export function AgeVerificationPanel({
       setEditing(false);
       void qc.invalidateQueries({ queryKey: ["social"] });
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudo verificar la edad.");
+      const message = cause instanceof Error ? cause.message : "";
+      setError(message || t("verify.errorGeneric"));
     } finally {
       setPending(false);
     }
@@ -108,7 +110,7 @@ export function AgeVerificationPanel({
     const info = blocked ?? {
       age: declaredAge ?? 0,
       minAge: declaredMin,
-      country: profile?.country_code ? countryName(profile.country_code, locale) : "tu país",
+      country: profile?.country_code ? countryName(profile.country_code, locale) : "—",
     };
     return (
       <div className={compact ? "" : "mx-auto max-w-2xl"}>
@@ -117,22 +119,24 @@ export function AgeVerificationPanel({
             <CalendarDays className="size-5" />
           </span>
           <h2 className="mt-4 text-[19px] font-bold tracking-[-0.02em]">
-            Funciones sociales bloqueadas
+            {t("verify.blockedTitle")}
           </h2>
           <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">
-            Con los datos que indicaste tienes {info.age} años y en {info.country} la edad mínima
-            para usar las funciones sociales es {info.minAge} años. Puedes seguir escuchando música
-            y usando tu biblioteca; las funciones sociales se desbloquearán cuando cumplas esa edad.
+            {t("verify.blockedText", {
+              age: info.age,
+              country: info.country,
+              minAge: info.minAge,
+            })}
           </p>
           <p className="mt-2 text-[12px] leading-relaxed text-muted-foreground/70">
-            Si te equivocaste al escribir tu fecha o tu país, puedes corregirlo. Consulta la{" "}
+            {t("verify.blockedHint")}{" "}
             <a
               href="/age"
               target="_blank"
               rel="noreferrer"
               className="underline hover:text-foreground"
             >
-              Política de edad
+              {t("verify.agePolicy")}
             </a>
             .
           </p>
@@ -145,7 +149,7 @@ export function AgeVerificationPanel({
             }}
             className="mt-4 inline-flex h-10 items-center justify-center rounded-[10px] border border-white/10 bg-white/[0.05] px-4 text-[12.5px] font-semibold transition-colors hover:bg-white/[0.09]"
           >
-            Corregir fecha o país
+            {t("verify.fix")}
           </button>
         </div>
       </div>
@@ -158,17 +162,15 @@ export function AgeVerificationPanel({
         <span className="flex size-11 items-center justify-center rounded-[13px] bg-accent/10 text-accent">
           <ShieldCheck className="size-5" />
         </span>
-        <h2 className="mt-4 text-[20px] font-bold tracking-[-0.025em]">
-          Verifica tu edad para usar las funciones sociales
-        </h2>
+        <h2 className="mt-4 text-[20px] font-bold tracking-[-0.025em]">{t("verify.title")}</h2>
         <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">
-          El feed, los mensajes, las listas compartidas, las invitaciones, las misiones, las subidas
-          y tu perfil público solo están disponibles a partir de la edad mínima de tu país. Escuchar
-          música sigue abierto para todas las edades.
+          {t("verify.intro")}
         </p>
         <form onSubmit={submit} noValidate className="mt-5 grid gap-4 sm:grid-cols-2">
           <label className="block">
-            <span className="mb-1.5 block text-[12px] font-medium text-muted-foreground">País</span>
+            <span className="mb-1.5 block text-[12px] font-medium text-muted-foreground">
+              {t("verify.country")}
+            </span>
             <select
               value={country}
               disabled={pending}
@@ -178,7 +180,7 @@ export function AgeVerificationPanel({
               }}
               className={fieldClass}
             >
-              <option value="">Elige tu país</option>
+              <option value="">{t("verify.countryPlaceholder")}</option>
               {countries.map((item) => (
                 <option key={item.code} value={item.code}>
                   {item.name}
@@ -188,7 +190,7 @@ export function AgeVerificationPanel({
           </label>
           <label className="block">
             <span className="mb-1.5 block text-[12px] font-medium text-muted-foreground">
-              Fecha de nacimiento
+              {t("verify.birthDate")}
             </span>
             <input
               type="date"
@@ -217,29 +219,27 @@ export function AgeVerificationPanel({
               className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-[11px] bg-headline px-4 text-[13.5px] font-semibold text-[#111308] transition-transform active:scale-[0.99] disabled:opacity-45 sm:w-auto"
             >
               {pending && <Loader2 className="size-4 animate-spin" />}
-              Verificar edad
+              {t("verify.submit")}
             </button>
             <p className="mt-3 text-[11.5px] leading-relaxed text-muted-foreground/65">
-              Marea no pide documentos, selfies ni datos biométricos. Solo guardamos tu fecha de
-              nacimiento, tu país y la fecha en que verificaste la edad, según la{" "}
+              {t("verify.privacyNote")}{" "}
               <a
                 href="/age"
                 target="_blank"
                 rel="noreferrer"
                 className="underline hover:text-foreground"
               >
-                Política de edad
+                {t("verify.agePolicy")}
               </a>{" "}
-              y la{" "}
+              ·{" "}
               <a
                 href="/privacy"
                 target="_blank"
                 rel="noreferrer"
                 className="underline hover:text-foreground"
               >
-                Política de privacidad
+                {t("verify.privacyPolicy")}
               </a>
-              .
             </p>
           </div>
         </form>

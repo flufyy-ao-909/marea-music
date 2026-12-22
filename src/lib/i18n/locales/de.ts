@@ -322,4 +322,49 @@ export const de: Record<MessageKey, string> = {
   "login.legalAccept": "Ich habe gelesen und akzeptiere",
   "login.legalRequired":
     "Du musst die Bedingungen und die Datenschutzerkl\u00e4rung akzeptieren, um dein Konto zu erstellen.",
+  "verify.verifiedTitle": "Alter bestätigt",
+  "verify.verifiedMeta":
+    "Soziale Funktionen freigeschaltet · {country} (mindestens {minAge} Jahre)",
+  "verify.verifiedPlain": "Soziale Funktionen freigeschaltet.",
+  "verify.errorCountry": "Wähle dein Land.",
+  "verify.errorBirthDate": "Gib dein Geburtsdatum an.",
+  "verify.errorFuture": "Das Geburtsdatum darf nicht in der Zukunft liegen.",
+  "verify.errorGeneric": "Das Alter konnte nicht bestätigt werden.",
+  "verify.success": "Alter bestätigt. Du kannst jetzt soziale Funktionen nutzen.",
+  "verify.blockedTitle": "Soziale Funktionen gesperrt",
+  "verify.blockedText":
+    "Mit deinen Angaben bist du {age} Jahre alt und in {country} liegt das Mindestalter für soziale Funktionen bei {minAge} Jahren. Du kannst weiter Musik hören und deine Bibliothek nutzen; soziale Funktionen werden freigeschaltet, sobald du dieses Alter erreichst.",
+  "verify.blockedHint":
+    "Falls du Datum oder Land falsch eingegeben hast, kannst du es korrigieren.",
+  "verify.agePolicy": "Altersrichtlinie",
+  "verify.fix": "Datum oder Land korrigieren",
+  "verify.title": "Bestätige dein Alter, um soziale Funktionen zu nutzen",
+  "verify.intro":
+    "Feed, Nachrichten, geteilte Listen, Einladungen, Missionen, Uploads und dein öffentliches Profil sind erst ab dem Mindestalter deines Landes verfügbar. Musik hören bleibt für alle Altersgruppen offen.",
+  "verify.country": "Land",
+  "verify.countryPlaceholder": "Wähle dein Land",
+  "verify.birthDate": "Geburtsdatum",
+  "verify.submit": "Alter bestätigen",
+  "verify.privacyNote":
+    "Marea verlangt keine Dokumente, Selfies oder biometrischen Daten. Wir speichern nur dein Geburtsdatum, dein Land und das Datum der Altersbestätigung.",
+  "verify.privacyPolicy": "Datenschutzerklärung",
+  "verify.lockedProfile": "Bestätige dein Alter, um dein öffentliches Profil zu bearbeiten.",
+  "verify.lockedCommunity":
+    "Bestätige dein Alter, um dein Discord-Konto zu verifizieren, Leute einzuladen und die Community zu nutzen.",
+  "legalGate.kicker": "Bevor du fortfährst",
+  "legalGate.title": "Akzeptiere die Bedingungen und den Datenschutz",
+  "legalGate.intro":
+    "Um dein Konto zu erstellen und Marea zu nutzen, musst du die Allgemeinen Geschäftsbedingungen und die Datenschutzerklärung akzeptieren. Du kannst auch die Altersrichtlinie lesen.",
+  "legalGate.accept":
+    "Ich habe die Allgemeinen Geschäftsbedingungen und die Datenschutzerklärung gelesen und akzeptiere sie.",
+  "legalGate.errorCheck":
+    "Setze das Häkchen, um die Bedingungen und die Datenschutzerklärung zu akzeptieren.",
+  "legalGate.success": "Bedingungen akzeptiert",
+  "legalGate.errorGeneric": "Die Zustimmung konnte nicht gespeichert werden.",
+  "legalGate.submit": "Akzeptieren und weiter",
+  "legalGate.footnote":
+    "Bei der Zustimmung speichern wir Datum und Version der akzeptierten Dokumente.",
+  "legalGate.switchAccount": "Anderes Konto verwenden",
+  "settings.ageGroup": "Alter und soziale Funktionen",
+  "settings.loadingProfile": "Dein Profil wird geladen…",
 };

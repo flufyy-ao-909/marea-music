@@ -322,4 +322,46 @@ export const it: Record<MessageKey, string> = {
   "login.legalAccept": "Ho letto e accetto",
   "login.legalRequired":
     "Devi accettare i Termini e l'Informativa sulla privacy per creare il tuo account.",
+  "verify.verifiedTitle": "Età verificata",
+  "verify.verifiedMeta": "Funzioni social sbloccate · {country} (minimo {minAge} anni)",
+  "verify.verifiedPlain": "Funzioni social sbloccate.",
+  "verify.errorCountry": "Scegli il tuo paese.",
+  "verify.errorBirthDate": "Indica la tua data di nascita.",
+  "verify.errorFuture": "La data di nascita non può essere nel futuro.",
+  "verify.errorGeneric": "Non è stato possibile verificare l'età.",
+  "verify.success": "Età verificata. Ora puoi usare le funzioni social.",
+  "verify.blockedTitle": "Funzioni social bloccate",
+  "verify.blockedText":
+    "Con i dati che hai indicato hai {age} anni e in {country} l'età minima per usare le funzioni social è {minAge} anni. Puoi continuare ad ascoltare musica e usare la tua libreria; le funzioni social si sbloccheranno quando raggiungerai quell'età.",
+  "verify.blockedHint": "Se hai sbagliato a scrivere la data o il paese, puoi correggerlo.",
+  "verify.agePolicy": "Informativa sull'età",
+  "verify.fix": "Correggi data o paese",
+  "verify.title": "Verifica la tua età per usare le funzioni social",
+  "verify.intro":
+    "Il feed, i messaggi, le playlist condivise, gli inviti, le missioni, i caricamenti e il tuo profilo pubblico sono disponibili solo dall'età minima del tuo paese. L'ascolto della musica resta aperto a tutte le età.",
+  "verify.country": "Paese",
+  "verify.countryPlaceholder": "Scegli il tuo paese",
+  "verify.birthDate": "Data di nascita",
+  "verify.submit": "Verifica età",
+  "verify.privacyNote":
+    "Marea non chiede documenti, selfie né dati biometrici. Salviamo solo la tua data di nascita, il tuo paese e la data in cui hai verificato l'età.",
+  "verify.privacyPolicy": "Informativa sulla privacy",
+  "verify.lockedProfile": "Verifica la tua età per modificare il tuo profilo pubblico.",
+  "verify.lockedCommunity":
+    "Verifica la tua età per verificare il tuo account Discord, invitare persone e usare la community.",
+  "legalGate.kicker": "Prima di continuare",
+  "legalGate.title": "Accetta i Termini e la Privacy",
+  "legalGate.intro":
+    "Per creare il tuo account e usare Marea devi accettare i Termini e condizioni e l'Informativa sulla privacy. Puoi consultare anche l'Informativa sull'età.",
+  "legalGate.accept": "Ho letto e accetto i Termini e condizioni e l'Informativa sulla privacy.",
+  "legalGate.errorCheck":
+    "Spunta la casella per accettare i Termini e l'Informativa sulla privacy.",
+  "legalGate.success": "Condizioni accettate",
+  "legalGate.errorGeneric": "Non è stato possibile salvare l'accettazione.",
+  "legalGate.submit": "Accetta e continua",
+  "legalGate.footnote":
+    "Accettando salviamo la data e la versione dei documenti che hai accettato.",
+  "legalGate.switchAccount": "Usa un altro account",
+  "settings.ageGroup": "Età e funzioni social",
+  "settings.loadingProfile": "Caricamento del tuo profilo…",
 };

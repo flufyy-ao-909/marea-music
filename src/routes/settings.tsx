@@ -36,7 +36,7 @@ import { linkDiscordAccount } from "@/lib/social/invites";
 import { useMyProfile } from "@/lib/social/feed-queries";
 import { AgeVerificationPanel } from "@/components/verification/AgeVerificationPanel";
 import { cn } from "@/lib/utils";
-import { LOCALES, useI18n, type Locale } from "@/lib/i18n";
+import { LOCALES, useI18n, useT, type Locale } from "@/lib/i18n";
 
 export const Route = createFileRoute("/settings")({
   head: pageHead("Ajustes"),
@@ -47,13 +47,14 @@ const row =
   "flex w-full items-center justify-between gap-4 rounded-[15px] px-4 py-3.5 text-left transition-colors hover:bg-white/[0.045]";
 
 function LockedSocial({ text }: { text: string }) {
+  const t = useT();
   return (
     <div className="flex items-start gap-3 px-4 py-3.5">
       <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-white/[0.06] text-muted-foreground">
         <ShieldCheck className="size-4" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[13.5px] font-medium">Funciones sociales bloqueadas</span>
+        <span className="block text-[13.5px] font-medium">{t("verify.blockedTitle")}</span>
         <span className="mt-0.5 block text-[12px] leading-relaxed text-muted-foreground">
           {text}
         </span>
@@ -244,22 +245,18 @@ function Settings() {
         </label>
       </Group>
 
-      <Group title="Edad y funciones sociales">
+      <Group title={t("settings.ageGroup")}>
         <div className="px-4 py-4">
           {profile.data ? (
             <AgeVerificationPanel profile={profile.data} compact />
           ) : (
-            <p className="text-[12.5px] text-muted-foreground">Cargando tu perfil…</p>
+            <p className="text-[12.5px] text-muted-foreground">{t("settings.loadingProfile")}</p>
           )}
         </div>
       </Group>
 
       <Group title={t("settings.profile")}>
-        {socialVerified ? (
-          <ProfileEditor />
-        ) : (
-          <LockedSocial text="Verifica tu edad para editar tu perfil público." />
-        )}
+        {socialVerified ? <ProfileEditor /> : <LockedSocial text={t("verify.lockedProfile")} />}
       </Group>
 
       <Group title={t("settings.taste")}>
@@ -361,7 +358,7 @@ function Settings() {
 
       <Group title={t("settings.community")}>
         {!socialVerified ? (
-          <LockedSocial text="Verifica tu edad para verificar tu cuenta con Discord, invitar y usar la comunidad." />
+          <LockedSocial text={t("verify.lockedCommunity")} />
         ) : (
           <>
             {profile.data?.verified_at || discord || inDiscord ? (

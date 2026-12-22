@@ -326,6 +326,47 @@ export const es = {
   "login.legalAccept": "He leído y acepto",
   "login.legalRequired":
     "Debes aceptar los Términos y la Política de privacidad para crear tu cuenta.",
+  "verify.verifiedTitle": "Edad verificada",
+  "verify.verifiedMeta": "Funciones sociales desbloqueadas · {country} (mínimo {minAge} años)",
+  "verify.verifiedPlain": "Funciones sociales desbloqueadas.",
+  "verify.errorCountry": "Elige tu país.",
+  "verify.errorBirthDate": "Indica tu fecha de nacimiento.",
+  "verify.errorFuture": "La fecha de nacimiento no puede estar en el futuro.",
+  "verify.errorGeneric": "No se pudo verificar la edad.",
+  "verify.success": "Edad verificada. Ya puedes usar las funciones sociales.",
+  "verify.blockedTitle": "Funciones sociales bloqueadas",
+  "verify.blockedText":
+    "Con los datos que indicaste tienes {age} años y en {country} la edad mínima para usar las funciones sociales es {minAge} años. Puedes seguir escuchando música y usando tu biblioteca; las funciones sociales se desbloquearán cuando cumplas esa edad.",
+  "verify.blockedHint": "Si te equivocaste al escribir tu fecha o tu país, puedes corregirlo.",
+  "verify.agePolicy": "Política de edad",
+  "verify.fix": "Corregir fecha o país",
+  "verify.title": "Verifica tu edad para usar las funciones sociales",
+  "verify.intro":
+    "El feed, los mensajes, las listas compartidas, las invitaciones, las misiones, las subidas y tu perfil público solo están disponibles a partir de la edad mínima de tu país. Escuchar música sigue abierto para todas las edades.",
+  "verify.country": "País",
+  "verify.countryPlaceholder": "Elige tu país",
+  "verify.birthDate": "Fecha de nacimiento",
+  "verify.submit": "Verificar edad",
+  "verify.privacyNote":
+    "Marea no pide documentos, selfies ni datos biométricos. Solo guardamos tu fecha de nacimiento, tu país y la fecha en que verificaste la edad.",
+  "verify.privacyPolicy": "Política de privacidad",
+  "verify.lockedProfile": "Verifica tu edad para editar tu perfil público.",
+  "verify.lockedCommunity":
+    "Verifica tu edad para verificar tu cuenta con Discord, invitar y usar la comunidad.",
+  "legalGate.kicker": "Antes de continuar",
+  "legalGate.title": "Acepta los Términos y la Privacidad",
+  "legalGate.intro":
+    "Para crear tu cuenta y usar Marea necesitas aceptar los Términos y condiciones y la Política de privacidad. Puedes consultar también la Política de edad.",
+  "legalGate.accept": "He leído y acepto los Términos y condiciones y la Política de privacidad.",
+  "legalGate.errorCheck": "Marca la casilla para aceptar los Términos y la Política de privacidad.",
+  "legalGate.success": "Condiciones aceptadas",
+  "legalGate.errorGeneric": "No se pudo guardar la aceptación.",
+  "legalGate.submit": "Aceptar y continuar",
+  "legalGate.footnote":
+    "Al aceptar guardamos la fecha y la versión de los documentos que aceptaste.",
+  "legalGate.switchAccount": "Usar otra cuenta",
+  "settings.ageGroup": "Edad y funciones sociales",
+  "settings.loadingProfile": "Cargando tu perfil…",
 } as const;
 
 export type MessageKey = keyof typeof es;

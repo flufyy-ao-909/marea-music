@@ -325,4 +325,47 @@ export const fr: Record<MessageKey, string> = {
   "login.legalAccept": "J'ai lu et j'accepte",
   "login.legalRequired":
     "Tu dois accepter les Conditions et la Politique de confidentialité pour créer ton compte.",
+  "verify.verifiedTitle": "Âge vérifié",
+  "verify.verifiedMeta": "Fonctionnalités sociales débloquées · {country} (minimum {minAge} ans)",
+  "verify.verifiedPlain": "Fonctionnalités sociales débloquées.",
+  "verify.errorCountry": "Choisis ton pays.",
+  "verify.errorBirthDate": "Indique ta date de naissance.",
+  "verify.errorFuture": "La date de naissance ne peut pas être dans le futur.",
+  "verify.errorGeneric": "Impossible de vérifier l'âge.",
+  "verify.success": "Âge vérifié. Tu peux maintenant utiliser les fonctionnalités sociales.",
+  "verify.blockedTitle": "Fonctionnalités sociales bloquées",
+  "verify.blockedText":
+    "Avec les informations indiquées, tu as {age} ans et dans {country} l'âge minimum pour les fonctionnalités sociales est de {minAge} ans. Tu peux toujours écouter de la musique et utiliser ta bibliothèque ; les fonctionnalités sociales se débloqueront à cet âge.",
+  "verify.blockedHint": "Si tu t'es trompé dans la date ou le pays, tu peux le corriger.",
+  "verify.agePolicy": "Politique d'âge",
+  "verify.fix": "Corriger la date ou le pays",
+  "verify.title": "Vérifie ton âge pour utiliser les fonctionnalités sociales",
+  "verify.intro":
+    "Le fil, les messages, les listes partagées, les invitations, les missions, les envois et ton profil public ne sont disponibles qu'à partir de l'âge minimum de ton pays. L'écoute de musique reste ouverte à tous les âges.",
+  "verify.country": "Pays",
+  "verify.countryPlaceholder": "Choisis ton pays",
+  "verify.birthDate": "Date de naissance",
+  "verify.submit": "Vérifier l'âge",
+  "verify.privacyNote":
+    "Marea ne demande pas de documents, de selfies ni de données biométriques. Nous enregistrons seulement ta date de naissance, ton pays et la date de vérification de l'âge.",
+  "verify.privacyPolicy": "Politique de confidentialité",
+  "verify.lockedProfile": "Vérifie ton âge pour modifier ton profil public.",
+  "verify.lockedCommunity":
+    "Vérifie ton âge pour vérifier ton compte Discord, inviter des personnes et utiliser la communauté.",
+  "legalGate.kicker": "Avant de continuer",
+  "legalGate.title": "Accepte les Conditions et la Confidentialité",
+  "legalGate.intro":
+    "Pour créer ton compte et utiliser Marea, tu dois accepter les Conditions générales et la Politique de confidentialité. Tu peux aussi consulter la Politique d'âge.",
+  "legalGate.accept":
+    "J'ai lu et j'accepte les Conditions générales et la Politique de confidentialité.",
+  "legalGate.errorCheck":
+    "Coche la case pour accepter les Conditions et la Politique de confidentialité.",
+  "legalGate.success": "Conditions acceptées",
+  "legalGate.errorGeneric": "Impossible d'enregistrer l'acceptation.",
+  "legalGate.submit": "Accepter et continuer",
+  "legalGate.footnote":
+    "En acceptant, nous enregistrons la date et la version des documents acceptés.",
+  "legalGate.switchAccount": "Utiliser un autre compte",
+  "settings.ageGroup": "Âge et fonctionnalités sociales",
+  "settings.loadingProfile": "Chargement de ton profil…",
 };

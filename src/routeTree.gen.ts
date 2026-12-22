@@ -31,6 +31,7 @@ import { Route as AlbumIdRouteImport } from './routes/album.$id'
 import { Route as ApiAudioRouteImport } from './routes/api/audio'
 import { Route as ApiIngestRouteImport } from './routes/api/ingest'
 import { Route as ApiLaunchRouteImport } from './routes/api/launch'
+import { Route as ApiLocaleRouteImport } from './routes/api/locale'
 import { Route as ArtistIdRouteImport } from './routes/artist.$id'
 import { Route as CollectionIdRouteImport } from './routes/collection.$id'
 import { Route as LibraryIndexRouteImport } from './routes/library.index'
@@ -152,6 +153,11 @@ const ApiLaunchRoute = ApiLaunchRouteImport.update({
   path: '/api/launch',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiLocaleRoute = ApiLocaleRouteImport.update({
+  id: '/api/locale',
+  path: '/api/locale',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ArtistIdRoute = ArtistIdRouteImport.update({
   id: '/artist/$id',
   path: '/artist/$id',
@@ -226,6 +232,7 @@ export interface FileRoutesByFullPath {
   '/api/audio': typeof ApiAudioRoute
   '/api/ingest': typeof ApiIngestRoute
   '/api/launch': typeof ApiLaunchRoute
+  '/api/locale': typeof ApiLocaleRoute
   '/artist/$id': typeof ArtistIdRoute
   '/collection/$id': typeof CollectionIdRoute
   '/library/liked': typeof LibraryLikedRoute
@@ -260,6 +267,7 @@ export interface FileRoutesByTo {
   '/api/audio': typeof ApiAudioRoute
   '/api/ingest': typeof ApiIngestRoute
   '/api/launch': typeof ApiLaunchRoute
+  '/api/locale': typeof ApiLocaleRoute
   '/artist/$id': typeof ArtistIdRoute
   '/collection/$id': typeof CollectionIdRoute
   '/library/liked': typeof LibraryLikedRoute
@@ -295,6 +303,7 @@ export interface FileRoutesById {
   '/api/audio': typeof ApiAudioRoute
   '/api/ingest': typeof ApiIngestRoute
   '/api/launch': typeof ApiLaunchRoute
+  '/api/locale': typeof ApiLocaleRoute
   '/artist/$id': typeof ArtistIdRoute
   '/collection/$id': typeof CollectionIdRoute
   '/library/liked': typeof LibraryLikedRoute
@@ -331,6 +340,7 @@ export interface FileRouteTypes {
     | '/api/audio'
     | '/api/ingest'
     | '/api/launch'
+    | '/api/locale'
     | '/artist/$id'
     | '/collection/$id'
     | '/library/liked'
@@ -365,6 +375,7 @@ export interface FileRouteTypes {
     | '/api/audio'
     | '/api/ingest'
     | '/api/launch'
+    | '/api/locale'
     | '/artist/$id'
     | '/collection/$id'
     | '/library/liked'
@@ -399,6 +410,7 @@ export interface FileRouteTypes {
     | '/api/audio'
     | '/api/ingest'
     | '/api/launch'
+    | '/api/locale'
     | '/artist/$id'
     | '/collection/$id'
     | '/library/liked'
@@ -434,6 +446,7 @@ export interface RootRouteChildren {
   ApiAudioRoute: typeof ApiAudioRoute
   ApiIngestRoute: typeof ApiIngestRoute
   ApiLaunchRoute: typeof ApiLaunchRoute
+  ApiLocaleRoute: typeof ApiLocaleRoute
   ArtistIdRoute: typeof ArtistIdRoute
   CollectionIdRoute: typeof CollectionIdRoute
   LibraryLikedRoute: typeof LibraryLikedRoute
@@ -602,6 +615,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiLaunchRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/locale': {
+      id: '/api/locale'
+      path: '/api/locale'
+      fullPath: '/api/locale'
+      preLoaderRoute: typeof ApiLocaleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/artist/$id': {
       id: '/artist/$id'
       path: '/artist/$id'
@@ -698,6 +718,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAudioRoute: ApiAudioRoute,
   ApiIngestRoute: ApiIngestRoute,
   ApiLaunchRoute: ApiLaunchRoute,
+  ApiLocaleRoute: ApiLocaleRoute,
   ArtistIdRoute: ArtistIdRoute,
   CollectionIdRoute: CollectionIdRoute,
   LibraryLikedRoute: LibraryLikedRoute,

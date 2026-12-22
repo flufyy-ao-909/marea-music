@@ -81,20 +81,44 @@ export function setLocale(locale: Locale): void {
   listeners.forEach((listener) => listener());
 }
 
-// Call from an effect: localStorage and `document` are browser-only.
-export function loadLocale(): void {
+function applyLocale(next: Locale): void {
+  if (next !== current) {
+    current = next;
+    listeners.forEach((listener) => listener());
+  }
+  applyDocumentLang();
+}
+
+async function localeFromIp(): Promise<Locale | null> {
+  try {
+    const response = await fetch("/api/locale", {
+      headers: { accept: "application/json" },
+      signal: AbortSignal.timeout(3500),
+    });
+    if (!response.ok) return null;
+    const data = (await response.json()) as { locale?: unknown };
+    return isLocale(data.locale) ? data.locale : null;
+  } catch {
+    return null;
+  }
+}
+
+// Call from an effect: localStorage and `document` are browser-only. A manual
+// choice saved in Settings wins; otherwise the language follows the IP country
+// (then the browser language, then Spanish).
+export async function loadLocale(): Promise<void> {
   let stored: string | null = null;
   try {
     stored = localStorage.getItem(STORAGE_KEY);
   } catch {
     stored = null;
   }
-  const next = isLocale(stored) ? stored : (fromBrowser() ?? DEFAULT_LOCALE);
-  if (next !== current) {
-    current = next;
-    listeners.forEach((listener) => listener());
+  if (isLocale(stored)) {
+    applyLocale(stored);
+    return;
   }
-  applyDocumentLang();
+  const next = (await localeFromIp()) ?? fromBrowser() ?? DEFAULT_LOCALE;
+  applyLocale(next);
 }
 
 function applyDocumentLang(): void {
