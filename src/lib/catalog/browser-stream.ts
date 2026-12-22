@@ -35,6 +35,9 @@ interface MobileClient {
   nameHeader: string;
   userAgent: string;
   extra: Record<string, string | number>;
+  platform: string;
+  platformVersion: string;
+  model: string;
 }
 
 const MOBILE_CLIENTS: MobileClient[] = [
@@ -44,6 +47,9 @@ const MOBILE_CLIENTS: MobileClient[] = [
     nameHeader: "3",
     userAgent: "com.google.android.youtube/20.10.38 (Linux; U; Android 14) gzip",
     extra: { osName: "Android", osVersion: "14", androidSdkVersion: 34 },
+    platform: "Android",
+    platformVersion: "14",
+    model: "Pixel 8",
   },
   {
     name: "IOS",
@@ -56,6 +62,26 @@ const MOBILE_CLIENTS: MobileClient[] = [
       osName: "iPhone",
       osVersion: "18.3.2.22D82",
     },
+    platform: "iOS",
+    platformVersion: "18.3.2",
+    model: "iPhone",
+  },
+  {
+    name: "VISIONOS",
+    version: "1.04",
+    nameHeader: "101",
+    userAgent:
+      "com.google.visionos.youtube/1.04(RealityDevice17,1; U; CPU visionOS 26_6_0 like Mac OS X; en_US)",
+    extra: {
+      osName: "visionOS",
+      osVersion: "26.6.0.23O770",
+      deviceMake: "Apple",
+      deviceModel: "RealityDevice17,1",
+      platform: "MOBILE",
+    },
+    platform: "visionOS",
+    platformVersion: "26.6.0",
+    model: "Apple Vision Pro",
   },
   {
     name: "ANDROID_VR",
@@ -72,8 +98,34 @@ const MOBILE_CLIENTS: MobileClient[] = [
       buildId: "SQ3A.220605.009.A1",
       packageName: "com.google.android.apps.youtube.vr.oculus",
     },
+    platform: "Android",
+    platformVersion: "12",
+    model: "Quest 3",
   },
 ];
+
+// The browser would otherwise send desktop client hints next to the mobile UA,
+// which does not look like the app the client headers claim to be.
+function mobileMetadata(client: MobileClient) {
+  const brands = [
+    { brand: "Chromium", version: "134" },
+    { brand: "Google Chrome", version: "134" },
+    { brand: "Not:A-Brand", version: "24" },
+  ];
+  return {
+    brands,
+    fullVersionList: [
+      { brand: "Chromium", version: "134.0.0.0" },
+      { brand: "Google Chrome", version: "134.0.0.0" },
+      { brand: "Not:A-Brand", version: "24.0.0.0" },
+    ],
+    platform: client.platform,
+    platformVersion: client.platformVersion,
+    architecture: "arm",
+    model: client.model,
+    mobile: true,
+  };
+}
 
 // The binding only exists on Workers. In `vite dev` the import cannot resolve,
 // so the caller keeps using plain HTTP resolution.
@@ -93,15 +145,20 @@ export async function browserBinding(): Promise<BrowserBinding | null> {
 // Runs inside the YouTube origin page: reads the visitor identity from the
 // public home HTML so the mobile player call carries a real session.
 async function visitorDataInPage(): Promise<string> {
-  try {
-    const response = await fetch("https://www.youtube.com/?hl=en&gl=US", {
-      credentials: "include",
-    });
-    const html = await response.text();
-    return /"visitorData":"([^"]+)"/.exec(html)?.[1] ?? "";
-  } catch {
-    return "";
+  for (const credentials of ["include", "omit"] as const) {
+    try {
+      const response = await fetch("https://www.youtube.com/?hl=en&gl=US", {
+        credentials,
+        cache: "no-store",
+      });
+      const html = await response.text();
+      const match = /"visitorData":"([^"]+)"/.exec(html);
+      if (match?.[1]) return match[1];
+    } catch {
+      // Try the other credential mode.
+    }
   }
+  return "";
 }
 
 // Runs inside the YouTube origin page: calls the player API with a mobile
@@ -110,6 +167,7 @@ async function mobilePlayerInPage(
   videoId: string,
   client: MobileClient,
   visitorData: string,
+  withCookies: boolean,
 ): Promise<{ ok: boolean; stage: string; detail: string; url?: string; contentLength?: number }> {
   try {
     const response = await fetch("https://www.youtube.com/youtubei/v1/player?prettyPrint=false", {
@@ -138,11 +196,15 @@ async function mobilePlayerInPage(
           user: { lockedSafetyMode: false },
         },
       }),
-      credentials: "omit",
+      credentials: withCookies ? "include" : "omit",
       referrerPolicy: "no-referrer",
     });
     if (!response.ok) {
-      return { ok: false, stage: "player", detail: `HTTP ${response.status}` };
+      return {
+        ok: false,
+        stage: "player",
+        detail: `HTTP ${response.status} vd=${visitorData ? visitorData.length : 0}`,
+      };
     }
     let payload: {
       playabilityStatus?: { status?: string; reason?: string };
@@ -163,7 +225,13 @@ async function mobilePlayerInPage(
     const status = payload.playabilityStatus?.status ?? "";
     const reason = String(payload.playabilityStatus?.reason ?? "").slice(0, 90);
     if (status !== "OK") {
-      return { ok: false, stage: "player", detail: `${status} ${reason}`.trim() };
+      return {
+        ok: false,
+        stage: "player",
+        detail: `${status} ${reason} vd=${visitorData ? visitorData.length : 0}${
+          withCookies ? " ck" : ""
+        }`.trim(),
+      };
     }
     const adaptive = Array.isArray(payload.streamingData?.adaptiveFormats)
       ? payload.streamingData.adaptiveFormats
@@ -208,78 +276,180 @@ async function uploadInPage(
   contentLength: number,
 ) {
   try {
-    const chunkSize = 512 * 1024;
-    const modes = [
-      { name: "query+header", query: true, header: true },
-      { name: "header", query: false, header: true },
-      { name: "query", query: true, header: false },
-      { name: "plain", query: false, header: false },
-    ];
-    const probeEnd = contentLength > 0 ? Math.min(chunkSize - 1, contentLength - 1) : chunkSize - 1;
-    const diagnostics: string[] = [];
-    let mode: { name: string; query: boolean; header: boolean } | null = null;
-    let first: {
+    const chunkSize = 1024 * 1024;
+    const maxBytes = 20 * 1024 * 1024;
+    // A player URL can already carry a query `range`; keeping it would conflict
+    // with the ranges this function asks for.
+    let cleanUrl = audioUrl;
+    let hadRangeParam = false;
+    try {
+      const parsed = new URL(audioUrl);
+      hadRangeParam = parsed.searchParams.has("range");
+      parsed.searchParams.delete("range");
+      cleanUrl = parsed.toString();
+    } catch {
+      cleanUrl = audioUrl;
+    }
+    let clen = 0;
+    try {
+      clen = Number(new URL(cleanUrl).searchParams.get("clen")) || 0;
+    } catch {
+      clen = 0;
+    }
+
+    interface Piece {
       data: Uint8Array;
       status: number;
       contentRange: string | null;
-    } | null = null;
-    for (const candidate of modes) {
-      const url = candidate.query ? `${audioUrl}&range=0-${probeEnd}` : audioUrl;
-      const headers = candidate.header ? { range: `bytes=0-${probeEnd}` } : {};
+    }
+    interface Attempt {
+      ok: boolean;
+      piece?: Piece;
+      detail: string;
+    }
+    const request = async (
+      useQuery: boolean,
+      useHeader: boolean,
+      range: string,
+    ): Promise<Attempt> => {
+      const url = useQuery
+        ? `${cleanUrl}${cleanUrl.includes("?") ? "&" : "?"}range=${range}`
+        : cleanUrl;
+      const headers = useHeader ? { range: `bytes=${range}` } : {};
       try {
         const res = await fetch(url, { headers, credentials: "omit" });
+        const contentRange = res.headers.get("content-range");
         if (res.ok || res.status === 206) {
           const data = new Uint8Array(await res.arrayBuffer());
           if (data.byteLength) {
-            mode = candidate;
-            first = { data, status: res.status, contentRange: res.headers.get("content-range") };
-            break;
+            return {
+              ok: true,
+              piece: { data, status: res.status, contentRange },
+              detail: `${res.status} ${data.byteLength}b`,
+            };
           }
-          diagnostics.push(`${candidate.name}: empty ${res.status}`);
-        } else {
-          const text = (await res.text().catch(() => "")).slice(0, 80);
-          diagnostics.push(`${candidate.name}: ${res.status} ${text}`.trim());
+          return { ok: false, detail: `empty ${res.status}` };
         }
-      } catch {
-        diagnostics.push(`${candidate.name}: network`);
-      }
-    }
-    if (!mode || !first) {
-      return { ok: false, status: 0, bytes: 0, stage: "media", detail: diagnostics.join(" | ") };
-    }
-
-    const parts: Uint8Array[] = [first.data];
-    let offset = first.data.byteLength;
-    let total = contentLength > 0 ? contentLength : 0;
-    const sizeMatch = first.contentRange ? /\/(\d+)$/.exec(first.contentRange) : null;
-    if (sizeMatch?.[1]) total = Number(sizeMatch[1]) || total;
-    if (first.status === 200) total = offset;
-    while ((total === 0 || offset < total) && parts.length < 48) {
-      const end = total > 0 ? Math.min(offset + chunkSize - 1, total - 1) : offset + chunkSize - 1;
-      const url = mode.query ? `${audioUrl}&range=${offset}-${end}` : audioUrl;
-      const headers = mode.header ? { range: `bytes=${offset}-${end}` } : {};
-      const res = await fetch(url, { headers, credentials: "omit" });
-      if (!res.ok && res.status !== 206) {
+        const text = (await res.text().catch(() => "")).slice(0, 60);
         return {
           ok: false,
-          status: res.status,
-          bytes: 0,
+          detail: `${res.status} ${text} cr=${contentRange ?? ""}`.trim(),
+        };
+      } catch {
+        return { ok: false, detail: "network" };
+      }
+    };
+
+    type Mode = { name: string; query: boolean; header: boolean };
+    const modes: Mode[] = [
+      { name: "header", query: false, header: true },
+      { name: "query", query: true, header: false },
+      { name: "query+header", query: true, header: true },
+      { name: "plain", query: false, header: false },
+    ];
+    const diagnostics: string[] = [];
+    let mode: Mode | null = null;
+    let pieces: Uint8Array[] = [];
+    let offset = 0;
+    let total = contentLength > 0 ? contentLength : clen;
+    // One full-range request first: the browser egress address can change
+    // between requests and googlevideo binds the URL to that address, so a
+    // second request may be rejected even when the first one worked.
+    for (const candidate of modes) {
+      const range = total > 0 ? `0-${total - 1}` : "0-";
+      const attempt = await request(candidate.query, candidate.header, range);
+      if (!attempt.ok || !attempt.piece) {
+        diagnostics.push(`${candidate.name} full: ${attempt.detail}`);
+        continue;
+      }
+      const piece = attempt.piece;
+      const sizeMatch = piece.contentRange ? /\/(\d+)$/.exec(piece.contentRange) : null;
+      if (sizeMatch?.[1]) total = Number(sizeMatch[1]) || total;
+      if (piece.status === 200) total = piece.data.byteLength;
+      if (total === 0) total = piece.data.byteLength;
+      mode = candidate;
+      pieces = [piece.data];
+      offset = piece.data.byteLength;
+      break;
+    }
+    if (!mode) {
+      // Some servers reject a whole-file range; fall back to a small probe.
+      const probeEnd = total > 0 ? Math.min(chunkSize - 1, total - 1) : chunkSize - 1;
+      for (const candidate of modes) {
+        const attempt = await request(candidate.query, candidate.header, `0-${probeEnd}`);
+        if (!attempt.ok || !attempt.piece) {
+          diagnostics.push(`${candidate.name}: ${attempt.detail}`);
+          continue;
+        }
+        const piece = attempt.piece;
+        const sizeMatch = piece.contentRange ? /\/(\d+)$/.exec(piece.contentRange) : null;
+        if (sizeMatch?.[1]) total = Number(sizeMatch[1]) || total;
+        if (piece.status === 200) total = piece.data.byteLength;
+        mode = candidate;
+        pieces = [piece.data];
+        offset = piece.data.byteLength;
+        break;
+      }
+    }
+    if (!mode) {
+      return {
+        ok: false,
+        status: 0,
+        bytes: 0,
+        stage: "media",
+        detail: `hadRange=${hadRangeParam ? "yes" : "no"} clen=${clen}; ${diagnostics.join(" | ")}`,
+      };
+    }
+    if (offset > maxBytes) {
+      return { ok: false, status: 0, bytes: 0, stage: "media", detail: `too large ${offset}` };
+    }
+    while ((total === 0 || offset < total) && pieces.length < 24) {
+      const end = total > 0 ? Math.min(offset + chunkSize - 1, total - 1) : offset + chunkSize - 1;
+      let attempt = await request(mode.query, mode.header, `${offset}-${end}`);
+      if (!attempt.ok && mode.name !== "query") {
+        // Fall back to the query range for this chunk if the chosen shape fails.
+        const retry = await request(true, false, `${offset}-${end}`);
+        if (retry.ok) {
+          mode = { name: "query", query: true, header: false };
+          attempt = retry;
+        }
+      }
+      if (!attempt.ok || !attempt.piece) {
+        return {
+          ok: false,
+          status: 0,
+          bytes: offset,
           stage: "media",
-          detail: `chunk ${offset}: ${res.status}`,
+          detail: `chunk ${offset}-${end} (${mode.name}): ${attempt.detail} total=${total} got=${offset} hadRange=${hadRangeParam ? "yes" : "no"}`,
         };
       }
-      const data = new Uint8Array(await res.arrayBuffer());
-      if (!data.byteLength) break;
-      parts.push(data);
-      offset += data.byteLength;
-      if (res.status === 200) break;
-      if (total === 0 && data.byteLength < chunkSize) break;
+      const piece = attempt.piece;
+      if (piece.status === 200) {
+        pieces = [piece.data];
+        offset = piece.data.byteLength;
+        break;
+      }
+      pieces.push(piece.data);
+      offset += piece.data.byteLength;
+      if (offset > maxBytes) {
+        return { ok: false, status: 0, bytes: 0, stage: "media", detail: `too large ${offset}` };
+      }
+      if (total === 0 && piece.data.byteLength < chunkSize) break;
     }
-    const length = parts.reduce((sum, part) => sum + part.byteLength, 0);
+    const length = pieces.reduce((sum, part) => sum + part.byteLength, 0);
     if (!length) return { ok: false, status: 0, bytes: 0, stage: "media", detail: "no bytes" };
+    if (total > 0 && length < total) {
+      return {
+        ok: false,
+        status: 0,
+        bytes: length,
+        stage: "media",
+        detail: `incomplete ${length}/${total} (${mode.name})`,
+      };
+    }
     const body = new Uint8Array(length);
     let at = 0;
-    for (const part of parts) {
+    for (const part of pieces) {
       body.set(part, at);
       at += part.byteLength;
     }
@@ -375,49 +545,75 @@ export async function browserDownload(
     } catch (error) {
       throw new Error(`No browser download (navigation: ${String(error).slice(0, 120)})`);
     }
-    let visitorData = "";
-    try {
-      visitorData = (await page.evaluate(visitorDataInPage)) as string;
-    } catch {
-      visitorData = "";
-    }
-    for (const client of MOBILE_CLIENTS) {
-      if (signal?.aborted) throw new Error("Resolution cancelled.");
+    const readVisitor = async (): Promise<string> => {
       try {
-        await page.setUserAgent(client.userAgent);
+        return (await page.evaluate(visitorDataInPage)) as string;
       } catch {
-        // The request still carries the client headers.
+        return "";
       }
-      let played: { ok: boolean; stage: string; detail: string; url?: string; contentLength?: number };
+    };
+    let visitorData = await readVisitor();
+    let refreshed = false;
+    const play = async (client: MobileClient, withCookies: boolean) => {
       try {
-        played = (await page.evaluate(
+        return (await page.evaluate(
           mobilePlayerInPage as (...args: unknown[]) => Promise<unknown>,
           videoId,
           client,
           visitorData,
-        )) as typeof played;
+          withCookies,
+        )) as { ok: boolean; stage: string; detail: string; url?: string; contentLength?: number };
       } catch (error) {
-        notes.push(`${client.name}: evaluate ${String(error).slice(0, 80)}`);
-        continue;
+        return {
+          ok: false,
+          stage: "evaluate",
+          detail: String(error).slice(0, 80),
+          url: undefined,
+          contentLength: 0,
+        };
       }
-      if (!played.ok || !played.url) {
-        notes.push(`${client.name} ${played.stage}: ${played.detail}`);
-        continue;
+    };
+    for (const client of MOBILE_CLIENTS) {
+      if (signal?.aborted) throw new Error("Resolution cancelled.");
+      try {
+        await page.setUserAgent(client.userAgent, mobileMetadata(client));
+      } catch {
+        try {
+          await page.setUserAgent(client.userAgent);
+        } catch {
+          // The request still carries the client headers.
+        }
       }
-      const outcome = await uploadFromPage(
-        page as unknown as PageLike,
-        played.url,
-        played.contentLength ?? 0,
-        upload,
-      );
-      if (outcome.ok && outcome.bytes > 0) {
-        return { bytes: outcome.bytes };
+      for (const withCookies of [true, false]) {
+        const played = await play(client, withCookies);
+        const label = `${client.name}${withCookies ? " ck" : ""}`;
+        if (!played.ok || !played.url) {
+          notes.push(`${label} ${played.stage}: ${played.detail}`);
+          if (
+            !refreshed &&
+            /sign in|login_required|bot|confirm/i.test(`${played.stage} ${played.detail}`)
+          ) {
+            refreshed = true;
+            visitorData = await readVisitor();
+          }
+          continue;
+        }
+        const outcome = await uploadFromPage(
+          page as unknown as PageLike,
+          played.url,
+          played.contentLength ?? 0,
+          upload,
+        );
+        if (outcome.ok && outcome.bytes > 0) {
+          return { bytes: outcome.bytes };
+        }
+        notes.push(
+          `${label} ${outcome.stage ?? "upload"}: ${outcome.status}${
+            outcome.detail ? ` (${outcome.detail})` : ""
+          }`,
+        );
+        break;
       }
-      notes.push(
-        `${client.name} ${outcome.stage ?? "upload"}: ${outcome.status}${
-          outcome.detail ? ` (${outcome.detail})` : ""
-        }`,
-      );
     }
     throw new Error(`No browser download (${notes.join(" | ")})`);
   } finally {

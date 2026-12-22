@@ -1,6 +1,19 @@
 {
   "entries": [
     {
+      "id": "2026-12-22-navegador-movil-canciones",
+      "date": "2026-12-22",
+      "title": "El navegador de Cloudflare guarda canciones nuevas con un cliente móvil",
+      "url": "https://marea.flufyy.workers.dev/",
+      "summary": "Cuando la petición directa del servidor falla, Cloudflare pide el audio como un móvil desde su propia IP y Marea lo guarda para escucharlo en cualquier dispositivo.",
+      "changes": [
+        "El navegador de Cloudflare llama a YouTube con clientes móviles (Android, iOS, visionOS y Android VR) desde su propia dirección y recibe una URL de audio válida para esa IP.",
+        "Descarga el AAC completo dentro de la página y lo sube a Marea, que lo guarda y lo sirve desde /api/audio en cualquier móvil.",
+        "Se usa como alternativa cuando el Worker recibe el control de bots de YouTube, antes de devolver el error.",
+        "Las canciones nuevas ya guardadas se reproducen al instante aunque YouTube vuelva a bloquear la petición."
+      ]
+    },
+    {
       "id": "2026-12-22-traduccion-letras-fiable",
       "date": "2026-12-22",
       "title": "La letra ya se traduce siempre y los textos de la app están completos",
