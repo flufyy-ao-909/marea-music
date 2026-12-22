@@ -22,31 +22,33 @@ import { useLyricsStyle } from "@/lib/player/lyrics-style";
 import { largeCover, type Track } from "@/lib/music/model";
 import { setUi } from "@/lib/ui-state";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n";
 
 function Queue() {
+  const t = useT();
   const { queue, index: currentIndex } = usePlayer((s) => ({ queue: s.queue, index: s.index }));
   const upcoming = queue.slice(currentIndex + 1);
   const now = queue[currentIndex];
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex shrink-0 items-center gap-2 px-2 pb-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground/60">
-        <ListMusic className="size-3.5" /> Cola
+        <ListMusic className="size-3.5" /> {t("common.queue")}
       </div>
       <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto pb-6">
         {now && (
           <>
             <p className="px-2 pb-2 text-[12px] font-semibold uppercase tracking-wider text-muted-foreground">
-              Sonando ahora
+              {t("player.nowPlaying")}
             </p>
             <QueueRow track={now} active onClick={() => player().toggle()} />
           </>
         )}
         <p className="px-2 pb-2 pt-5 text-[12px] font-semibold uppercase tracking-wider text-muted-foreground">
-          A continuación
+          {t("player.upNext")}
         </p>
         {!upcoming.length && (
           <p className="px-2 text-[14px] leading-relaxed text-muted-foreground">
-            La cola está vacía. Con reproducción automática seguirá con canciones parecidas.
+            {t("player.queueEmpty")}
           </p>
         )}
         {upcoming.map((track, index) => (
@@ -73,6 +75,7 @@ function QueueRow({
   onClick: () => void;
   onRemove?: () => void;
 }) {
+  const t = useT();
   return (
     <div className="group flex items-center gap-1 rounded-[12px] pr-1 transition-colors hover:bg-fill-hover">
       <button
@@ -92,7 +95,7 @@ function QueueRow({
       {onRemove && (
         <button
           type="button"
-          aria-label="Quitar de la cola"
+          aria-label={t("player.removeFromQueue")}
           onClick={onRemove}
           className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground opacity-0 hover:text-foreground group-hover:opacity-100 max-md:opacity-100"
         >
@@ -103,10 +106,10 @@ function QueueRow({
   );
 }
 
-function sourceLabel(source: string | null) {
-  if (source === "stream") return "Audio de YouTube";
-  if (source === "youtube") return "Video de YouTube";
-  return "Cargando";
+function sourceLabel(source: string | null, t: ReturnType<typeof useT>) {
+  if (source === "stream") return t("player.sourceStream");
+  if (source === "youtube") return t("player.sourceYoutube");
+  return t("common.loading");
 }
 
 function ControlsDock({
@@ -120,6 +123,7 @@ function ControlsDock({
   error: string | null;
   onToggle: (next: "queue" | "lyrics") => void;
 }) {
+  const t = useT();
   return (
     <div
       style={{ paddingBottom: "max(env(safe-area-inset-bottom), 14px)" }}
@@ -158,7 +162,7 @@ function ControlsDock({
           <div className="flex flex-1 items-center justify-around gap-1 md:flex-none md:justify-end md:gap-2">
             <button
               type="button"
-              aria-label="Letra"
+              aria-label={t("common.lyrics")}
               aria-pressed={panel === "lyrics"}
               onClick={() => onToggle("lyrics")}
               className={cn(
@@ -172,7 +176,7 @@ function ControlsDock({
             </button>
             <button
               type="button"
-              aria-label="Ecualizador"
+              aria-label={t("common.equalizer")}
               onClick={() => setUi({ equalizerOpen: true })}
               className="flex size-10 items-center justify-center rounded-full text-muted-foreground transition-all hover:bg-white/10 hover:text-foreground active:scale-90"
             >
@@ -180,7 +184,7 @@ function ControlsDock({
             </button>
             <button
               type="button"
-              aria-label="Cola"
+              aria-label={t("common.queue")}
               aria-pressed={panel === "queue"}
               onClick={() => onToggle("queue")}
               className={cn(
@@ -245,6 +249,7 @@ function LyricsNowPlaying({ track, error }: { track: Track; error: string | null
 }
 
 export function FullscreenPlayer() {
+  const t = useT();
   const open = usePlayer((s) => s.fullscreen);
   const panel = usePlayer((s) => s.panel);
   const source = usePlayer((s) => s.source);
@@ -289,7 +294,7 @@ export function FullscreenPlayer() {
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Reproductor"
+      aria-label={t("player.player")}
       className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-background animate-in fade-in duration-300"
     >
       <AmbientStage src={big || undefined} animated={animatedBackground} variant="stage" />
@@ -303,7 +308,7 @@ export function FullscreenPlayer() {
         <button
           ref={closeRef}
           type="button"
-          aria-label="Cerrar reproductor"
+          aria-label={t("player.close")}
           onClick={() => setPlayerState({ fullscreen: false })}
           className="flex size-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-black/20 backdrop-blur-xl transition-colors hover:bg-white/10"
         >
@@ -311,7 +316,7 @@ export function FullscreenPlayer() {
         </button>
         <div className="pointer-events-none min-w-0 flex-1 text-center">
           <p className="truncate text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-            {lyricsStage ? "Marea" : sourceLabel(source)}
+            {lyricsStage ? "Marea" : sourceLabel(source, t)}
           </p>
           <p className="mt-1 truncate text-[11px] text-muted-foreground/55">
             {lyricsStage ? track.title : "Marea"}
@@ -322,7 +327,7 @@ export function FullscreenPlayer() {
           {lyricsStage && (
             <button
               type="button"
-              aria-label="Cola"
+              aria-label={t("common.queue")}
               onClick={() => toggle("queue")}
               className="hidden size-10 items-center justify-center rounded-full border border-white/10 bg-black/20 text-muted-foreground backdrop-blur-xl transition-colors hover:bg-white/10 hover:text-foreground lg:flex"
             >

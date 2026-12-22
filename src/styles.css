@@ -482,8 +482,15 @@
   color: var(--lyric-sung);
 }
 
-.lyrics-line.is-active > span:not(.lyrics-word) {
+.lyrics-line.is-active > span:not(.lyrics-word):not(.lyrics-translation) {
   color: var(--lyric-sung);
+}
+
+/* The translation stays quiet under the original line, even while it is the
+   active one: no shimmer, no karaoke fill, just muted readable text. */
+.lyrics-line > span.lyrics-translation {
+  color: var(--muted-foreground);
+  opacity: 0.92;
 }
 
 /* The fill is a gradient clipped to the glyphs: the sung part keeps the cover
@@ -581,8 +588,12 @@
 
 /* Lines without word timings keep the old full-width gradient sweep, so the
    Marea and Aurora scenes still shimmer end to end. */
-.lyrics-mode-effects .lyrics-line.is-active > span:not(.lyrics-word):not(.lyrics-dots),
-.lyrics-mode-aurora .lyrics-line.is-active > span:not(.lyrics-word):not(.lyrics-dots) {
+.lyrics-mode-effects
+  .lyrics-line.is-active
+  > span:not(.lyrics-word):not(.lyrics-dots):not(.lyrics-translation),
+.lyrics-mode-aurora
+  .lyrics-line.is-active
+  > span:not(.lyrics-word):not(.lyrics-dots):not(.lyrics-translation) {
   background-image: linear-gradient(
     100deg,
     color-mix(in oklab, var(--foreground) 94%, white) 0%,

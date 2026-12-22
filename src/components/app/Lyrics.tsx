@@ -12,7 +12,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { AudioLines, Languages, RefreshCw } from "lucide-react";
 import { lyricsLookup, lyricsTranslate } from "@/lib/lyrics/lyrics.functions";
-import { UI_LOCALE_TARGET } from "@/lib/lyrics/translate";
+import { UI_LOCALE_TARGET, translateLyricsLines } from "@/lib/lyrics/translate";
 import { useI18n } from "@/lib/i18n";
 import type { Track } from "@/lib/music/model";
 import { player } from "@/lib/player/engine";
@@ -192,7 +192,7 @@ const LyricRow = memo(function LyricRow({
         <>
           <WordLine line={line} active={active} offsetMs={offsetMs} />
           {translation?.trim() ? (
-            <span className="lyrics-translation mt-1 block text-[0.6em] leading-snug text-muted-foreground/75">
+            <span className="lyrics-translation mt-1 block text-[0.6em] font-normal leading-snug tracking-normal text-muted-foreground">
               {translation}
             </span>
           ) : null}
@@ -300,8 +300,8 @@ export function LyricsView({ track, immersive = false }: { track: Track; immersi
   const sourceLabel = !lines.length
     ? ""
     : synced
-      ? `${provider} · ${data?.sync === "word" ? "palabra a palabra" : "por líneas"}`
-      : "Sin sincronizar";
+      ? `${provider} · ${data?.sync === "word" ? t("lyrics.wordByWord") : t("lyrics.byLine")}`
+      : t("lyrics.unsynced");
   // Selecting only the active line index keeps the sheet still on every position
   // tick; the active row subscribes to the clock on its own.
   const current = usePlayer((s) => activeLine(lines, s.positionMs - style.offsetMs));
@@ -320,14 +320,21 @@ export function LyricsView({ track, immersive = false }: { track: Track; immersi
     staleTime: 24 * 60 * 60_000,
     retry: 1,
     queryFn: async () => {
-      const result = await lyricsTranslate({
-        data: {
-          target,
-          lines: lines.slice(0, 250).map((line) => line.text.slice(0, 500)),
-        },
-      });
-      if (!result.ok || !result.lines) throw new Error("translation failed");
-      return result.lines;
+      const payload = {
+        target,
+        lines: lines.slice(0, 250).map((line) => line.text.slice(0, 500)),
+      };
+      try {
+        const result = await lyricsTranslate({ data: payload });
+        if (result.ok && result.lines) return result.lines;
+      } catch {
+        // The server could not reach the translator; try from this device.
+      }
+      // The translation endpoint allows cross-origin calls, so the phone or PC
+      // can ask directly when the Worker address is rate-limited.
+      const direct = await translateLyricsLines(payload.lines, target);
+      if (!direct) throw new Error("translation failed");
+      return direct;
     },
   });
   const translatedLines = showTranslation ? translation.data : undefined;
@@ -433,11 +440,11 @@ export function LyricsView({ track, immersive = false }: { track: Track; immersi
       {!immersive && (
         <div className="relative flex shrink-0 items-center justify-between gap-3 px-1 pb-3">
           <span className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground/60">
-            <AudioLines className="size-3.5" /> Letra
+            <AudioLines className="size-3.5" /> {t("common.lyrics")}
           </span>
           <span className="flex items-center gap-2">
             <span
-              title={synced ? `Letra de ${provider}` : undefined}
+              title={synced ? t("lyrics.byProvider", { provider }) : undefined}
               className={cn(
                 "max-w-[15ch] truncate rounded-full px-2 py-0.5 text-[10px] font-medium",
                 synced ? "bg-fill text-muted-foreground" : "text-muted-foreground/50",
@@ -453,13 +460,21 @@ export function LyricsView({ track, immersive = false }: { track: Track; immersi
 
       <div className={cn("relative min-h-0 flex-1", immersive && "pt-2")}>
         {immersive && <div className="absolute right-1 top-0 z-20">{translateButton}</div>}
+        {showTranslation && translation.isError && !translation.isFetching && (
+          <p
+            role="status"
+            className="absolute left-1/2 top-12 z-20 -translate-x-1/2 whitespace-nowrap rounded-full border border-destructive/30 bg-black/65 px-3 py-1 text-[11px] text-destructive backdrop-blur-xl"
+          >
+            {t("lyrics.translationError")}
+          </p>
+        )}
         {isLoading ? (
           <div
             className={cn(
               "space-y-6 px-1 pt-8",
               immersive && "mx-auto w-full max-w-[720px] pt-[18vh]",
             )}
-            aria-label="Buscando la letra"
+            aria-label={t("lyrics.searching")}
           >
             {SKELETON_WIDTHS.map((width, index) => (
               <div
@@ -479,10 +494,9 @@ export function LyricsView({ track, immersive = false }: { track: Track; immersi
               <AudioLines className="size-5" />
             </span>
             <div>
-              <p className="text-[16px] font-semibold">No encontramos esta letra</p>
+              <p className="text-[16px] font-semibold">{t("lyrics.notFound")}</p>
               <p className="mt-1 max-w-[34ch] text-[13px] leading-relaxed text-muted-foreground">
-                Probamos varias versiones del título y del artista. Puedes reintentar por si el
-                proveedor tarda en responder.
+                {t("lyrics.notFoundText")}
               </p>
             </div>
             <button
@@ -490,7 +504,8 @@ export function LyricsView({ track, immersive = false }: { track: Track; immersi
               onClick={() => void refetch()}
               className="inline-flex h-10 items-center gap-2 rounded-full border border-white/10 bg-white/[0.06] px-4 text-[13px] font-semibold transition-colors hover:bg-white/[0.1]"
             >
-              <RefreshCw className={cn("size-3.5", isFetching && "animate-spin")} /> Buscar de nuevo
+              <RefreshCw className={cn("size-3.5", isFetching && "animate-spin")} />
+              {t("lyrics.searchAgain")}
             </button>
           </div>
         ) : (
@@ -499,7 +514,7 @@ export function LyricsView({ track, immersive = false }: { track: Track; immersi
               ref={scrollRef}
               onWheel={pauseFollow}
               onTouchMove={pauseFollow}
-              aria-label="Letra de la canción"
+              aria-label={t("lyrics.label")}
               className={cn(
                 "no-scrollbar lyrics-mask h-full overflow-y-auto overscroll-contain px-1",
                 immersive ? "pb-[42%] pt-[30%] md:pb-[38%] md:pt-[26%]" : "pb-[38%] pt-[24%]",
@@ -535,7 +550,7 @@ export function LyricsView({ track, immersive = false }: { track: Track; immersi
                 onClick={resumeFollow}
                 className="marea-glass absolute bottom-3 left-1/2 z-10 -translate-x-1/2 rounded-full px-4 py-2 text-[12px] font-semibold text-foreground shadow-xl"
               >
-                Volver a la letra
+                {t("lyrics.follow")}
               </button>
             )}
           </>

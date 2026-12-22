@@ -1,6 +1,8 @@
-// Translates lyric lines to the language of the interface. Every request is
-// made from the server, so the browser never talks to the translation service
-// and there is no key or CORS problem. The result is cached briefly.
+// Translates lyric lines to the language of the interface. Every line travels
+// as its own `q` field of the Chrome translate endpoint, which answers with one
+// pair [translated, source] per line. That keeps line breaks exact and lets the
+// same function run on the server or, if the Worker address is rate-limited, in
+// the browser (the endpoint sends `Access-Control-Allow-Origin: *`).
 export const TRANSLATION_TARGETS = [
   "es",
   "en",
@@ -30,66 +32,84 @@ export const UI_LOCALE_TARGET: Record<string, TranslationTarget> = {
   ko: "ko",
 };
 
+const ENDPOINT = "https://clients5.google.com/translate_a/t";
 const USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36";
-const MAX_CHUNK_CHARS = 1100;
+const MAX_BATCH_LINES = 20;
+const MAX_BATCH_CHARS = 1100;
+const ATTEMPTS = 3;
 const CACHE_TTL_MS = 24 * 60 * 60_000;
 const CACHE_LIMIT = 300;
 
 const cache = new Map<string, { at: number; value: string[] }>();
 
-async function requestTranslation(text: string, target: TranslationTarget): Promise<string | null> {
-  const params = new URLSearchParams({
-    client: "gtx",
-    sl: "auto",
-    tl: target,
-    dt: "t",
-    q: text,
-  });
-  try {
-    const response = await fetch(
-      `https://translate.googleapis.com/translate_a/single?${params.toString()}`,
-      {
-        headers: { Accept: "application/json", "User-Agent": USER_AGENT },
-        signal: AbortSignal.timeout(9_000),
-      },
-    );
-    if (!response.ok) return null;
-    const body = (await response.json()) as unknown;
-    const segments = Array.isArray(body) ? (body[0] as unknown) : null;
-    if (!Array.isArray(segments)) return null;
-    let out = "";
-    for (const segment of segments) {
-      if (Array.isArray(segment) && typeof segment[0] === "string") out += segment[0];
-    }
-    return out;
-  } catch {
-    return null;
-  }
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function translateChunk(
-  lines: string[],
-  target: TranslationTarget,
-): Promise<string[] | null> {
-  const translated = await requestTranslation(lines.join("\n"), target);
-  if (translated !== null) {
-    const parts = translated.replace(/\n+$/, "").split("\n");
-    if (parts.length === lines.length) {
-      return parts.map((part) => part.trim());
-    }
-  }
-  // Line breaks changed in the answer; ask one by one so each line keeps its
-  // place under the original lyric.
+async function requestOnce(lines: string[], target: TranslationTarget): Promise<string[] | null> {
+  const params = new URLSearchParams({ client: "dict-chrome-ex", sl: "auto", tl: target });
+  for (const line of lines) params.append("q", line);
+  const response = await fetch(`${ENDPOINT}?${params.toString()}`, {
+    headers: { Accept: "application/json", "User-Agent": USER_AGENT },
+    signal: AbortSignal.timeout(9_000),
+  });
+  if (!response.ok) return null;
+  const body = (await response.json()) as unknown;
+  if (!Array.isArray(body)) return null;
   const out: string[] = [];
-  for (const line of lines) {
-    if (!line.trim()) {
-      out.push("");
+  for (const item of body) {
+    if (Array.isArray(item) && typeof item[0] === "string") out.push(item[0]);
+    else if (typeof item === "string") out.push(item);
+    else return null;
+  }
+  return out.length === lines.length ? out : null;
+}
+
+async function requestBatch(lines: string[], target: TranslationTarget): Promise<string[] | null> {
+  for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
+    try {
+      const out = await requestOnce(lines, target);
+      if (out) return out;
+    } catch {
+      // Network error or timeout: wait a moment and ask again.
+    }
+    if (attempt + 1 < ATTEMPTS) await sleep(350 * (attempt + 1));
+  }
+  return null;
+}
+
+async function translateAll(lines: string[], target: TranslationTarget): Promise<string[] | null> {
+  const out: string[] = [];
+  let start = 0;
+  while (start < lines.length) {
+    const indexes: number[] = [];
+    let chars = 0;
+    let end = start;
+    while (end < lines.length && indexes.length < MAX_BATCH_LINES) {
+      const line = lines[end] ?? "";
+      if (line.trim()) {
+        if (indexes.length && chars + line.length > MAX_BATCH_CHARS) break;
+        indexes.push(end);
+        chars += line.length;
+      }
+      end += 1;
+    }
+    if (!indexes.length) {
+      // Only blank lines in this slice: nothing to ask the translator.
+      out.push(...lines.slice(start, end));
+      start = end;
       continue;
     }
-    const single = await requestTranslation(line, target);
-    if (single === null) return null;
-    out.push(single.trim());
+    const texts = indexes.map((index) => lines[index] ?? "");
+    const translated = await requestBatch(texts, target);
+    if (!translated) return null;
+    const part = lines.slice(start, end);
+    indexes.forEach((lineIndex, position) => {
+      part[lineIndex - start] = translated[position] ?? "";
+    });
+    out.push(...part);
+    start = end;
   }
   return out;
 }
@@ -109,23 +129,7 @@ export async function translateLyricsLines(
   const key = `${target}|${lines.join("\n")}`;
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.value;
-
-  const out: string[] = [];
-  let index = 0;
-  while (index < lines.length) {
-    const chunk: string[] = [];
-    let chars = 0;
-    while (index < lines.length) {
-      const line = lines[index] ?? "";
-      if (chunk.length && chars + line.length > MAX_CHUNK_CHARS) break;
-      chunk.push(line);
-      chars += line.length + 1;
-      index += 1;
-    }
-    const translated = await translateChunk(chunk, target);
-    if (translated === null) return null;
-    out.push(...translated);
-  }
-  remember(key, out);
-  return out;
+  const value = await translateAll(lines, target);
+  if (value) remember(key, value);
+  return value;
 }

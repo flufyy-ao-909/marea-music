@@ -131,7 +131,8 @@ function Settings() {
     );
   }, [qc, t]);
 
-  const name = account?.displayName || account?.username || account?.email || "Tu cuenta";
+  const name =
+    account?.displayName || account?.username || account?.email || t("settings.yourAccount");
   const avatar = useMyAvatar();
 
   const changePassword = async () => {
@@ -188,7 +189,7 @@ function Settings() {
           <div className="min-w-0 flex-1">
             <p className="truncate text-[18px] font-bold tracking-[-0.02em]">{name}</p>
             <p className="mt-0.5 truncate text-[13px] text-muted-foreground">
-              {account?.email || "Cuenta de Marea"}
+              {account?.email || t("settings.accountOf")}
             </p>
           </div>
           <span className="hidden rounded-full border border-white/10 bg-black/20 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-white/55 sm:block">
@@ -248,20 +249,22 @@ function Settings() {
         </button>
       </Group>
 
-      <Group title="Tu música">
+      <Group title={t("settings.yourMusic")}>
         <button type="button" onClick={() => setImportOpen(true)} className={row}>
           <span className="flex min-w-0 items-center gap-3">
             <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-white/[0.06]">
               <Music4 className="size-4 text-accent" />
             </span>
             <span>
-              <span className="block text-[14px] font-medium">Importar favoritos</span>
+              <span className="block text-[14px] font-medium">{t("settings.importFavorites")}</span>
               <span className="block text-[12px] text-muted-foreground">
-                Trae a Me gusta tus canciones de Spotify o YouTube, o pega tu lista.
+                {t("settings.importFavoritesText")}
               </span>
             </span>
           </span>
-          <span className="shrink-0 text-[12px] font-semibold text-accent">Abrir</span>
+          <span className="shrink-0 text-[12px] font-semibold text-accent">
+            {t("settings.open")}
+          </span>
         </button>
       </Group>
 
@@ -332,12 +335,12 @@ function Settings() {
                 <ShieldCheck className="size-4" />
               </span>
               <span>
-                <span className="block text-[14px] font-medium">Cuenta verificada</span>
+                <span className="block text-[14px] font-medium">{t("settings.verified")}</span>
                 <span className="block text-[12px] text-muted-foreground">
                   {profile.data?.discord_username || discord?.username
                     ? `@${profile.data?.discord_username || discord?.username} · `
                     : ""}
-                  Discord vinculado al bot de Marea.
+                  {t("settings.discordLinked")}
                 </span>
               </span>
             </span>
@@ -350,9 +353,9 @@ function Settings() {
                 <MessageCircle className="size-4 text-accent" />
               </span>
               <span>
-                <span className="block text-[14px] font-medium">Verificar con Discord</span>
+                <span className="block text-[14px] font-medium">{t("settings.verifyDiscord")}</span>
                 <span className="block text-[12px] text-muted-foreground">
-                  Vincula tu cuenta, entra al servidor y el bot te da el rol al reaccionar ✅.
+                  {t("settings.verifyDiscordText")}
                 </span>
               </span>
             </span>
@@ -366,15 +369,17 @@ function Settings() {
               <Gift className="size-4 text-[#f5c26b]" />
             </span>
             <span>
-              <span className="block text-[14px] font-medium">Invitaciones</span>
+              <span className="block text-[14px] font-medium">{t("settings.invites")}</span>
               <span className="block text-[12px] text-muted-foreground">
                 {invites.data?.count
-                  ? `${invites.data.count} personas con tu código · premios de personalización`
-                  : "Comparte tu código y desbloquea marcos y etiquetas."}
+                  ? t("settings.invitesCount", { count: invites.data.count })
+                  : t("settings.invitesHint")}
               </span>
             </span>
           </span>
-          <span className="shrink-0 text-[12px] font-semibold text-accent">Ver</span>
+          <span className="shrink-0 text-[12px] font-semibold text-accent">
+            {t("settings.view")}
+          </span>
         </Link>
       </Group>
 
@@ -433,8 +438,8 @@ function Settings() {
       <ImportFavoritesDialog open={importOpen} onClose={() => setImportOpen(false)} />
 
       <div className="mt-8 px-1 text-[11px] leading-relaxed text-muted-foreground/50">
-        <p>Marea · beta</p>
-        <p className="mt-1">Tu cuenta, tu música y tus listas en un solo lugar.</p>
+        <p>{t("settings.beta")}</p>
+        <p className="mt-1">{t("settings.footer")}</p>
       </div>
     </div>
   );

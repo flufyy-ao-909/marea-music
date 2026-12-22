@@ -1,6 +1,19 @@
 {
   "entries": [
     {
+      "id": "2026-12-22-traduccion-letras-fiable",
+      "date": "2026-12-22",
+      "title": "La letra ya se traduce siempre y los textos de la app están completos",
+      "url": "https://marea.flufyy.workers.dev/",
+      "summary": "La traducción de la letra usa un traductor más estable y, si el servidor falla, la pide tu propio dispositivo. También se tradujeron el reproductor, el panel de estilo de letra y los ajustes que faltaban.",
+      "changes": [
+        "La letra se traduce por líneas con un servicio distinto, con reintentos y una copia directa desde el móvil o el PC si el servidor recibe un límite de peticiones.",
+        "La traducción se ve debajo de cada línea con un color suave, sin mezclarse con el barrido de la letra activa, y avisa si no se pudo traducir.",
+        "El reproductor a pantalla completa, la cola, el panel de estilo de letra y los ajustes ya no dejan textos fijos en español: cambian con el idioma elegido.",
+        "Las diez lenguas tienen las claves nuevas traducidas, incluidas ruso, japonés, chino y coreano."
+      ]
+    },
+    {
       "id": "2026-12-22-letras-traducidas-idiomas",
       "date": "2026-12-22",
       "title": "Letras traducidas y cuatro idiomas nuevos",
