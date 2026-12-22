@@ -303,4 +303,8 @@ export const ru: Record<MessageKey, string> = {
   "settings.accountOf": " Marea",
   "settings.beta": "Marea ",
   "settings.footer": "Ваша учетная запись, ваша музыка и ваши списки в одном месте.",
+  "legal.terms": "Условия",
+  "legal.privacy": "Конфиденциальность",
+  "legal.age": "Возраст",
+  "login.ageHint": "Для социальных функций действует минимальный возраст, который зависит от страны.",
 };

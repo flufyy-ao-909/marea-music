@@ -298,6 +298,27 @@ function LaunchPage() {
           </div>
         </section>
       </section>
+
+      <footer className="mx-auto mt-10 flex max-w-4xl flex-wrap items-center justify-center gap-x-4 gap-y-1 px-5 text-[11.5px] text-white/45 md:px-8">
+        <a
+          href="/terms"
+          className="underline-offset-4 transition-colors hover:text-white/80 hover:underline"
+        >
+          Términos
+        </a>
+        <a
+          href="/privacy"
+          className="underline-offset-4 transition-colors hover:text-white/80 hover:underline"
+        >
+          Privacidad
+        </a>
+        <a
+          href="/age"
+          className="underline-offset-4 transition-colors hover:text-white/80 hover:underline"
+        >
+          Edad y funciones sociales
+        </a>
+      </footer>
     </div>
   );
 }

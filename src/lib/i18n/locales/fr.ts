@@ -318,4 +318,8 @@ export const fr: Record<MessageKey, string> = {
   "settings.accountOf": "Compte de Marea",
   "settings.beta": "Marea · bêta",
   "settings.footer": "Votre compte, votre musique et vos listes en un seul endroit.",
+  "legal.terms": "Conditions",
+  "legal.privacy": "Confidentialité",
+  "legal.age": "Âge",
+  "login.ageHint": "Les fonctions sociales ont un âge minimum selon votre pays.",
 };

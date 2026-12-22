@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AgeRouteImport } from './routes/age'
 import { Route as ArchivoRouteImport } from './routes/archivo'
 import { Route as CintaRouteImport } from './routes/cinta'
 import { Route as FaroRouteImport } from './routes/faro'
@@ -20,9 +21,11 @@ import { Route as MessagesRouteImport } from './routes/messages'
 import { Route as MissionsRouteImport } from './routes/missions'
 import { Route as NaufragioRouteImport } from './routes/naufragio'
 import { Route as PeopleRouteImport } from './routes/people'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RadioRouteImport } from './routes/radio'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as UploadsRouteImport } from './routes/uploads'
 import { Route as AlbumIdRouteImport } from './routes/album.$id'
 import { Route as ApiAudioRouteImport } from './routes/api/audio'
@@ -42,6 +45,11 @@ import { Route as ApiDiscordVerifyRouteImport } from './routes/api/discord.verif
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AgeRoute = AgeRouteImport.update({
+  id: '/age',
+  path: '/age',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ArchivoRoute = ArchivoRouteImport.update({
@@ -94,6 +102,11 @@ const PeopleRoute = PeopleRouteImport.update({
   path: '/people',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RadioRoute = RadioRouteImport.update({
   id: '/radio',
   path: '/radio',
@@ -107,6 +120,11 @@ const SearchRoute = SearchRouteImport.update({
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const UploadsRoute = UploadsRouteImport.update({
@@ -187,6 +205,7 @@ const ApiDiscordVerifyRoute = ApiDiscordVerifyRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/age': typeof AgeRoute
   '/archivo': typeof ArchivoRoute
   '/cinta': typeof CintaRoute
   '/faro': typeof FaroRoute
@@ -197,9 +216,11 @@ export interface FileRoutesByFullPath {
   '/missions': typeof MissionsRoute
   '/naufragio': typeof NaufragioRoute
   '/people': typeof PeopleRoute
+  '/privacy': typeof PrivacyRoute
   '/radio': typeof RadioRoute
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
+  '/terms': typeof TermsRoute
   '/uploads': typeof UploadsRoute
   '/album/$id': typeof AlbumIdRoute
   '/api/audio': typeof ApiAudioRoute
@@ -218,6 +239,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/age': typeof AgeRoute
   '/archivo': typeof ArchivoRoute
   '/cinta': typeof CintaRoute
   '/faro': typeof FaroRoute
@@ -228,9 +250,11 @@ export interface FileRoutesByTo {
   '/missions': typeof MissionsRoute
   '/naufragio': typeof NaufragioRoute
   '/people': typeof PeopleRoute
+  '/privacy': typeof PrivacyRoute
   '/radio': typeof RadioRoute
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
+  '/terms': typeof TermsRoute
   '/uploads': typeof UploadsRoute
   '/album/$id': typeof AlbumIdRoute
   '/api/audio': typeof ApiAudioRoute
@@ -250,6 +274,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/age': typeof AgeRoute
   '/archivo': typeof ArchivoRoute
   '/cinta': typeof CintaRoute
   '/faro': typeof FaroRoute
@@ -260,9 +285,11 @@ export interface FileRoutesById {
   '/missions': typeof MissionsRoute
   '/naufragio': typeof NaufragioRoute
   '/people': typeof PeopleRoute
+  '/privacy': typeof PrivacyRoute
   '/radio': typeof RadioRoute
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
+  '/terms': typeof TermsRoute
   '/uploads': typeof UploadsRoute
   '/album/$id': typeof AlbumIdRoute
   '/api/audio': typeof ApiAudioRoute
@@ -283,6 +310,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/age'
     | '/archivo'
     | '/cinta'
     | '/faro'
@@ -293,9 +321,11 @@ export interface FileRouteTypes {
     | '/missions'
     | '/naufragio'
     | '/people'
+    | '/privacy'
     | '/radio'
     | '/search'
     | '/settings'
+    | '/terms'
     | '/uploads'
     | '/album/$id'
     | '/api/audio'
@@ -314,6 +344,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/age'
     | '/archivo'
     | '/cinta'
     | '/faro'
@@ -324,9 +355,11 @@ export interface FileRouteTypes {
     | '/missions'
     | '/naufragio'
     | '/people'
+    | '/privacy'
     | '/radio'
     | '/search'
     | '/settings'
+    | '/terms'
     | '/uploads'
     | '/album/$id'
     | '/api/audio'
@@ -345,6 +378,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/age'
     | '/archivo'
     | '/cinta'
     | '/faro'
@@ -355,9 +389,11 @@ export interface FileRouteTypes {
     | '/missions'
     | '/naufragio'
     | '/people'
+    | '/privacy'
     | '/radio'
     | '/search'
     | '/settings'
+    | '/terms'
     | '/uploads'
     | '/album/$id'
     | '/api/audio'
@@ -377,6 +413,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AgeRoute: typeof AgeRoute
   ArchivoRoute: typeof ArchivoRoute
   CintaRoute: typeof CintaRoute
   FaroRoute: typeof FaroRoute
@@ -387,9 +424,11 @@ export interface RootRouteChildren {
   MissionsRoute: typeof MissionsRoute
   NaufragioRoute: typeof NaufragioRoute
   PeopleRoute: typeof PeopleRoute
+  PrivacyRoute: typeof PrivacyRoute
   RadioRoute: typeof RadioRoute
   SearchRoute: typeof SearchRoute
   SettingsRoute: typeof SettingsRoute
+  TermsRoute: typeof TermsRoute
   UploadsRoute: typeof UploadsRoute
   AlbumIdRoute: typeof AlbumIdRoute
   ApiAudioRoute: typeof ApiAudioRoute
@@ -414,6 +453,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/age': {
+      id: '/age'
+      path: '/age'
+      fullPath: '/age'
+      preLoaderRoute: typeof AgeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/archivo': {
@@ -486,6 +532,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PeopleRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/radio': {
       id: '/radio'
       path: '/radio'
@@ -505,6 +558,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/uploads': {
@@ -617,6 +677,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AgeRoute: AgeRoute,
   ArchivoRoute: ArchivoRoute,
   CintaRoute: CintaRoute,
   FaroRoute: FaroRoute,
@@ -627,9 +688,11 @@ const rootRouteChildren: RootRouteChildren = {
   MissionsRoute: MissionsRoute,
   NaufragioRoute: NaufragioRoute,
   PeopleRoute: PeopleRoute,
+  PrivacyRoute: PrivacyRoute,
   RadioRoute: RadioRoute,
   SearchRoute: SearchRoute,
   SettingsRoute: SettingsRoute,
+  TermsRoute: TermsRoute,
   UploadsRoute: UploadsRoute,
   AlbumIdRoute: AlbumIdRoute,
   ApiAudioRoute: ApiAudioRoute,

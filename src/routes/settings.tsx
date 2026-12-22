@@ -440,6 +440,34 @@ function Settings() {
       <div className="mt-8 px-1 text-[11px] leading-relaxed text-muted-foreground/50">
         <p>{t("settings.beta")}</p>
         <p className="mt-1">{t("settings.footer")}</p>
+        <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+          <a
+            href="/terms"
+            target="_blank"
+            rel="noreferrer"
+            className="underline-offset-4 transition-colors hover:text-foreground hover:underline"
+          >
+            {t("legal.terms")}
+          </a>
+          <span aria-hidden="true">·</span>
+          <a
+            href="/privacy"
+            target="_blank"
+            rel="noreferrer"
+            className="underline-offset-4 transition-colors hover:text-foreground hover:underline"
+          >
+            {t("legal.privacy")}
+          </a>
+          <span aria-hidden="true">·</span>
+          <a
+            href="/age"
+            target="_blank"
+            rel="noreferrer"
+            className="underline-offset-4 transition-colors hover:text-foreground hover:underline"
+          >
+            {t("legal.age")}
+          </a>
+        </p>
       </div>
     </div>
   );

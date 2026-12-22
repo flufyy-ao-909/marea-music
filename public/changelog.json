@@ -1,6 +1,20 @@
 {
   "entries": [
     {
+      "id": "2026-12-22-legales-privacidad-terminos-edad",
+      "date": "2026-12-22",
+      "title": "Términos, privacidad y edad mínima por país",
+      "url": "https://marea.flufyy.workers.dev/terms",
+      "summary": "Marea ya tiene páginas públicas de términos y condiciones, política de privacidad y política de edad, con enlaces desde el acceso y los ajustes. La música se puede usar a cualquier edad; las funciones sociales dependen de la edad mínima de cada país.",
+      "changes": [
+        "Nuevas páginas públicas /terms, /privacy y /age, con versión en español e inglés y sin necesidad de iniciar sesión.",
+        "Política de edad: escuchar música y usar la biblioteca está abierto a cualquier edad; las funciones sociales (perfil público, seguidores, feed, historias, mensajes, listas compartidas, invitaciones y subidas comunitarias) se ajustan a la edad mínima de cada país y a la ley local.",
+        "Enlaces a los documentos legales en el acceso (también al crear cuenta, con aviso de edad para funciones sociales) y en el pie de Ajustes.",
+        "La landing de lanzamiento enlaza los documentos legales en su pie.",
+        "El README del proyecto se renueva con banner, capturas, arquitectura y enlaces legales."
+      ]
+    },
+    {
       "id": "2026-12-22-navegador-movil-canciones",
       "date": "2026-12-22",
       "title": "El navegador de Cloudflare guarda canciones nuevas con un cliente móvil",

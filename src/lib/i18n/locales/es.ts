@@ -318,6 +318,11 @@ export const es = {
   "lyrics.original": "Ver original",
   "lyrics.translating": "Traduciendo…",
   "lyrics.translationError": "No se pudo traducir la letra",
+
+  "legal.terms": "Términos",
+  "legal.privacy": "Privacidad",
+  "legal.age": "Edad",
+  "login.ageHint": "Las funciones sociales tienen una edad mínima según tu país.",
 } as const;
 
 export type MessageKey = keyof typeof es;

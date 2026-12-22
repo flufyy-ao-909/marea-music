@@ -314,4 +314,8 @@ export const en: Record<MessageKey, string> = {
   "settings.accountOf": " Marea",
   "settings.beta": "Marea ",
   "settings.footer": "Your account, your music and your lists in one place.",
+  "legal.terms": "Terms",
+  "legal.privacy": "Privacy",
+  "legal.age": "Age",
+  "login.ageHint": "Social features have a minimum age that depends on your country.",
 };

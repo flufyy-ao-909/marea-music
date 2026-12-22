@@ -175,11 +175,15 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+const PUBLIC_PATHS = new Set(["/launch", "/terms", "/privacy", "/age"]);
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
-  // The launch campaign is the public face of Marea: it must render without a
-  // session instead of falling behind the login gate.
-  const isPublic = useRouterState({ select: (state) => state.location.pathname === "/launch" });
+  // The launch campaign and the legal pages are public faces of Marea: they
+  // must render without a session instead of falling behind the login gate.
+  const isPublic = useRouterState({
+    select: (state) => PUBLIC_PATHS.has(state.location.pathname.replace(/\/+$/, "") || "/"),
+  });
 
   return (
     <QueryClientProvider client={queryClient}>

@@ -484,8 +484,42 @@ export function LoginCard() {
           </a>
         )}
 
+        {mode === "register" && (
+          <p className="mt-5 text-center text-[11.5px] leading-relaxed text-muted-foreground/60">
+            {t("login.ageHint")}
+          </p>
+        )}
+
         <p className="mt-6 text-center text-[11px] leading-relaxed text-muted-foreground/45">
           Marea · beta · Tu cuenta se guarda con Supabase Auth.
+        </p>
+        <p className="mt-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center text-[11px] text-muted-foreground/60">
+          <a
+            href="/terms"
+            target="_blank"
+            rel="noreferrer"
+            className="underline-offset-4 transition-colors hover:text-foreground hover:underline"
+          >
+            {t("legal.terms")}
+          </a>
+          <span aria-hidden="true">·</span>
+          <a
+            href="/privacy"
+            target="_blank"
+            rel="noreferrer"
+            className="underline-offset-4 transition-colors hover:text-foreground hover:underline"
+          >
+            {t("legal.privacy")}
+          </a>
+          <span aria-hidden="true">·</span>
+          <a
+            href="/age"
+            target="_blank"
+            rel="noreferrer"
+            className="underline-offset-4 transition-colors hover:text-foreground hover:underline"
+          >
+            {t("legal.age")}
+          </a>
         </p>
       </section>
     </div>

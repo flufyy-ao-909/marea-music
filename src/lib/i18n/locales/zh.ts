@@ -293,4 +293,8 @@ export const zh: Record<MessageKey, string> = {
   "settings.accountOf": "帐户 Marea",
   "settings.beta": "Marea · 测试版",
   "settings.footer": "您的帐户、您的音乐和您的列表位于一处。",
+  "legal.terms": "条款",
+  "legal.privacy": "隐私",
+  "legal.age": "年龄",
+  "login.ageHint": "社交功能有最低年龄要求，具体取决于你所在的国家/地区。",
 };

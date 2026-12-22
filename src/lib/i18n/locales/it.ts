@@ -315,4 +315,8 @@ export const it: Record<MessageKey, string> = {
   "settings.accountOf": "Conto di Marea",
   "settings.beta": "Marea · beta",
   "settings.footer": "Il tuo account, la tua musica e le tue liste in un unico posto.",
+  "legal.terms": "Termini",
+  "legal.privacy": "Privacy",
+  "legal.age": "Et\u00e0",
+  "login.ageHint": "Le funzioni social hanno un'et\u00e0 minima che dipende dal tuo paese.",
 };

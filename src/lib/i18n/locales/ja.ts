@@ -299,4 +299,8 @@ export const ja: Record<MessageKey, string> = {
   "settings.accountOf": " Marea",
   "settings.beta": "Marea ",
   "settings.footer": "アカウント、音楽、リストを 1 か所にまとめます。",
+  "legal.terms": "利用規約",
+  "legal.privacy": "プライバシー",
+  "legal.age": "年齢",
+  "login.ageHint": "ソーシャル機能には、国ごとに異なる最低年齢があります。",
 };

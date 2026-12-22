@@ -299,4 +299,8 @@ export const ko: Record<MessageKey, string> = {
   "settings.accountOf": "계정 Marea",
   "settings.beta": "Marea · 베타",
   "settings.footer": "귀하의 계정, 음악, 목록이 한곳에 있습니다.",
+  "legal.terms": "이용약관",
+  "legal.privacy": "개인정보",
+  "legal.age": "연령",
+  "login.ageHint": "소셜 기능은 국가에 따라 최소 연령이 다릅니다.",
 };
