@@ -49,17 +49,22 @@
 ## Capturas
 
 <p align="center">
-  <img src="docs/assets/screenshots/home.png" width="200" alt="Inicio de Marea: mixes y escuchando ahora" />
-  <img src="docs/assets/screenshots/player.png" width="200" alt="Reproductor con letra sincronizada" />
-  <img src="docs/assets/screenshots/shared.png" width="200" alt="Lista compartida colaborativa" />
-  <img src="docs/assets/screenshots/feed.png" width="200" alt="Feed de la comunidad" />
+  <img src="docs/assets/screenshots/home-desktop.jpg" width="100%" alt="Inicio de Marea en escritorio: Mi Wave, mixes y canciones reales del catálogo" />
 </p>
-<p align="center"><sub>Inicio · Reproductor con letra · Lista compartida · Feed</sub></p>
+<p align="center"><sub>Escritorio · Mi Wave, mixes diarios y canciones reales del catálogo</sub></p>
 
 <p align="center">
-  <img src="docs/assets/screenshots/login.png" width="760" alt="Pantalla de acceso de Marea" />
+  <img src="docs/assets/screenshots/home.png" width="200" alt="Inicio en móvil: Tus mixes y Escuchando ahora con canciones reales" />
+  <img src="docs/assets/screenshots/search.jpg" width="200" alt="Búsqueda de Bad Bunny con canciones y portadas reales" />
+  <img src="docs/assets/screenshots/album.jpg" width="200" alt="Álbum DeBÍ TiRAR MáS FOToS, de Bad Bunny" />
+  <img src="docs/assets/screenshots/player.jpg" width="200" alt="Reproductor con NUEVAYoL, de Bad Bunny" />
 </p>
-<p align="center"><sub>Acceso con correo, Google o Discord. Los documentos legales están enlazados desde el propio acceso y desde Ajustes.</sub></p>
+<p align="center"><sub>Móvil · Inicio, búsqueda, álbum y reproductor</sub></p>
+
+<p align="center">
+  <img src="docs/assets/screenshots/lyrics-desktop.jpg" width="92%" alt="Letra sincronizada de NUEVAYoL, de Bad Bunny, en el reproductor de Marea" />
+</p>
+<p align="center"><sub>Reproductor con letra sincronizada de «NUEVAYoL» (Bad Bunny)</sub></p>
 
 ## Qué es Marea
 
@@ -287,6 +292,11 @@ Marea se puede usar para escuchar música a cualquier edad. Solo las funciones s
 | Política de edad | <https://marea.flufyy.workers.dev/age> | [`docs/legal/age.es.md`](docs/legal/age.es.md) · [`age.en.md`](docs/legal/age.en.md) |
 
 Las tres páginas son públicas, tienen selector de idioma español/inglés y están enlazadas desde el acceso, el pie de Ajustes y la landing de lanzamiento. Para asuntos legales o solicitudes de privacidad (incluido el borrado de cuenta), el cauce es el [Discord oficial](https://discord.gg/7XbMwPkvQ8).
+
+<p align="center">
+  <img src="docs/assets/screenshots/login.png" width="720" alt="Acceso de Marea con enlaces a Términos, Privacidad y Edad" />
+</p>
+<p align="center"><sub>Acceso a Marea: los enlaces legales aparecen bajo el formulario y en Ajustes.</sub></p>
 
 ## Despliegue
 
