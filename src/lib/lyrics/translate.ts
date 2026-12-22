@@ -52,7 +52,7 @@ async function requestOnce(lines: string[], target: TranslationTarget): Promise<
   for (const line of lines) params.append("q", line);
   const response = await fetch(`${ENDPOINT}?${params.toString()}`, {
     headers: { Accept: "application/json", "User-Agent": USER_AGENT },
-    signal: AbortSignal.timeout(9_000),
+    signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(9_000) : undefined,
   });
   if (!response.ok) return null;
   const body = (await response.json()) as unknown;

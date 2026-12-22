@@ -324,17 +324,23 @@ export function LyricsView({ track, immersive = false }: { track: Track; immersi
         target,
         lines: lines.slice(0, 250).map((line) => line.text.slice(0, 500)),
       };
+      // The translation endpoint allows cross-origin calls, so the device asks
+      // first: its connection is never rate-limited like the Worker address.
+      try {
+        if (typeof window !== "undefined") {
+          const direct = await translateLyricsLines(payload.lines, target);
+          if (direct) return direct;
+        }
+      } catch {
+        // Cross-origin call blocked: ask the server instead.
+      }
       try {
         const result = await lyricsTranslate({ data: payload });
         if (result.ok && result.lines) return result.lines;
       } catch {
-        // The server could not reach the translator; try from this device.
+        // Server path also failed; the view shows the translation error.
       }
-      // The translation endpoint allows cross-origin calls, so the phone or PC
-      // can ask directly when the Worker address is rate-limited.
-      const direct = await translateLyricsLines(payload.lines, target);
-      if (!direct) throw new Error("translation failed");
-      return direct;
+      throw new Error("translation failed");
     },
   });
   const translatedLines = showTranslation ? translation.data : undefined;
