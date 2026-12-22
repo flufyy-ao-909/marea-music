@@ -50,9 +50,10 @@ function sleep(ms: number): Promise<void> {
 async function requestOnce(lines: string[], target: TranslationTarget): Promise<string[] | null> {
   const params = new URLSearchParams({ client: "dict-chrome-ex", sl: "auto", tl: target });
   for (const line of lines) params.append("q", line);
+  const timeout = typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(9_000) : null;
   const response = await fetch(`${ENDPOINT}?${params.toString()}`, {
     headers: { Accept: "application/json", "User-Agent": USER_AGENT },
-    signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(9_000) : undefined,
+    ...(timeout ? { signal: timeout } : {}),
   });
   if (!response.ok) return null;
   const body = (await response.json()) as unknown;
