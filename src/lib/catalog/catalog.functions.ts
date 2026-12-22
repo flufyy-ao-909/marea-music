@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequestUrl, setResponseHeader } from "@tanstack/react-start/server";
 import { catalogSchema } from "./catalog-schema";
 import { innertubeCatalog } from "./innertube/innertubeCatalog";
-import { browserBinding, browserDownload, browserPoToken, type PoTokenGrant } from "./browser-stream";
+import { browserBinding, browserDownload } from "./browser-stream";
 import { audioStorageAvailable, hasStoredAudio, writeStoredAudio } from "./audio-store";
 import { InnertubeError } from "./innertube/innertubeClient";
 import {
@@ -156,58 +156,6 @@ function browserTurn(): Promise<void> {
   return next;
 }
 
-// Tokens are bound to the video ID, so a grant is only useful for the song it
-// was minted for. Caching it still covers a prefetch followed by the play.
-const GRANT_TTL_MS = 10 * 60_000;
-let cachedGrant: { videoId: string; grant: PoTokenGrant; expiresAt: number } | null = null;
-let pendingGrant: { videoId: string; promise: Promise<PoTokenGrant | null> } | null = null;
-
-// Opens the Cloudflare browser for a few seconds so YouTube's own player mints
-// its attestation token. With that token, visitor and cookies the Worker asks
-// for the audio itself instead of making the browser download the whole song.
-async function browserGrant(videoId: string): Promise<PoTokenGrant | null> {
-  if (cachedGrant && cachedGrant.videoId === videoId && cachedGrant.expiresAt > Date.now()) {
-    return cachedGrant.grant;
-  }
-  if (pendingGrant && pendingGrant.videoId === videoId) return pendingGrant.promise;
-  const binding = await browserBinding();
-  if (!binding || !(await audioStorageAvailable())) return null;
-  if (Date.now() < browserPausedUntil) return null;
-  await browserTurn();
-  const entry: { videoId: string; promise: Promise<PoTokenGrant | null> } = {
-    videoId,
-    promise: Promise.resolve(null),
-  };
-  entry.promise = (async (): Promise<PoTokenGrant | null> => {
-    try {
-      const grant = await browserPoToken(binding, videoId, AbortSignal.timeout(45_000));
-      cachedGrant = { videoId, grant, expiresAt: Date.now() + GRANT_TTL_MS };
-      console.log(
-        "[marea] po-token",
-        videoId,
-        grant.poToken ? "player" : "no-player",
-        grant.pot ? "gvs" : "no-gvs",
-        grant.audioUrl ? `audio:${grant.audioItag}` : `no-audio:${grant.audioItag || "?"}`,
-        grant.visitorData ? "visitor" : "no-visitor",
-      );
-      return grant;
-    } catch (error) {
-      const message = error instanceof Error ? error.message : error;
-      console.error("[marea] po-token failed", videoId, message);
-      // Only a spent browser quota should pause the browser fallback; any other
-      // failure still leaves the full in-browser download as the next attempt.
-      if (/429|rate limit/i.test(String(message))) {
-        browserPausedUntil = Date.now() + 300_000;
-      }
-      return null;
-    } finally {
-      if (pendingGrant === entry) pendingGrant = null;
-    }
-  })();
-  pendingGrant = entry;
-  return entry.promise;
-}
-
 // A Cloudflare browser is the only thing that gets past the bot check on a
 // network where YouTube rejects the Worker's own requests. It downloads the
 // AAC audio and posts the bytes to the ingest endpoint; the phone then streams
@@ -244,16 +192,6 @@ async function ingestedStream(id: string): Promise<ResolvedAudioStream | null> {
 const DOWNLOAD_CHUNK = 256 * 1024;
 const MAX_AUDIO_BYTES = 20 * 1024 * 1024;
 const CLIENT_HEADERS: Record<string, { userAgent: string; origin: string }> = {
-  WEB: {
-    userAgent:
-      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36",
-    origin: "https://www.youtube.com",
-  },
-  WEB_REMIX: {
-    userAgent:
-      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36",
-    origin: "https://music.youtube.com",
-  },
   ANDROID: {
     userAgent: "com.google.android.youtube/20.10.38 (Linux; U; Android 14) gzip",
     origin: "https://www.youtube.com",
@@ -368,10 +306,7 @@ async function resolveStream(id: string, codec?: "opus" | "aac"): Promise<Resolv
     }
   }
   // Resolve AAC so the stored copy is playable on every phone, and keep the
-  // bytes once so later plays never depend on YouTube again. When the bytes
-  // cannot be stored, keep the stream as a last resort but still try the other
-  // paths first: a stored copy is what survives the lock screen.
-  let earlyStream: ResolvedAudioStream | null = null;
+  // bytes once so later plays never depend on YouTube again.
   try {
     const stream = await resolveDirectAudioStream(id, AbortSignal.timeout(20_000), "aac");
     if (videoId && stream.codec === "aac") {
@@ -385,80 +320,12 @@ async function resolveStream(id: string, codec?: "opus" | "aac"): Promise<Resolv
         }
       }
     }
-    earlyStream = stream;
+    return stream;
   } catch (error) {
     console.error("[marea] direct stream", error instanceof Error ? error.message : error);
   }
-  // The Cloudflare browser mints a PO token and the Worker resolves with it,
-  // which costs only a few seconds of browser time instead of the download.
-  if (videoId) {
-    const grant = await browserGrant(videoId);
-    if (grant) {
-      const store = async (
-        stream: ResolvedAudioStream,
-        label: string,
-      ): Promise<ResolvedAudioStream | null> => {
-        const bytes = await downloadAudioStream(stream);
-        if (!bytes) {
-          console.error("[marea] po-token download failed", videoId, label);
-          return null;
-        }
-        try {
-          await writeStoredAudio(videoId, bytes);
-          console.log("[marea] po-token stored", videoId, label, bytes.byteLength);
-          return storedStream(videoId, bytes.byteLength, true);
-        } catch (error) {
-          console.error("[marea] audio store put", error instanceof Error ? error.message : error);
-          return null;
-        }
-      };
-      // The page already deciphered and signed an AAC URL with its GVS token.
-      // Trying it from the Worker first is the shortest path when the signature
-      // is not tied to the browser's address.
-      if (grant.audioUrl) {
-        const fromPage = await store(
-          {
-            url: grant.audioUrl,
-            mimeType: grant.audioMime || "audio/mp4",
-            codec: /webm|opus/i.test(grant.audioMime) ? "opus" : "aac",
-            bitrate: 128_000,
-            itag: grant.audioItag || 140,
-            expiresAt: null,
-          },
-          "page",
-        );
-        if (fromPage) return fromPage;
-      }
-      // Otherwise the Worker asks the player itself with the browser's token,
-      // visitor and cookies; only plain URLs can be used here (ciphered ones are
-      // skipped by the resolver and fall through to the browser download).
-      try {
-        const stream = await resolveDirectAudioStream(
-          id,
-          AbortSignal.timeout(20_000),
-          "aac",
-          {
-            poToken: grant.poToken,
-            pot: grant.pot,
-            visitorData: grant.visitorData,
-            clientVersion: grant.clientVersion,
-            cookie: grant.cookie,
-          },
-        );
-        const stored = await store(stream, "player");
-        if (stored) return stored;
-      } catch (error) {
-        console.error(
-          "[marea] po-token resolve",
-          videoId,
-          error instanceof Error ? error.message : error,
-        );
-      }
-    }
-  }
   const stored = await ingestedStream(id);
   if (stored) return stored;
-  if (earlyStream) return earlyStream;
   return resolveDirectAudioStream(id, AbortSignal.timeout(20_000), codec);
 }
 

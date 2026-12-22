@@ -100,25 +100,6 @@ const PROFILES: readonly PlaybackProfile[] = [
   ANDROID_VR_PROFILE,
 ];
 
-// YouTube Music's web client (WEB_REMIX) is the one the Cloudflare browser opens,
-// so the attestation token and visitor identity minted there belong to it. Its
-// version comes from the page that minted the token. youtube.com's own WEB
-// client is SABR-only now and hands out no audio URL at all.
-const WEB_USER_AGENT =
-  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36";
-const WEB_REMIX_CLIENT_VERSION = "1.20260707.12.00";
-
-function webRemixProfile(clientVersion?: string): PlaybackProfile {
-  return {
-    clientName: "WEB_REMIX",
-    clientVersion: clientVersion || WEB_REMIX_CLIENT_VERSION,
-    clientIdHeader: "67",
-    origin: "https://music.youtube.com",
-    userAgent: WEB_USER_AGENT,
-    extraContext: {},
-  };
-}
-
 const PREFERRED_ITAGS = [251, 140, 250, 249, 139];
 const REQUEST_TIMEOUT_MS = 8_000;
 const VISITOR_TTL_MS = 5.5 * 60 * 60 * 1000;
@@ -261,7 +242,6 @@ async function resolveWithProfile(
   preferredCodec?: "opus" | "aac",
   signal?: AbortSignal,
   poToken?: string,
-  cookie?: string,
 ): Promise<ResolvedAudioStream> {
   const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
   const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
@@ -278,7 +258,6 @@ async function resolveWithProfile(
         "x-youtube-client-version": profile.clientVersion,
         "x-origin": profile.origin,
         ...(visitorData ? { "x-goog-visitor-id": visitorData } : {}),
-        ...(cookie ? { cookie } : {}),
       },
       body: JSON.stringify({
         videoId,
@@ -352,30 +331,11 @@ function cacheStream(key: string, stream: ResolvedAudioStream) {
   streamCache.set(key, { stream, expiresAt });
 }
 
-function withPot(stream: ResolvedAudioStream, pot?: string): ResolvedAudioStream {
-  if (!pot) return stream;
-  try {
-    const url = new URL(stream.url);
-    if (!url.searchParams.get("pot")) url.searchParams.set("pot", pot);
-    return { ...stream, url: url.toString() };
-  } catch {
-    return stream;
-  }
-}
-
-export interface StreamIntegrity {
-  poToken?: string;
-  pot?: string;
-  visitorData: string;
-  clientVersion?: string;
-  cookie?: string;
-}
-
 export async function resolveDirectAudioStream(
   trackId: string,
   signal?: AbortSignal,
   preferredCodec?: "opus" | "aac",
-  integrity?: StreamIntegrity,
+  integrity?: { poToken: string; visitorData: string },
 ): Promise<ResolvedAudioStream> {
   const videoId = toVideoId(trackId);
   if (!videoId) throw new YouTubeAudioError("Not a YouTube video.");
@@ -384,28 +344,6 @@ export async function resolveDirectAudioStream(
   if (cached) return cached;
   const failures: string[] = [];
   let visitorData = integrity?.visitorData || (await getVisitorData());
-  // A browser-minted attestation belongs to the web client, so it is tried
-  // first and only there. The other clients keep their plain request path.
-  if (integrity && (integrity.poToken || integrity.pot)) {
-    try {
-      const stream = await resolveWithProfile(
-        videoId,
-        webRemixProfile(integrity.clientVersion),
-        integrity.visitorData || visitorData,
-        preferredCodec,
-        signal,
-        integrity.poToken || undefined,
-        integrity.cookie,
-      );
-      const result = withPot(stream, integrity.pot);
-      cacheStream(cacheKey, result);
-      return result;
-    } catch (error) {
-      if (signal?.aborted) throw error;
-      const message = error instanceof Error ? error.message : String(error);
-      failures.push(`WEB_REMIX: ${message}`);
-    }
-  }
   // A refresh costs a full page load and hands the next request a brand new
   // identity, which is itself a bot-check trigger. One per resolution, at most.
   let refreshed = false;
@@ -417,6 +355,7 @@ export async function resolveDirectAudioStream(
         visitorData,
         preferredCodec,
         signal,
+        integrity?.poToken,
       );
       cacheStream(cacheKey, stream);
       return stream;

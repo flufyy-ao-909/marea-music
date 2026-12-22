@@ -45,59 +45,13 @@ export async function browserBinding(): Promise<BrowserBinding | null> {
 // Runs before the page's own scripts: puppeteer's response events do not reach
 // the Worker here, so the player response is inspected where it is read.
 function pageCapture() {
-  const state: {
-    formats: unknown[];
-    media: string[];
-    player?: { poToken?: string; visitorData?: string; clientVersion?: string };
-  } = { formats: [], media: [] };
+  const state: { formats: unknown[]; media: string[] } = { formats: [], media: [] };
   (window as unknown as { __marea?: unknown }).__marea = state;
   const recordMedia = (url: string) => {
     if (!url.includes("googlevideo.com")) return;
     if (!state.media.includes(url)) state.media.push(url);
     if (state.media.length > 40) state.media.shift();
   };
-  // The player request carries the attestation token YouTube asks for, plus the
-  // visitor identity it was minted for. The Worker reuses them for its own call.
-  const recordPlayerBody = (raw: unknown) => {
-    if (typeof raw !== "string" || !raw) return;
-    try {
-      const parsed = JSON.parse(raw) as {
-        serviceIntegrityDimensions?: { poToken?: unknown };
-        context?: { client?: { visitorData?: unknown; clientVersion?: unknown } };
-      };
-      const poToken = parsed.serviceIntegrityDimensions?.poToken;
-      if (typeof poToken !== "string" || !poToken) return;
-      const client = parsed.context?.client;
-      state.player = {
-        poToken,
-        ...(typeof client?.visitorData === "string" ? { visitorData: client.visitorData } : {}),
-        ...(typeof client?.clientVersion === "string"
-          ? { clientVersion: client.clientVersion }
-          : {}),
-      };
-    } catch {
-      // A body that is not JSON is not the player call.
-    }
-  };
-  // iOS cannot decode Opus in a media element, and the stored copy must be AAC.
-  // Hiding Opus from the page makes its player pick the MP4/AAC audio instead.
-  try {
-    const mediaSource = (
-      window as unknown as {
-        MediaSource?: { isTypeSupported?: (type: string) => boolean };
-      }
-    ).MediaSource;
-    if (mediaSource && typeof mediaSource.isTypeSupported === "function") {
-      const original = mediaSource.isTypeSupported.bind(mediaSource);
-      mediaSource.isTypeSupported = (type: string) => {
-        const lower = String(type).toLowerCase();
-        if (lower.includes("audio/webm") || lower.includes("opus")) return false;
-        return original(type);
-      };
-    }
-  } catch {
-    // Without MediaSource the page keeps its defaults.
-  }
   const collect = (text: string) => {
     try {
       const parsed = JSON.parse(text) as { streamingData?: { adaptiveFormats?: unknown[] } };
@@ -121,9 +75,6 @@ function pageCapture() {
       typeof args[0] === "string" ? args[0] : ((args[0] as { url?: unknown })?.url ?? ""),
     );
     recordMedia(url);
-    if (url.includes("/youtubei/v1/player")) {
-      recordPlayerBody((args[1] as { body?: unknown } | undefined)?.body);
-    }
     const response = originalFetch(...args);
     if (url.includes("/youtubei/v1/player")) {
       response
@@ -148,7 +99,6 @@ function pageCapture() {
   };
   proto.send = function (this: XMLHttpRequest, ...args: unknown[]) {
     if (playerRequest) {
-      recordPlayerBody(args[0]);
       this.addEventListener("load", () => {
         try {
           if (typeof this.responseText === "string") collect(this.responseText);
@@ -191,55 +141,6 @@ function pageFormats() {
   };
 }
 
-// Reads what the page already knows after the player call: the visitor identity
-// and version YouTube assigned this browser, the attestation token it attached
-// and the media URLs it requested (which carry the GVS token as `pot`).
-function pageGrant() {
-  const state = (
-    window as unknown as {
-      __marea?: {
-        media?: string[];
-        player?: { poToken?: string; visitorData?: string; clientVersion?: string };
-      };
-    }
-  ).__marea;
-  const cfg = (
-    window as unknown as {
-      ytcfg?: { get?: (key: string) => unknown; data_?: Record<string, unknown> };
-    }
-  ).ytcfg;
-  let visitorData = "";
-  let clientVersion = "";
-  try {
-    const visitor = cfg?.get?.("VISITOR_DATA");
-    visitorData = typeof visitor === "string" ? visitor : String(cfg?.data_?.["VISITOR_DATA"] ?? "");
-    const version = cfg?.get?.("INNERTUBE_CLIENT_VERSION");
-    clientVersion =
-      typeof version === "string"
-        ? version
-        : String(cfg?.data_?.["INNERTUBE_CLIENT_VERSION"] ?? "");
-  } catch {
-    // ytcfg is not present on every page.
-  }
-  let media = [...(state?.media ?? [])];
-  try {
-    const seen = performance
-      .getEntriesByType("resource")
-      .map((entry) => entry.name)
-      .filter((name) => name.includes("googlevideo.com"));
-    media = [...media, ...seen];
-  } catch {
-    // Resource timing is optional.
-  }
-  return {
-    visitorData,
-    clientVersion,
-    poToken: state?.player?.poToken ?? "",
-    playerVisitorData: state?.player?.visitorData ?? "",
-    media,
-  };
-}
-
 // The watch page answers the bot check but does not always start by itself, and
 // it is playing that makes the player fetch the media. Muted playback is allowed
 // without a gesture.
@@ -249,9 +150,7 @@ function pagePlay() {
     video.muted = true;
     void video.play().catch(() => undefined);
   }
-  const button = document.querySelector(
-    "ytmusic-player-bar #play-pause-button, #play-button, .ytp-large-play-button, button.ytp-play-button",
-  );
+  const button = document.querySelector(".ytp-large-play-button, button.ytp-play-button");
   if (button instanceof HTMLElement) button.click();
 }
 
@@ -444,59 +343,19 @@ interface CdpSession {
   on(method: string, handler: (params: unknown) => void): void;
 }
 
-interface PlayerAuth {
-  poToken?: string;
-  visitorData?: string;
-  clientVersion?: string;
-}
-
-interface CapturedNetwork {
-  media: Set<string>;
-  player: PlayerAuth | null;
-  session: CdpSession | null;
-}
-
-function parsePlayerBody(raw: unknown): PlayerAuth | null {
-  if (typeof raw !== "string" || !raw) return null;
-  try {
-    const parsed = JSON.parse(raw) as {
-      serviceIntegrityDimensions?: { poToken?: unknown };
-      context?: { client?: { visitorData?: unknown; clientVersion?: unknown } };
-    };
-    const poToken = parsed.serviceIntegrityDimensions?.poToken;
-    if (typeof poToken !== "string" || !poToken) return null;
-    const client = parsed.context?.client;
-    return {
-      poToken,
-      ...(typeof client?.visitorData === "string" ? { visitorData: client.visitorData } : {}),
-      ...(typeof client?.clientVersion === "string"
-        ? { clientVersion: client.clientVersion }
-        : {}),
-    };
-  } catch {
-    return null;
-  }
-}
-
 // The player may fetch media from a worker or service worker, where page hooks
 // never see the URL. Network events at the browser protocol level do.
-async function captureMediaByCdp(page: PageLike): Promise<CapturedNetwork> {
-  const captured: CapturedNetwork = { media: new Set<string>(), player: null, session: null };
+async function captureMediaByCdp(page: PageLike): Promise<Set<string>> {
+  const captured = new Set<string>();
   try {
     const factory = (page as unknown as { createCDPSession?: () => Promise<CdpSession> })
       .createCDPSession;
     if (!factory) return captured;
     const cdp = await factory.call(page);
-    captured.session = cdp;
     await cdp.send("Network.enable");
     cdp.on("Network.requestWillBeSent", (params) => {
-      const request = (params as { request?: { url?: string; postData?: string } })?.request;
-      const url = request?.url ?? "";
-      if (url.includes("googlevideo.com")) captured.media.add(url);
-      if (url.includes("/youtubei/v1/player") && request?.postData) {
-        const auth = parsePlayerBody(request.postData);
-        if (auth) captured.player = auth;
-      }
+      const url = (params as { request?: { url?: string } })?.request?.url ?? "";
+      if (url.includes("googlevideo.com")) captured.add(url);
     });
   } catch {
     // Without CDP the page hooks still capture what they can.
@@ -543,7 +402,7 @@ export async function browserDownload(
   const notes: string[] = [];
   try {
     const page = await browser.newPage();
-    const capturedMedia = (await captureMediaByCdp(page as unknown as PageLike)).media;
+    const capturedMedia = await captureMediaByCdp(page as unknown as PageLike);
     try {
       await page.setUserAgent(DESKTOP_USER_AGENT);
       await page.setExtraHTTPHeaders({ "accept-language": "en-US,en;q=0.9" });
@@ -564,7 +423,6 @@ export async function browserDownload(
       // Cookies are best-effort; the page still works without them.
     }
     for (const url of [
-      `${MUSIC_WATCH_URL}?v=${videoId}&hl=en&gl=US`,
       `https://www.youtube.com/watch?v=${videoId}&hl=en&gl=US`,
       `https://www.youtube.com/embed/${videoId}?autoplay=1&hl=en`,
     ]) {
@@ -656,181 +514,6 @@ export async function browserDownload(
       );
     }
     throw new Error(`No browser download (${notes.join(" | ")})`);
-  } finally {
-    await browser.close().catch(() => undefined);
-  }
-}
-
-export interface PoTokenGrant {
-  poToken: string;
-  pot: string;
-  visitorData: string;
-  clientVersion: string;
-  cookie: string;
-  audioUrl: string;
-  audioItag: number;
-  audioMime: string;
-}
-
-interface MediaGrant {
-  url: string;
-  pot: string;
-  itag: number;
-  mime: string;
-}
-
-// The media request the player makes carries the GVS token as a `pot` parameter.
-// It is bound to the video, so the Worker must use the one from this page.
-// AAC/MP4 is preferred because that is the copy iOS can play.
-function audioFromMedia(media: string[]): MediaGrant | null {
-  let fallback: MediaGrant | null = null;
-  for (let i = media.length - 1; i >= 0; i -= 1) {
-    const raw = media[i];
-    if (!raw) continue;
-    try {
-      const url = new URL(raw);
-      const mime = url.searchParams.get("mime") ?? "";
-      const itag = Number(url.searchParams.get("itag")) || 0;
-      const isAudio = mime.startsWith("audio/") || [140, 139, 251, 250, 249].includes(itag);
-      const pot = url.searchParams.get("pot") ?? "";
-      if (!isAudio || !pot) continue;
-      const candidate: MediaGrant = { url: raw, pot, itag, mime };
-      if (mime.startsWith("audio/mp4") || itag === 140 || itag === 139) return candidate;
-      fallback ??= candidate;
-    } catch {
-      // Ignore a malformed media URL.
-    }
-  }
-  return fallback;
-}
-
-async function youtubeCookies(session: CdpSession | null): Promise<string> {
-  if (!session) return "";
-  try {
-    const result = (await session.send("Network.getCookies", {
-      urls: ["https://www.youtube.com"],
-    })) as { cookies?: { name?: unknown; value?: unknown }[] };
-    return (result.cookies ?? [])
-      .filter(
-        (cookie): cookie is { name: string; value: string } =>
-          typeof cookie?.name === "string" && typeof cookie?.value === "string",
-      )
-      .map((cookie) => `${cookie.name}=${cookie.value}`)
-      .join("; ");
-  } catch {
-    return "";
-  }
-}
-
-// Opens the watch page only long enough for YouTube's own player to run the
-// attestation, then closes the browser. The Worker uses the token, visitor and
-// cookie identity from this real session to ask for the audio itself, so a
-// song costs a few seconds of browser time instead of the whole download.
-const TOKEN_WAIT_MS = 15_000;
-const MUSIC_WATCH_URL = "https://music.youtube.com/watch";
-
-export async function browserPoToken(
-  binding: BrowserBinding,
-  videoId: string,
-  signal?: AbortSignal,
-): Promise<PoTokenGrant> {
-  const browser = await puppeteer.launch(binding);
-  try {
-    const page = await browser.newPage();
-    const captured = await captureMediaByCdp(page as unknown as PageLike);
-    try {
-      await page.setUserAgent(DESKTOP_USER_AGENT);
-      await page.setExtraHTTPHeaders({ "accept-language": "en-US,en;q=0.9" });
-      await page.evaluateOnNewDocument(pageCapture);
-    } catch {
-      // Older bindings ignore these; the page still loads with defaults.
-    }
-    try {
-      const cookiePage = page as unknown as {
-        setCookie?: (...cookies: Record<string, string>[]) => Promise<void>;
-      };
-      await cookiePage.setCookie?.(
-        { name: "CONSENT", value: "YES+cb.20240101-00-p0.en+FX+000", domain: ".youtube.com" },
-        { name: "SOCS", value: "CAI", domain: ".youtube.com" },
-      );
-    } catch {
-      // Cookies are best-effort; the page still works without them.
-    }
-    let diag = "";
-    try {
-      // YouTube Music's web player still hands out classic audio URLs, while
-      // youtube.com's player is SABR-only (no URL the Worker can fetch).
-      await page.goto(`${MUSIC_WATCH_URL}?v=${videoId}&hl=en&gl=US`, {
-        waitUntil: "domcontentloaded",
-        timeout: NAVIGATION_TIMEOUT_MS,
-      });
-      const started = Date.now();
-      const deadline = started + TOKEN_WAIT_MS;
-      let nudges = 0;
-      for (;;) {
-        if (signal?.aborted) throw new Error("Resolution cancelled.");
-        if (nudges < 2 && Date.now() > started + 1_500 + nudges * 4_000) {
-          nudges += 1;
-          try {
-            await page.evaluate(pagePlay);
-          } catch {
-            // A consent or challenge page simply has no player to press.
-          }
-        }
-        let state: {
-          visitorData: string;
-          clientVersion: string;
-          poToken: string;
-          playerVisitorData: string;
-          media: string[];
-        };
-        try {
-          state = (await page.evaluate(pageGrant)) as typeof state;
-        } catch {
-          state = {
-            visitorData: "",
-            clientVersion: "",
-            poToken: "",
-            playerVisitorData: "",
-            media: [],
-          };
-        }
-        const media = [...(state.media ?? []), ...captured.media];
-        const visitorData =
-          state.visitorData || state.playerVisitorData || captured.player?.visitorData || "";
-        const clientVersion =
-          state.clientVersion || captured.player?.clientVersion || "";
-        const poToken = state.poToken || captured.player?.poToken || "";
-        const audio = audioFromMedia(media);
-        const pot = audio?.pot ?? "";
-        if (visitorData && clientVersion && (pot || poToken)) {
-          const cookie = await youtubeCookies(captured.session);
-          const isMp4 = Boolean(
-            audio && (audio.mime.startsWith("audio/mp4") || audio.itag === 140 || audio.itag === 139),
-          );
-          return {
-            poToken,
-            pot,
-            visitorData,
-            clientVersion,
-            cookie,
-            audioUrl: isMp4 && audio ? audio.url : "",
-            audioItag: audio?.itag ?? 0,
-            audioMime: audio?.mime ?? "",
-          };
-        }
-        if (Date.now() > deadline) break;
-        await new Promise((resolve) => setTimeout(resolve, 500));
-      }
-      try {
-        diag = JSON.stringify(await page.evaluate(pageDiagnostics));
-      } catch {
-        diag = "no diagnostics";
-      }
-    } catch (error) {
-      diag = String(error).slice(0, 200);
-    }
-    throw new Error(`No PO token (${diag})`);
   } finally {
     await browser.close().catch(() => undefined);
   }
