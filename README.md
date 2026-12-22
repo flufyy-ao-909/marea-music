@@ -75,7 +75,7 @@ Marea reúne en una sola app web lo que normalmente está repartido entre un rep
 | Música | Catálogo público de YouTube Music, búsqueda, álbumes, artistas, mixes diarios, cola, aleatorio, repetir y ecualizador de 10 bandas |
 | Audio | Reproductor propio: stream directo en el móvil (el modo que sigue sonando con la pantalla bloqueada), ecualizador de 10 bandas opt-in en el móvil y fijo en el ordenador, proxy en `/api/audio` y resolutor opcional en `resolver/` |
 | Letras | LRCLIB con lyrics.ovh como respaldo; letras sincronizadas palabra a palabra y varios estilos visuales |
-| Cuenta | Supabase Auth: correo/contraseña, Discord y Google |
+| Cuenta | Supabase Auth: correo/contraseña y Discord |
 | Biblioteca | Me gusta, listas, álbumes, artistas y listas guardadas **en la cuenta** (Supabase), sincronizadas entre dispositivos con Realtime. El historial de escucha sigue siendo local |
 | Listas compartidas | Listas colaborativas con miembros `viewer`/`editor`, invitación por `@usuario` o correo, visibilidad pública o privada y RPCs `security definer` |
 | Perfiles | Nombre, `@usuario`, estado, bio, color de acento, avatar y portada (Supabase Storage) con página pública en `/u/<usuario>` |
@@ -195,7 +195,7 @@ Los secretos solo existen en Cloudflare; `.env` es para desarrollo local y no se
 
    Con `--db-url` no hace falta `supabase link` ni access token.
 3. En **Authentication → URL Configuration** pon la Site URL y añade `https://<tu-dominio>/**` a las Redirect URLs. Sin esto el login vuelve a la URL equivocada.
-4. En **Authentication → Providers** activa Email, Discord y Google. Activa *Allow manual linking* si quieres vincular proveedores a una misma cuenta.
+4. En **Authentication → Providers** activa Email y Discord. Activa *Allow manual linking* si quieres vincular proveedores a una misma cuenta.
 5. Las migraciones crean los buckets públicos `profile` y `uploads` con políticas por carpeta de usuario y publican las tablas en `supabase_realtime`.
 
 Tablas principales:

@@ -147,7 +147,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   // Discord sign-in obtains a one-time OAuth access token. The server bot verifies
   // that token and adds the user to the configured guild with `guilds.join`.
-  // Email/Google sign-ins have no Discord token and simply skip this step.
+  // Email sign-ins have no Discord token and simply skip this step.
   useEffect(() => {
     if (!providerToken) return;
     const token = providerTokenRef.current;
@@ -156,7 +156,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       setCommunityMessage(null);
       return;
     }
-    // A Google/Apple token must never be sent to Discord. The marker is set when
+    // A token from another provider must never be sent to Discord. The marker is set when
     // the user starts Discord OAuth and survives the redirect.
     if (lastOAuthProvider() !== "discord") {
       setCommunityState("idle");

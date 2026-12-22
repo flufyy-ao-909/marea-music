@@ -1,7 +1,7 @@
 import { getSupabase } from "./client";
 import { isAuthConfigured } from "./config";
 
-export type SocialProvider = "google" | "discord";
+export type SocialProvider = "discord";
 
 const OAUTH_PROVIDER_KEY = "marea:last-oauth-provider";
 
@@ -22,7 +22,7 @@ export function lastOAuthProvider(): SocialProvider | null {
   if (typeof window === "undefined") return null;
   try {
     const provider = window.sessionStorage.getItem(OAUTH_PROVIDER_KEY);
-    return provider === "google" || provider === "discord" ? provider : null;
+    return provider === "discord" ? provider : null;
   } catch {
     return null;
   }

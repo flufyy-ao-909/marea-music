@@ -13,7 +13,7 @@ El responsable es el titular del proyecto Marea («Marea», «nosotros»), un pr
 **Cuenta y acceso**
 
 - Correo electrónico, contraseña (se guarda como hash en Supabase Auth; Marea nunca la ve en claro), identificador de usuario y fecha de registro.
-- Si entras con Google o Discord: identificador, nombre, correo y avatar que ese proveedor nos facilite.
+- Si entras con Discord: identificador, nombre, correo y avatar que ese proveedor nos facilite.
 - Tokens de sesión guardados en el almacenamiento local de tu navegador.
 
 **Perfil**

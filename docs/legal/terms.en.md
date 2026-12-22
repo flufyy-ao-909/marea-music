@@ -20,7 +20,7 @@ Social features (public profile, followers, feed, stories, direct messages, peop
 
 ## 3. Account
 
-- To use the cloud library and social features, you need an account with a valid email address or with Google or Discord.
+- To use the cloud library and social features, you need an account with a valid email address or with Discord.
 - You must provide truthful information and keep it up to date. Impersonating another person or creating accounts in bulk or automatically is not allowed.
 - You are responsible for keeping your credentials safe and for all activity on your account. Notify the Marea team on the [official Discord](https://discord.gg/7XbMwPkvQ8) if you detect unauthorized use.
 - You may stop using the Service at any time. As there is not yet a self-service delete button, to delete your account and data you must request it from the Marea team on the official Discord.

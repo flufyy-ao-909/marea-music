@@ -25,7 +25,7 @@ const fieldClass =
 const labelClass = "mb-2 block text-[13px] font-medium text-muted-foreground";
 
 type Mode = "login" | "register";
-type Busy = "email" | "google" | "discord" | "reset" | null;
+type Busy = "email" | "discord" | "reset" | null;
 
 function Feature({ icon, title, text }: { icon: ReactNode; title: string; text: string }) {
   return (
@@ -43,26 +43,7 @@ function Feature({ icon, title, text }: { icon: ReactNode; title: string; text: 
   );
 }
 
-function SocialIcon({ provider }: { provider: "google" | "discord" }) {
-  if (provider === "google") {
-    return (
-      <svg viewBox="0 0 24 24" className="size-4" aria-hidden="true">
-        <path
-          fill="#4285F4"
-          d="M21.6 12.2c0-.7-.1-1.5-.2-2.2H12v4.2h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.8 3-4.4 3-7.5Z"
-        />
-        <path
-          fill="#34A853"
-          d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 .9-3.4.9-2.6 0-4.8-1.7-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22Z"
-        />
-        <path fill="#FBBC05" d="M6.4 13.9a6 6 0 0 1 0-3.8V7.5H3.1a10 10 0 0 0 0 9l3.3-2.6Z" />
-        <path
-          fill="#EA4335"
-          d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.9-2.8A10 10 0 0 0 3.1 7.5l3.3 2.6C7.2 7.7 9.4 5.9 12 5.9Z"
-        />
-      </svg>
-    );
-  }
+function DiscordIcon() {
   return (
     <svg viewBox="0 0 24 24" className="size-4 fill-current" aria-hidden="true">
       <path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3l-.6 1.2a18 18 0 0 0-5.6 0L8.6 3a19.8 19.8 0 0 0-4.9 1.5C1.9 8.1 1.2 11.7 1.6 15.3a20 20 0 0 0 6 3l1.2-1.7a12 12 0 0 1-1.9-.9l.4-.3a14 14 0 0 0 9.4 0l.4.3c-.6.4-1.2.6-1.9.9l1.2 1.7a20 20 0 0 0 6-3c.5-4.1-.8-7.7-2.1-10.9ZM8.7 13.2c-1.1 0-1.9-1-1.9-2.2 0-1.2.8-2.2 1.9-2.2 1.1 0 1.9 1 1.9 2.2 0 1.2-.8 2.2-1.9 2.2Zm6.6 0c-1.1 0-1.9-1-1.9-2.2 0-1.2.8-2.2 1.9-2.2 1.1 0 1.9 1 1.9 2.2 0 1.2-.8 2.2-1.9 2.2Z" />
@@ -162,7 +143,7 @@ export function LoginCard() {
     }
   };
 
-  const social = async (provider: "google" | "discord") => {
+  const social = async (provider: "discord") => {
     if (busy || !configured) return;
     clearMessages();
     setBusy(provider);
@@ -440,34 +421,15 @@ export function LoginCard() {
           <span className="h-px flex-1 bg-white/[0.07]" />
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={() => void social("google")}
-            disabled={Boolean(busy) || !configured}
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-[11px] border border-white/10 bg-white/[0.045] text-[13px] font-semibold transition-colors hover:bg-white/[0.08] disabled:opacity-45"
-          >
-            {busy === "google" ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <SocialIcon provider="google" />
-            )}
-            Google
-          </button>
-          <button
-            type="button"
-            onClick={() => void social("discord")}
-            disabled={Boolean(busy) || !configured}
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-[11px] border border-white/10 bg-white/[0.045] text-[13px] font-semibold transition-colors hover:bg-white/[0.08] disabled:opacity-45"
-          >
-            {busy === "discord" ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <SocialIcon provider="discord" />
-            )}
-            Discord
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => void social("discord")}
+          disabled={Boolean(busy) || !configured}
+          className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-[11px] border border-white/10 bg-white/[0.045] text-[13px] font-semibold transition-colors hover:bg-white/[0.08] disabled:opacity-45"
+        >
+          {busy === "discord" ? <Loader2 className="size-4 animate-spin" /> : <DiscordIcon />}
+          Discord
+        </button>
 
         {authConfig.discordInviteUrl && (
           <a

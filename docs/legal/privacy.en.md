@@ -13,7 +13,7 @@ The controller is the owner of the Marea project ("Marea", "we", "us"), an indep
 **Account and sign-in**
 
 - Email address, password (stored as a hash in Supabase Auth; Marea never sees it in plain text), user ID and sign-up date.
-- If you sign in with Google or Discord: the identifier, name, email and avatar that provider gives us.
+- If you sign in with Discord: the identifier, name, email and avatar that provider gives us.
 - Session tokens stored in your browser's local storage.
 
 **Profile**
