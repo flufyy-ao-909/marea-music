@@ -318,4 +318,7 @@ export const pt: Record<MessageKey, string> = {
   "legal.privacy": "Privacidade",
   "legal.age": "Idade",
   "login.ageHint": "Os recursos sociais têm uma idade mínima que depende do seu país.",
+  "login.legalAccept": "Li e aceito",
+  "login.legalRequired":
+    "Tens de aceitar os Termos e a Política de Privacidade para criar a tua conta.",
 };

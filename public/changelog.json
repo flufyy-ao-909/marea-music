@@ -1,6 +1,21 @@
 {
   "entries": [
     {
+      "id": "2026-12-22-verificacion-edad-aceptar-legal",
+      "date": "2026-12-22",
+      "title": "Aceptar Términos y Privacidad al crear la cuenta y verificar la edad para lo social",
+      "url": "https://marea.flufyy.workers.dev/age",
+      "summary": "Crear cuenta exige aceptar los Términos y la Política de privacidad, y las funciones sociales siguen bloqueadas hasta verificar la edad indicando país y fecha de nacimiento.",
+      "changes": [
+        "Al crear cuenta hay que marcar la casilla de aceptación de los Términos y la Política de privacidad; se guarda la fecha y la versión aceptadas. Las cuentas de Discord o anteriores pasan una vez por una pantalla de aceptación bloqueante.",
+        "Feed, mensajes, personas, misiones, invitaciones, subidas, listas compartidas y perfiles públicos muestran una pantalla de verificación de edad hasta desbloquearse.",
+        "La verificación pide país y fecha de nacimiento, aplica la edad mínima de cada país (13 a 16 años) y deja las funciones sociales bloqueadas si no se cumple; escuchar música y la biblioteca personal siguen abiertas.",
+        "El bloqueo se aplica también en Supabase con RLS: ningún usuario sin edad verificada puede leer ni escribir en tablas sociales aunque use la API directamente.",
+        "Ajustes muestra el estado de la verificación de edad y bloquea la edición del perfil público y la comunidad hasta verificarla.",
+        "Se actualizan las políticas de edad, privacidad y términos para explicar la verificación y los datos guardados."
+      ]
+    },
+    {
       "id": "2026-12-22-legales-privacidad-terminos-edad",
       "date": "2026-12-22",
       "title": "Términos, privacidad y edad mínima por país",

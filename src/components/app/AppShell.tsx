@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { LoginCard } from "@/components/auth/LoginCard";
 import { CommunityGate } from "@/components/auth/CommunityGate";
+import { LegalConsentGate } from "@/components/auth/LegalConsentGate";
 import { UsernameGate } from "@/components/auth/UsernameGate";
 import { isAutomaticUsername, usernameGateDone } from "@/lib/auth/username";
 import { useMyProfile } from "@/lib/social/feed-queries";
@@ -26,6 +27,7 @@ import { loadLyricsStyle } from "@/lib/player/lyrics-style";
 import { player } from "@/lib/player/engine";
 import { useCloudSync } from "@/lib/sync";
 import { useClaimInvite } from "@/lib/social/invites-queries";
+import { LEGAL_VERSION } from "@/lib/verification/age";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
@@ -47,6 +49,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [communityMessage, setCommunityMessage] = useState<string | null>(null);
   const [membershipAttempt, setMembershipAttempt] = useState(0);
   const profile = useMyProfile();
+  const socialReady = Boolean(profile.data?.age_verified_at);
   const [usernameDone, setUsernameDone] = useState(false);
   useCloudSync();
 
@@ -93,7 +96,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!session || !user?.id || inviteClaimed.current) return;
+    if (!session || !user?.id || !socialReady || inviteClaimed.current) return;
     let code = "";
     try {
       code = window.localStorage.getItem("marea:pending-invite") ?? "";
@@ -111,7 +114,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         }
       },
     });
-  }, [claimInvite, session, user?.id]);
+  }, [claimInvite, session, socialReady, user?.id]);
 
   useEffect(() => {
     if (providerTokenUserRef.current !== currentUserId) {
@@ -202,6 +205,20 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, []);
 
   if (!ready || !authReady) return <div className="min-h-dvh bg-background" />;
+
+  if (session && mareaUser && profile.isPending) {
+    return <div className="min-h-dvh bg-background" />;
+  }
+
+  if (session && mareaUser && profile.data) {
+    const legalAccepted = Boolean(
+      profile.data.terms_accepted_at &&
+      profile.data.privacy_accepted_at &&
+      profile.data.terms_version === LEGAL_VERSION &&
+      profile.data.privacy_version === LEGAL_VERSION,
+    );
+    if (!legalAccepted) return <LegalConsentGate />;
+  }
 
   if (session && communityState === "failed") {
     return (

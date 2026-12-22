@@ -18,6 +18,7 @@ import { coverOf } from "@/lib/music/model";
 import { useT } from "@/lib/i18n";
 import { setUi } from "@/lib/ui-state";
 import { LaunchStrip } from "@/components/social/LaunchStrip";
+import { useMyProfile } from "@/lib/social/feed-queries";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [{ title: "Marea — música en el navegador" }] }),
@@ -26,6 +27,7 @@ export const Route = createFileRoute("/")({
 
 function Home() {
   const t = useT();
+  const profile = useMyProfile();
   const { mixes, rotate } = useMixes();
   const recent = useRecentTracks();
   const popular = useDiscoveryTracks();
@@ -95,7 +97,7 @@ function Home() {
         </div>
       </section>
 
-      <LaunchStrip />
+      {profile.data?.age_verified_at && <LaunchStrip />}
 
       {mixes.length > 0 && (
         <Section

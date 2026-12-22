@@ -3,11 +3,20 @@ import { Gift, Radio, Sparkles, Trophy, Users } from "lucide-react";
 import { InvitePanel } from "@/components/social/InvitePanel";
 import { pageHead } from "@/lib/head";
 import { useLaunchStats } from "@/lib/social/launch";
+import { SocialAgeGate } from "@/components/verification/SocialAgeGate";
 
 export const Route = createFileRoute("/invite")({
   head: pageHead("Invitaciones"),
-  component: InvitePage,
+  component: InvitePageGated,
 });
+
+function InvitePageGated() {
+  return (
+    <SocialAgeGate>
+      <InvitePage />
+    </SocialAgeGate>
+  );
+}
 
 function InvitePage() {
   const stats = useLaunchStats();
@@ -24,7 +33,10 @@ function InvitePage() {
       <p className="mt-1.5 max-w-lg text-[13px] leading-relaxed text-white/50 md:text-[14px]">
         Marea crece de boca en boca. Trae a tus personas, sube de nivel tu perfil y llévate marcos,
         etiquetas y colores que no se compran.{" "}
-        <a href="/launch" className="font-semibold text-headline underline-offset-2 hover:underline">
+        <a
+          href="/launch"
+          className="font-semibold text-headline underline-offset-2 hover:underline"
+        >
           Ver la campaña
         </a>
       </p>

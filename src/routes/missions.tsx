@@ -4,11 +4,20 @@ import { MissionsPanel } from "@/components/social/MissionsPanel";
 import { Loading } from "@/components/app/Status";
 import { useMyProfile } from "@/lib/social/feed-queries";
 import { pageHead } from "@/lib/head";
+import { SocialAgeGate } from "@/components/verification/SocialAgeGate";
 
 export const Route = createFileRoute("/missions")({
   head: pageHead("Misiones"),
-  component: MissionsPage,
+  component: MissionsPageGated,
 });
+
+function MissionsPageGated() {
+  return (
+    <SocialAgeGate>
+      <MissionsPage />
+    </SocialAgeGate>
+  );
+}
 
 function MissionsPage() {
   const me = useMyProfile();

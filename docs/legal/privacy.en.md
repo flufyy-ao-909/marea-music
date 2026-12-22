@@ -14,6 +14,8 @@ The controller is the owner of the Marea project ("Marea", "we", "us"), an indep
 
 - Email address, password (stored as a hash in Supabase Auth; Marea never sees it in plain text), user ID and sign-up date.
 - If you sign in with Discord: the identifier, name, email and avatar that provider gives us.
+- Date and version of the Terms and the Privacy Policy that you accept when creating your account or before using the app.
+- If you verify your age to use social features: country, date of birth and date of verification. We do not ask for identity documents, selfies or biometric data.
 - Session tokens stored in your browser's local storage.
 
 **Profile**

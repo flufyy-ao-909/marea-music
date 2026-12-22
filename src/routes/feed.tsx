@@ -36,11 +36,20 @@ import {
   useTrendingTracks,
 } from "@/lib/social/feed-queries";
 import type { FeedFilter } from "@/lib/social/feed";
+import { SocialAgeGate } from "@/components/verification/SocialAgeGate";
 
 export const Route = createFileRoute("/feed")({
   head: pageHead("Feed"),
-  component: Feed,
+  component: FeedGated,
 });
+
+function FeedGated() {
+  return (
+    <SocialAgeGate>
+      <Feed />
+    </SocialAgeGate>
+  );
+}
 
 const TABS: { id: FeedFilter; label: string }[] = [
   { id: "all", label: "Todo" },

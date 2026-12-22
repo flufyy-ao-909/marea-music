@@ -297,4 +297,6 @@ export const zh: Record<MessageKey, string> = {
   "legal.privacy": "隐私",
   "legal.age": "年龄",
   "login.ageHint": "社交功能有最低年龄要求，具体取决于你所在的国家/地区。",
+  "login.legalAccept": "我已阅读并同意",
+  "login.legalRequired": "创建账户前必须同意条款和隐私政策。",
 };

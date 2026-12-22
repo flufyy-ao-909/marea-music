@@ -21,6 +21,8 @@ Las funciones sociales (perfil público, seguidores, feed, historias, mensajes d
 ## 3. Cuenta
 
 - Para usar la biblioteca en la nube y las funciones sociales necesitas una cuenta con un correo electrónico válido o con Discord.
+- Al crear la cuenta debes aceptar estos Términos y la Política de privacidad. Guardamos la fecha y la versión de los documentos aceptados.
+- Las funciones sociales solo se desbloquean tras verificar tu edad en la app según la [Política de edad](/age).
 - Debes proporcionar datos veraces y mantenerlos actualizados. No está permitido suplantar a otra persona ni crear cuentas de forma masiva o automatizada.
 - Eres responsable de custodiar tus credenciales y de toda la actividad de tu cuenta. Avisa al equipo de Marea por el [Discord oficial](https://discord.gg/7XbMwPkvQ8) si detectas un uso no autorizado.
 - Puedes dejar de usar el Servicio en cualquier momento. Como todavía no hay un botón de borrado automático, para eliminar tu cuenta y tus datos debes solicitarlo al equipo de Marea por el Discord oficial.

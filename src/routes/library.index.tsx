@@ -18,6 +18,7 @@ import { mediaUrl } from "@/lib/music/model";
 import { pageHead } from "@/lib/head";
 import { cn } from "@/lib/utils";
 import { useT, type MessageKey } from "@/lib/i18n";
+import { SocialAgeGate } from "@/components/verification/SocialAgeGate";
 
 export const Route = createFileRoute("/library/")({
   head: pageHead("Biblioteca"),
@@ -160,7 +161,7 @@ function Library() {
       )}
 
       {tab === "shared" && (
-        <>
+        <SocialAgeGate>
           <form
             className="mx-5 mt-5 flex max-w-xl items-center gap-2 rounded-[10px] bg-white/[0.04] p-1.5 md:mx-8"
             onSubmit={(event) => {
@@ -224,7 +225,7 @@ function Library() {
           >
             <Users className="size-3.5" /> {t("library.seePeople")}
           </Link>
-        </>
+        </SocialAgeGate>
       )}
 
       {tab === "albums" &&

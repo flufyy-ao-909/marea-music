@@ -29,13 +29,22 @@ import { MissionsPanel } from "@/components/social/MissionsPanel";
 import { UserBadges, VerifiedMark } from "@/components/social/UserBadges";
 import { AvatarFrame } from "@/components/social/AvatarFrame";
 import { cn } from "@/lib/utils";
+import { SocialAgeGate } from "@/components/verification/SocialAgeGate";
 
 export const Route = createFileRoute("/u/$username")({
   head: ({ params }) => ({
     meta: [{ title: `@${params.username} — Marea` }],
   }),
-  component: ProfilePage,
+  component: ProfilePageGated,
 });
+
+function ProfilePageGated() {
+  return (
+    <SocialAgeGate>
+      <ProfilePage />
+    </SocialAgeGate>
+  );
+}
 
 function ProfilePage() {
   const { username } = Route.useParams();

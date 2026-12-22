@@ -34,6 +34,7 @@ import { LibraryUploadRow } from "@/components/settings/LibraryUploadRow";
 import { useInviteStats } from "@/lib/social/invites-queries";
 import { linkDiscordAccount } from "@/lib/social/invites";
 import { useMyProfile } from "@/lib/social/feed-queries";
+import { AgeVerificationPanel } from "@/components/verification/AgeVerificationPanel";
 import { cn } from "@/lib/utils";
 import { LOCALES, useI18n, type Locale } from "@/lib/i18n";
 
@@ -44,6 +45,22 @@ export const Route = createFileRoute("/settings")({
 
 const row =
   "flex w-full items-center justify-between gap-4 rounded-[15px] px-4 py-3.5 text-left transition-colors hover:bg-white/[0.045]";
+
+function LockedSocial({ text }: { text: string }) {
+  return (
+    <div className="flex items-start gap-3 px-4 py-3.5">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-white/[0.06] text-muted-foreground">
+        <ShieldCheck className="size-4" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[13.5px] font-medium">Funciones sociales bloqueadas</span>
+        <span className="mt-0.5 block text-[12px] leading-relaxed text-muted-foreground">
+          {text}
+        </span>
+      </span>
+    </div>
+  );
+}
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -64,6 +81,7 @@ function Settings() {
   const qc = useQueryClient();
   const invites = useInviteStats();
   const profile = useMyProfile();
+  const socialVerified = Boolean(profile.data?.age_verified_at);
   const [signingOut, setSigningOut] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [newPassword, setNewPassword] = useState("");
@@ -226,8 +244,22 @@ function Settings() {
         </label>
       </Group>
 
+      <Group title="Edad y funciones sociales">
+        <div className="px-4 py-4">
+          {profile.data ? (
+            <AgeVerificationPanel profile={profile.data} compact />
+          ) : (
+            <p className="text-[12.5px] text-muted-foreground">Cargando tu perfil…</p>
+          )}
+        </div>
+      </Group>
+
       <Group title={t("settings.profile")}>
-        <ProfileEditor />
+        {socialVerified ? (
+          <ProfileEditor />
+        ) : (
+          <LockedSocial text="Verifica tu edad para editar tu perfil público." />
+        )}
       </Group>
 
       <Group title={t("settings.taste")}>
@@ -328,59 +360,67 @@ function Settings() {
       </Group>
 
       <Group title={t("settings.community")}>
-        {profile.data?.verified_at || discord || inDiscord ? (
-          <div className={row}>
-            <span className="flex min-w-0 items-center gap-3">
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-accent/10 text-accent">
-                <ShieldCheck className="size-4" />
-              </span>
-              <span>
-                <span className="block text-[14px] font-medium">{t("settings.verified")}</span>
-                <span className="block text-[12px] text-muted-foreground">
-                  {profile.data?.discord_username || discord?.username
-                    ? `@${profile.data?.discord_username || discord?.username} · `
-                    : ""}
-                  {t("settings.discordLinked")}
-                </span>
-              </span>
-            </span>
-            <span className="text-[11px] font-semibold text-accent">✓</span>
-          </div>
+        {!socialVerified ? (
+          <LockedSocial text="Verifica tu edad para verificar tu cuenta con Discord, invitar y usar la comunidad." />
         ) : (
-          <button type="button" onClick={() => connectDiscord()} className={row}>
-            <span className="flex min-w-0 items-center gap-3">
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-white/[0.06]">
-                <MessageCircle className="size-4 text-accent" />
-              </span>
-              <span>
-                <span className="block text-[14px] font-medium">{t("settings.verifyDiscord")}</span>
-                <span className="block text-[12px] text-muted-foreground">
-                  {t("settings.verifyDiscordText")}
+          <>
+            {profile.data?.verified_at || discord || inDiscord ? (
+              <div className={row}>
+                <span className="flex min-w-0 items-center gap-3">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-accent/10 text-accent">
+                    <ShieldCheck className="size-4" />
+                  </span>
+                  <span>
+                    <span className="block text-[14px] font-medium">{t("settings.verified")}</span>
+                    <span className="block text-[12px] text-muted-foreground">
+                      {profile.data?.discord_username || discord?.username
+                        ? `@${profile.data?.discord_username || discord?.username} · `
+                        : ""}
+                      {t("settings.discordLinked")}
+                    </span>
+                  </span>
+                </span>
+                <span className="text-[11px] font-semibold text-accent">✓</span>
+              </div>
+            ) : (
+              <button type="button" onClick={() => connectDiscord()} className={row}>
+                <span className="flex min-w-0 items-center gap-3">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-white/[0.06]">
+                    <MessageCircle className="size-4 text-accent" />
+                  </span>
+                  <span>
+                    <span className="block text-[14px] font-medium">
+                      {t("settings.verifyDiscord")}
+                    </span>
+                    <span className="block text-[12px] text-muted-foreground">
+                      {t("settings.verifyDiscordText")}
+                    </span>
+                  </span>
+                </span>
+                <ExternalLink className="size-4 shrink-0 text-muted-foreground" />
+              </button>
+            )}
+            <div className="mx-4 h-px bg-white/[0.05]" />
+            <Link to="/invite" className={row}>
+              <span className="flex min-w-0 items-center gap-3">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-white/[0.06]">
+                  <Gift className="size-4 text-[#f5c26b]" />
+                </span>
+                <span>
+                  <span className="block text-[14px] font-medium">{t("settings.invites")}</span>
+                  <span className="block text-[12px] text-muted-foreground">
+                    {invites.data?.count
+                      ? t("settings.invitesCount", { count: invites.data.count })
+                      : t("settings.invitesHint")}
+                  </span>
                 </span>
               </span>
-            </span>
-            <ExternalLink className="size-4 shrink-0 text-muted-foreground" />
-          </button>
-        )}
-        <div className="mx-4 h-px bg-white/[0.05]" />
-        <Link to="/invite" className={row}>
-          <span className="flex min-w-0 items-center gap-3">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-white/[0.06]">
-              <Gift className="size-4 text-[#f5c26b]" />
-            </span>
-            <span>
-              <span className="block text-[14px] font-medium">{t("settings.invites")}</span>
-              <span className="block text-[12px] text-muted-foreground">
-                {invites.data?.count
-                  ? t("settings.invitesCount", { count: invites.data.count })
-                  : t("settings.invitesHint")}
+              <span className="shrink-0 text-[12px] font-semibold text-accent">
+                {t("settings.view")}
               </span>
-            </span>
-          </span>
-          <span className="shrink-0 text-[12px] font-semibold text-accent">
-            {t("settings.view")}
-          </span>
-        </Link>
+            </Link>
+          </>
+        )}
       </Group>
 
       <Group title={t("settings.security")}>

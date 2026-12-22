@@ -322,4 +322,7 @@ export const fr: Record<MessageKey, string> = {
   "legal.privacy": "Confidentialité",
   "legal.age": "Âge",
   "login.ageHint": "Les fonctions sociales ont un âge minimum selon votre pays.",
+  "login.legalAccept": "J'ai lu et j'accepte",
+  "login.legalRequired":
+    "Tu dois accepter les Conditions et la Politique de confidentialité pour créer ton compte.",
 };

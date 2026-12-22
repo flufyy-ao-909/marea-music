@@ -323,6 +323,9 @@ export const es = {
   "legal.privacy": "Privacidad",
   "legal.age": "Edad",
   "login.ageHint": "Las funciones sociales tienen una edad mínima según tu país.",
+  "login.legalAccept": "He leído y acepto",
+  "login.legalRequired":
+    "Debes aceptar los Términos y la Política de privacidad para crear tu cuenta.",
 } as const;
 
 export type MessageKey = keyof typeof es;

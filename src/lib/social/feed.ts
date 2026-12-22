@@ -30,6 +30,13 @@ export interface Profile {
   verified_at: string | null;
   invite_code: string | null;
   invited_by: string | null;
+  terms_version: string | null;
+  terms_accepted_at: string | null;
+  privacy_version: string | null;
+  privacy_accepted_at: string | null;
+  birth_date: string | null;
+  country_code: string | null;
+  age_verified_at: string | null;
 }
 
 export type FeedFilter = "all" | "following" | "mine";
@@ -73,7 +80,7 @@ export interface ProfilePatch {
 }
 
 export const PROFILE_COLUMNS =
-  "id, username, display_name, avatar_url, bio, status, accent, banner_url, role, created_at, badges, showcase_badges, featured_badge, pronouns, link_url, profile_links, avatar_frame, discord_username, verified_at, invite_code, invited_by";
+  "id, username, display_name, avatar_url, bio, status, accent, banner_url, role, created_at, badges, showcase_badges, featured_badge, pronouns, link_url, profile_links, avatar_frame, discord_username, verified_at, invite_code, invited_by, terms_version, terms_accepted_at, privacy_version, privacy_accepted_at, birth_date, country_code, age_verified_at";
 
 const FEED_COLUMNS =
   "id, user_id, body, playlist_id, playlist_title, track, created_at, username, display_name, avatar_url, accent, like_count, liked_by_me, badges, showcase_badges, featured_badge, pronouns, link_url, avatar_frame";

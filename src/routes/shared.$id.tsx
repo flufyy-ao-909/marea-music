@@ -34,11 +34,20 @@ import {
   useSharedPlaylist,
   useUpdateSharedPlaylist,
 } from "@/lib/social/queries";
+import { SocialAgeGate } from "@/components/verification/SocialAgeGate";
 
 export const Route = createFileRoute("/shared/$id")({
   head: pageHead("Lista compartida"),
-  component: SharedPlaylistPage,
+  component: SharedPlaylistPageGated,
 });
+
+function SharedPlaylistPageGated() {
+  return (
+    <SocialAgeGate>
+      <SharedPlaylistPage />
+    </SocialAgeGate>
+  );
+}
 
 const field =
   "h-10 w-full rounded-[9px] border border-white/10 bg-white/[0.04] px-3 text-[14px] outline-none transition placeholder:text-muted-foreground/60 focus:border-white/25";

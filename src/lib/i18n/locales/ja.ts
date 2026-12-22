@@ -303,4 +303,7 @@ export const ja: Record<MessageKey, string> = {
   "legal.privacy": "プライバシー",
   "legal.age": "年齢",
   "login.ageHint": "ソーシャル機能には、国ごとに異なる最低年齢があります。",
+  "login.legalAccept": "以下を読み、同意します",
+  "login.legalRequired":
+    "アカウントを作成するには、利用規約とプライバシーポリシーに同意する必要があります。",
 };

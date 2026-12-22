@@ -303,4 +303,6 @@ export const ko: Record<MessageKey, string> = {
   "legal.privacy": "개인정보",
   "legal.age": "연령",
   "login.ageHint": "소셜 기능은 국가에 따라 최소 연령이 다릅니다.",
+  "login.legalAccept": "다음 내용을 읽고 동의합니다",
+  "login.legalRequired": "계정을 만들려면 이용약관과 개인정보 처리방침에 동의해야 합니다.",
 };

@@ -7,11 +7,20 @@ import { useAuth } from "@/lib/auth/use-auth";
 import { pageHead } from "@/lib/head";
 import { usePeople, usePublicPlaylists } from "@/lib/social/queries";
 import { UserBadges } from "@/components/social/UserBadges";
+import { SocialAgeGate } from "@/components/verification/SocialAgeGate";
 
 export const Route = createFileRoute("/people")({
   head: pageHead("Personas"),
-  component: People,
+  component: PeopleGated,
 });
+
+function PeopleGated() {
+  return (
+    <SocialAgeGate>
+      <People />
+    </SocialAgeGate>
+  );
+}
 
 function People() {
   const { user } = useAuth();

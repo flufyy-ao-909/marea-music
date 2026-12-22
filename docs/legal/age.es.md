@@ -56,7 +56,7 @@ Si detectamos que una cuenta usa funciones sociales sin cumplir la edad mínima 
 
 ## 4. Cómo lo comprobamos
 
-Marea no pide documentos de identidad, selfies ni datos biométricos para usar la app. Las funciones sociales se basan en la declaración de edad y país que hagas al usarlas y en la normativa aplicable. Si eres padre, madre o tutor legal, puedes pedirnos que revisemos o borremos la cuenta de un menor a tu cargo.
+Marea no pide documentos de identidad, selfies ni datos biométricos para usar la app. Para desbloquear las funciones sociales debes verificar tu edad en la app: indicas tu país y tu fecha de nacimiento y comprobamos si cumples la edad mínima de tu país. Guardamos esa declaración junto con la fecha de la verificación. Si no cumples la edad mínima, las funciones sociales siguen bloqueadas y puedes seguir usando la música y tu biblioteca. La edad mínima aplicable se calcula según la tabla de esta política; si la ley de tu país es más estricta, prevalece. Si eres padre, madre o tutor legal, puedes pedirnos que revisemos o borremos la cuenta de un menor a tu cargo.
 
 ## 5. Para padres, madres y tutores
 

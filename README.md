@@ -75,7 +75,7 @@ Marea reúne en una sola app web lo que normalmente está repartido entre un rep
 | Música | Catálogo público de YouTube Music, búsqueda, álbumes, artistas, mixes diarios, cola, aleatorio, repetir y ecualizador de 10 bandas |
 | Audio | Reproductor propio: stream directo en el móvil (el modo que sigue sonando con la pantalla bloqueada), ecualizador de 10 bandas opt-in en el móvil y fijo en el ordenador, proxy en `/api/audio` y resolutor opcional en `resolver/` |
 | Letras | LRCLIB con lyrics.ovh como respaldo; letras sincronizadas palabra a palabra y varios estilos visuales |
-| Cuenta | Supabase Auth: correo/contraseña y Discord |
+| Cuenta | Supabase Auth: correo/contraseña y Discord, con aceptación obligatoria de Términos y Privacidad |
 | Biblioteca | Me gusta, listas, álbumes, artistas y listas guardadas **en la cuenta** (Supabase), sincronizadas entre dispositivos con Realtime. El historial de escucha sigue siendo local |
 | Listas compartidas | Listas colaborativas con miembros `viewer`/`editor`, invitación por `@usuario` o correo, visibilidad pública o privada y RPCs `security definer` |
 | Perfiles | Nombre, `@usuario`, estado, bio, color de acento, avatar y portada (Supabase Storage) con página pública en `/u/<usuario>` |
@@ -202,7 +202,7 @@ Tablas principales:
 
 | Tabla | Contenido |
 | --- | --- |
-| `profiles` | Perfil público, `@usuario` y rol (`user` / `admin`) |
+| `profiles` | Perfil público, `@usuario`, rol (`user` / `admin`), aceptación legal (`terms_*`, `privacy_*`) y verificación de edad (`birth_date`, `country_code`, `age_verified_at`) |
 | `playlists`, `playlist_tracks`, `playlist_members` | Listas personales (`kind = personal`) y compartidas (`kind = shared`) |
 | `library_likes`, `library_saved`, `library_dislikes` | Me gusta, elementos guardados y canciones vetadas de los mixes |
 | `user_taste` | Gustos musicales calculados para mixes y recomendaciones |
@@ -212,7 +212,7 @@ Tablas principales:
 | `invites` | Códigos de invitación, canjes y recompensas de la campaña |
 | `music_uploads` | Subidas comunitarias de audio |
 
-Las vistas `playlist_overview`, `playlist_member_overview`, `feed_overview` y `story_overview` ya resuelven autor, contadores y permisos del observador. Todo el acceso pasa por RLS: cada usuario lee y escribe lo suyo, y `can_read_playlist`, `can_edit_playlist`, `share_playlist` y `remove_playlist_member` centralizan los permisos de las listas compartidas.
+Las vistas `playlist_overview`, `playlist_member_overview`, `feed_overview` y `story_overview` ya resuelven autor, contadores y permisos del observador. Todo el acceso pasa por RLS: cada usuario lee y escribe lo suyo, y `can_read_playlist`, `can_edit_playlist`, `share_playlist` y `remove_playlist_member` centralizan los permisos de las listas compartidas. Las tablas sociales exigen `public.has_social_access()` (edad verificada y documentos aceptados); las listas personales y la biblioteca no dependen de esa condición.
 
 ## Audio y resolución
 
@@ -284,6 +284,8 @@ scripts/             anuncio del changelog en Discord
 ## Legal y edad
 
 Marea se puede usar para escuchar música a cualquier edad. Solo las funciones sociales (perfil público, seguidores, feed, historias, mensajes, `/people`, listas compartidas, invitaciones y subidas comunitarias) tienen una edad mínima, que depende del país: entre 13 y 16 años en la UE/EEE según el Estado miembro (14 en España, 15 en Francia, 16 en Alemania, Irlanda, Países Bajos y Polonia), 13 en Estados Unidos y Reino Unido, 14 en Corea del Sur y China, y 16 para redes sociales en Australia. Si la ley local exige más edad o consentimiento parental, prevalece la ley local.
+
+Al crear la cuenta hay que aceptar los Términos y la Política de privacidad; la fecha y la versión aceptadas se guardan en el perfil (las cuentas de Discord o anteriores pasan por una pantalla de aceptación obligatoria). Las funciones sociales están bloqueadas en la interfaz y en la base de datos (RLS) hasta verificar la edad indicando país y fecha de nacimiento en Ajustes o en cualquier página social. Si no se cumple la edad mínima, la música, la búsqueda y la biblioteca personal siguen disponibles.
 
 | Documento | Página | Fuente |
 | --- | --- | --- |

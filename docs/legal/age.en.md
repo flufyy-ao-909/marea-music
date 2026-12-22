@@ -56,7 +56,7 @@ If we detect that an account is using social features without meeting the applic
 
 ## 4. How we check
 
-Marea does not ask for identity documents, selfies or biometric data to use the app. Social features rely on the age and country you declare when using them and on applicable law. If you are a parent or legal guardian, you can ask us to review or delete the account of a minor in your care.
+Marea does not ask for identity documents, selfies or biometric data to use the app. To unlock social features you must verify your age in the app: you enter your country and date of birth and we check whether you meet the minimum age for your country. We store that declaration together with the verification date. If you do not meet the minimum age, social features stay locked and you can still use music and your library. The applicable minimum age is calculated according to the table in this policy; if your country's law is stricter, it prevails. If you are a parent or legal guardian, you can ask us to review or delete the account of a minor in your care.
 
 ## 5. For parents and guardians
 

@@ -318,4 +318,6 @@ export const en: Record<MessageKey, string> = {
   "legal.privacy": "Privacy",
   "legal.age": "Age",
   "login.ageHint": "Social features have a minimum age that depends on your country.",
+  "login.legalAccept": "I have read and accept",
+  "login.legalRequired": "You must accept the Terms and the Privacy Policy to create your account.",
 };

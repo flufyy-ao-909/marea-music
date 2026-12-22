@@ -10,6 +10,7 @@ import { useAuth } from "@/lib/auth/use-auth";
 import { cn } from "@/lib/utils";
 import { findPerson } from "@/lib/social/stories";
 import { UserBadges } from "@/components/social/UserBadges";
+import { SocialAgeGate } from "@/components/verification/SocialAgeGate";
 import {
   useConversations,
   useMarkThreadRead,
@@ -19,8 +20,16 @@ import {
 
 export const Route = createFileRoute("/messages")({
   head: pageHead("Mensajes"),
-  component: Messages,
+  component: MessagesGated,
 });
+
+function MessagesGated() {
+  return (
+    <SocialAgeGate>
+      <Messages />
+    </SocialAgeGate>
+  );
+}
 
 interface Partner {
   id: string;

@@ -14,6 +14,8 @@ El responsable es el titular del proyecto Marea («Marea», «nosotros»), un pr
 
 - Correo electrónico, contraseña (se guarda como hash en Supabase Auth; Marea nunca la ve en claro), identificador de usuario y fecha de registro.
 - Si entras con Discord: identificador, nombre, correo y avatar que ese proveedor nos facilite.
+- Fecha y versión de los Términos y de la Política de privacidad que aceptas al crear la cuenta o antes de usar la app.
+- Si verificas tu edad para usar las funciones sociales: país, fecha de nacimiento y fecha de la verificación. No pedimos documentos de identidad, selfies ni datos biométricos.
 - Tokens de sesión guardados en el almacenamiento local de tu navegador.
 
 **Perfil**

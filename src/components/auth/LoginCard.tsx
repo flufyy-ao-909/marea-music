@@ -16,6 +16,7 @@ import { getSupabase } from "@/lib/auth/client";
 import { authConfig, authSetupMessage, isAuthConfigured } from "@/lib/auth/config";
 import { signInWithSocial } from "@/lib/auth/actions";
 import { useT } from "@/lib/i18n";
+import { LEGAL_VERSION } from "@/lib/verification/age";
 import { cn } from "@/lib/utils";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -59,6 +60,7 @@ export function LoginCard() {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [displayName, setDisplayName] = useState("");
+  const [acceptedLegal, setAcceptedLegal] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState<Busy>(null);
   const [error, setError] = useState<string | null>(null);
@@ -83,6 +85,7 @@ export function LoginCard() {
     setMode(next);
     setPassword("");
     setConfirm("");
+    setAcceptedLegal(false);
     clearMessages();
   };
 
@@ -108,6 +111,10 @@ export function LoginCard() {
       setError(t("login.mismatch"));
       return;
     }
+    if (mode === "register" && !acceptedLegal) {
+      setError(t("login.legalRequired"));
+      return;
+    }
 
     setBusy("email");
     try {
@@ -121,11 +128,18 @@ export function LoginCard() {
       }
 
       const name = displayName.trim() || normalizedEmail.split("@")[0] || "oyente";
+      const acceptedAt = new Date().toISOString();
       const { data, error: authError } = await getSupabase().auth.signUp({
         email: normalizedEmail,
         password,
         options: {
-          data: { display_name: name },
+          data: {
+            display_name: name,
+            terms_version: LEGAL_VERSION,
+            terms_accepted_at: acceptedAt,
+            privacy_version: LEGAL_VERSION,
+            privacy_accepted_at: acceptedAt,
+          },
           emailRedirectTo: `${window.location.origin}/`,
         },
       });
@@ -371,6 +385,39 @@ export function LoginCard() {
                       className={cn(fieldClass, "pl-10")}
                     />
                   </div>
+                </label>
+                <label className="flex items-start gap-2.5 text-[12px] leading-relaxed text-muted-foreground">
+                  <input
+                    type="checkbox"
+                    checked={acceptedLegal}
+                    disabled={Boolean(busy)}
+                    onChange={(event) => {
+                      setAcceptedLegal(event.target.checked);
+                      clearMessages();
+                    }}
+                    className="mt-0.5 size-4 shrink-0 accent-[#c9dd93]"
+                  />
+                  <span>
+                    {t("login.legalAccept")}{" "}
+                    <a
+                      href="/terms"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-medium text-foreground underline underline-offset-2"
+                    >
+                      {t("legal.terms")}
+                    </a>{" "}
+                    ·{" "}
+                    <a
+                      href="/privacy"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-medium text-foreground underline underline-offset-2"
+                    >
+                      {t("legal.privacy")}
+                    </a>
+                    .
+                  </span>
                 </label>
               </>
             )}

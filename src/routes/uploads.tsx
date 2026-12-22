@@ -16,11 +16,20 @@ import {
   type MusicUpload,
 } from "@/lib/uploads/api";
 import { cn } from "@/lib/utils";
+import { SocialAgeGate } from "@/components/verification/SocialAgeGate";
 
 export const Route = createFileRoute("/uploads")({
   head: pageHead("Subidas"),
-  component: Uploads,
+  component: UploadsGated,
 });
+
+function UploadsGated() {
+  return (
+    <SocialAgeGate>
+      <Uploads />
+    </SocialAgeGate>
+  );
+}
 
 function Uploads() {
   const { user } = useAuth();
