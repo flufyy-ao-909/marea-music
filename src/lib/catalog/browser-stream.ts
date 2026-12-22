@@ -1,13 +1,14 @@
 // A browser is the one "address" YouTube does not bot-check: a plain request from
 // the Worker is a script and gets "Sign in to confirm you're not a bot", while a
-// real Chromium runs the challenge and its player is served normally.
+// real Chromium runs the challenge and its requests are served normally.
 // Cloudflare lends that browser through the BROWSER binding (Browser Run), which
 // is why this module only exists on the server.
 //
-// The media URL the browser receives is bound to the browser's own address
-// (`sparams` covers `ip`), so the Worker cannot fetch it. Instead the browser
-// fetches the AAC audio itself and POSTs the bytes to the Worker's ingest
-// endpoint, which stores them for every phone to stream.
+// The audio URL a client receives is bound to the address that asked for it
+// (`sparams` covers `ip`), so the Worker cannot fetch it. Instead the page asks
+// YouTube's player API with a mobile client, downloads the AAC audio itself from
+// that same address and POSTs the bytes to the Worker's ingest endpoint, which
+// stores them for every phone to stream.
 import puppeteer from "@cloudflare/puppeteer";
 
 export type BrowserBinding = Parameters<typeof puppeteer.launch>[0];
@@ -24,8 +25,55 @@ export interface BrowserDownloadResult {
 const DESKTOP_USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36";
 const NAVIGATION_TIMEOUT_MS = 25_000;
-const PLAYER_WAIT_MS = 15_000;
 const DOWNLOAD_TIMEOUT_MS = 45_000;
+
+// Mobile clients return classic audio URLs (the web player is SABR-only now).
+// Same identities the Worker uses for its own direct requests.
+interface MobileClient {
+  name: string;
+  version: string;
+  nameHeader: string;
+  userAgent: string;
+  extra: Record<string, string | number>;
+}
+
+const MOBILE_CLIENTS: MobileClient[] = [
+  {
+    name: "ANDROID",
+    version: "20.10.38",
+    nameHeader: "3",
+    userAgent: "com.google.android.youtube/20.10.38 (Linux; U; Android 14) gzip",
+    extra: { osName: "Android", osVersion: "14", androidSdkVersion: 34 },
+  },
+  {
+    name: "IOS",
+    version: "20.10.4",
+    nameHeader: "5",
+    userAgent: "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X)",
+    extra: {
+      deviceMake: "Apple",
+      deviceModel: "iPhone16,2",
+      osName: "iPhone",
+      osVersion: "18.3.2.22D82",
+    },
+  },
+  {
+    name: "ANDROID_VR",
+    version: "1.65.10",
+    nameHeader: "28",
+    userAgent:
+      "com.google.android.apps.youtube.vr.oculus/1.65.10 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip",
+    extra: {
+      osName: "Android",
+      osVersion: "12L",
+      deviceMake: "Oculus",
+      deviceModel: "Quest 3",
+      androidSdkVersion: 32,
+      buildId: "SQ3A.220605.009.A1",
+      packageName: "com.google.android.apps.youtube.vr.oculus",
+    },
+  },
+];
 
 // The binding only exists on Workers. In `vite dev` the import cannot resolve,
 // so the caller keeps using plain HTTP resolution.
@@ -42,139 +90,111 @@ export async function browserBinding(): Promise<BrowserBinding | null> {
   }
 }
 
-// Runs before the page's own scripts: puppeteer's response events do not reach
-// the Worker here, so the player response is inspected where it is read.
-function pageCapture() {
-  const state: { formats: unknown[]; media: string[] } = { formats: [], media: [] };
-  (window as unknown as { __marea?: unknown }).__marea = state;
-  const recordMedia = (url: string) => {
-    if (!url.includes("googlevideo.com")) return;
-    if (!state.media.includes(url)) state.media.push(url);
-    if (state.media.length > 40) state.media.shift();
-  };
-  const collect = (text: string) => {
-    try {
-      const parsed = JSON.parse(text) as { streamingData?: { adaptiveFormats?: unknown[] } };
-      const formats = parsed.streamingData?.adaptiveFormats;
-      if (!Array.isArray(formats)) return;
-      const audio = formats.filter((format) => {
-        const record = format as { mimeType?: unknown; url?: unknown };
-        return (
-          typeof record?.url === "string" && String(record.mimeType ?? "").startsWith("audio/")
-        );
-      });
-      if (audio.length) state.formats = audio;
-    } catch {
-      // A body that is not JSON is not the player response.
-    }
-  };
-  const target = window as unknown as { fetch: (...args: unknown[]) => Promise<Response> };
-  const originalFetch = target.fetch.bind(window);
-  target.fetch = (...args: unknown[]) => {
-    const url = String(
-      typeof args[0] === "string" ? args[0] : ((args[0] as { url?: unknown })?.url ?? ""),
-    );
-    recordMedia(url);
-    const response = originalFetch(...args);
-    if (url.includes("/youtubei/v1/player")) {
-      response
-        .then((res) => res.clone().text())
-        .then(collect)
-        .catch(() => undefined);
-    }
-    return response;
-  };
-  const proto = XMLHttpRequest.prototype as unknown as {
-    open: (...args: unknown[]) => void;
-    send: (...args: unknown[]) => void;
-  };
-  const originalOpen = proto.open;
-  const originalSend = proto.send;
-  let playerRequest = false;
-  proto.open = function (this: XMLHttpRequest, ...args: unknown[]) {
-    const url = String(args[1] ?? "");
-    playerRequest = url.includes("/youtubei/v1/player");
-    recordMedia(url);
-    originalOpen.apply(this, args);
-  };
-  proto.send = function (this: XMLHttpRequest, ...args: unknown[]) {
-    if (playerRequest) {
-      this.addEventListener("load", () => {
-        try {
-          if (typeof this.responseText === "string") collect(this.responseText);
-        } catch {
-          // Binary responses are not the player call.
-        }
-      });
-    }
-    originalSend.apply(this, args);
-  };
-}
-
-interface PageFormat {
-  itag?: unknown;
-  url?: unknown;
-  mimeType?: unknown;
-}
-
-// Only a few candidate URLs come back from the page. The resource timeline is
-// read too: it sees media requests even when they are made off the main thread.
-function pageFormats() {
-  const state = (window as unknown as { __marea?: { formats?: unknown[]; media?: string[] } })
-    .__marea;
-  const formats = (state?.formats ?? []).slice(0, 8);
-  let seen: string[] = [];
+// Runs inside the YouTube origin page: reads the visitor identity from the
+// public home HTML so the mobile player call carries a real session.
+async function visitorDataInPage(): Promise<string> {
   try {
-    seen = performance
-      .getEntriesByType("resource")
-      .map((entry) => entry.name)
-      .filter((name) => name.includes("googlevideo.com"));
+    const response = await fetch("https://www.youtube.com/?hl=en&gl=US", {
+      credentials: "include",
+    });
+    const html = await response.text();
+    return /"visitorData":"([^"]+)"/.exec(html)?.[1] ?? "";
   } catch {
-    seen = [];
+    return "";
   }
-  const media = [...(state?.media ?? []), ...seen].slice(-30);
-  const video = document.querySelector("video");
-  return {
-    formats,
-    media,
-    video: video ? `${video.readyState}/${Math.round(video.currentTime)}` : null,
-  };
 }
 
-// The watch page answers the bot check but does not always start by itself, and
-// it is playing that makes the player fetch the media. Muted playback is allowed
-// without a gesture.
-function pagePlay() {
-  const video = document.querySelector("video");
-  if (video) {
-    video.muted = true;
-    void video.play().catch(() => undefined);
-  }
-  const button = document.querySelector(".ytp-large-play-button, button.ytp-play-button");
-  if (button instanceof HTMLElement) button.click();
-}
-
-// Text-only snapshot used in error logs to see why playback stayed at zero.
-function pageDiagnostics() {
-  const video = document.querySelector("video");
-  const player = (
-    window as unknown as {
-      ytInitialPlayerResponse?: { playabilityStatus?: { status?: string; reason?: string } };
+// Runs inside the YouTube origin page: calls the player API with a mobile
+// client from the browser's own address and returns the AAC audio URL.
+async function mobilePlayerInPage(
+  videoId: string,
+  client: MobileClient,
+  visitorData: string,
+): Promise<{ ok: boolean; stage: string; detail: string; url?: string; contentLength?: number }> {
+  try {
+    const response = await fetch("https://www.youtube.com/youtubei/v1/player?prettyPrint=false", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        accept: "application/json",
+        "x-youtube-client-name": client.nameHeader,
+        "x-youtube-client-version": client.version,
+        "x-origin": "https://www.youtube.com",
+        ...(visitorData ? { "x-goog-visitor-id": visitorData } : {}),
+      },
+      body: JSON.stringify({
+        videoId,
+        contentCheckOk: true,
+        racyCheckOk: true,
+        context: {
+          client: {
+            clientName: client.name,
+            clientVersion: client.version,
+            hl: "en",
+            gl: "US",
+            ...(visitorData ? { visitorData } : {}),
+            ...client.extra,
+          },
+          user: { lockedSafetyMode: false },
+        },
+      }),
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+    });
+    if (!response.ok) {
+      return { ok: false, stage: "player", detail: `HTTP ${response.status}` };
     }
-  ).ytInitialPlayerResponse;
-  return {
-    title: document.title.slice(0, 80),
-    status: player?.playabilityStatus?.status ?? "",
-    reason: String(player?.playabilityStatus?.reason ?? "").slice(0, 80),
-    video: video
-      ? `${video.readyState}/${video.networkState}/${video.paused}/${video.muted}/${Math.round(
-          video.currentTime,
-        )}`
-      : "none",
-    error: String(document.querySelector(".ytp-error")?.textContent ?? "").slice(0, 80),
-    dialog: String(document.querySelector("tp-yt-paper-dialog")?.textContent ?? "").slice(0, 80),
-    buttons: document.querySelectorAll(".ytp-large-play-button, button.ytp-play-button").length,
-  };
+    let payload: {
+      playabilityStatus?: { status?: string; reason?: string };
+      streamingData?: {
+        adaptiveFormats?: Array<{
+          itag?: number;
+          url?: string;
+          mimeType?: string;
+          contentLength?: string | number;
+        }>;
+      };
+    };
+    try {
+      payload = await response.json();
+    } catch {
+      return { ok: false, stage: "player", detail: "bad json" };
+    }
+    const status = payload.playabilityStatus?.status ?? "";
+    const reason = String(payload.playabilityStatus?.reason ?? "").slice(0, 90);
+    if (status !== "OK") {
+      return { ok: false, stage: "player", detail: `${status} ${reason}`.trim() };
+    }
+    const adaptive = Array.isArray(payload.streamingData?.adaptiveFormats)
+      ? payload.streamingData.adaptiveFormats
+      : [];
+    const audio = adaptive.filter(
+      (format) =>
+        typeof format?.url === "string" &&
+        typeof format?.mimeType === "string" &&
+        format.mimeType.startsWith("audio/"),
+    );
+    const pick =
+      audio.find((format) => format.itag === 140) ??
+      audio.find((format) => format.itag === 139) ??
+      audio.find((format) => String(format.mimeType).startsWith("audio/mp4"));
+    if (!pick?.url) {
+      return {
+        ok: false,
+        stage: "formats",
+        detail: `${adaptive.length} formats, ${audio.length} with url`,
+      };
+    }
+    return {
+      ok: true,
+      stage: "player",
+      detail: `itag ${pick.itag ?? "?"}`,
+      url: pick.url,
+      contentLength: Number(pick.contentLength) || 0,
+    };
+  } catch (error) {
+    return { ok: false, stage: "network", detail: String(error).slice(0, 100) };
+  }
 }
 
 // Runs inside the YouTube page: the media URL only works from this address, so
@@ -285,82 +305,8 @@ async function uploadInPage(
   }
 }
 
-interface PickedFormat {
-  url: string;
-  itag: number;
-  contentLength: number;
-}
-
-// The media URLs the player actually requests carry the extra token (`pot`)
-// googlevideo demands; the bare format URLs from the player response do not.
-function pickMediaAudio(media: string[]): PickedFormat | null {
-  for (const raw of media) {
-    try {
-      const url = new URL(raw);
-      const mime = url.searchParams.get("mime") ?? "";
-      const itag = Number(url.searchParams.get("itag"));
-      const isAudio = mime.startsWith("audio/") || [140, 139, 251, 250, 249].includes(itag);
-      if (!isAudio) continue;
-      // Only AAC plays on iOS; Opus is left to the fallback path.
-      if (mime && !mime.startsWith("audio/mp4")) continue;
-      url.searchParams.delete("range");
-      return {
-        url: url.toString(),
-        itag: itag || 140,
-        contentLength: Number(url.searchParams.get("clen")) || 0,
-      };
-    } catch {
-      // Ignore a malformed request URL.
-    }
-  }
-  return null;
-}
-
-// AAC first: iOS cannot decode Opus in a media element. If YouTube offers no AAC
-// the caller falls back to its own resolution.
-function pickAudioFormat(formats: PageFormat[]): PickedFormat | null {
-  const audio = formats.filter((format) => typeof format.url === "string");
-  const toPicked = (format: PageFormat, fallbackItag: number): PickedFormat => ({
-    url: String(format.url),
-    itag: Number(format.itag) || fallbackItag,
-    contentLength: Number((format as { contentLength?: unknown }).contentLength) || 0,
-  });
-  for (const itag of [140, 139]) {
-    const match = audio.find((format) => format.itag === itag);
-    if (match) return toPicked(match, itag);
-  }
-  const aac = audio.find((format) => String(format.mimeType ?? "").startsWith("audio/mp4"));
-  if (aac) return toPicked(aac, 140);
-  return null;
-}
-
 interface PageLike {
   evaluate: (...args: unknown[]) => Promise<unknown>;
-}
-
-interface CdpSession {
-  send(method: string, params?: Record<string, unknown>): Promise<unknown>;
-  on(method: string, handler: (params: unknown) => void): void;
-}
-
-// The player may fetch media from a worker or service worker, where page hooks
-// never see the URL. Network events at the browser protocol level do.
-async function captureMediaByCdp(page: PageLike): Promise<Set<string>> {
-  const captured = new Set<string>();
-  try {
-    const factory = (page as unknown as { createCDPSession?: () => Promise<CdpSession> })
-      .createCDPSession;
-    if (!factory) return captured;
-    const cdp = await factory.call(page);
-    await cdp.send("Network.enable");
-    cdp.on("Network.requestWillBeSent", (params) => {
-      const url = (params as { request?: { url?: string } })?.request?.url ?? "";
-      if (url.includes("googlevideo.com")) captured.add(url);
-    });
-  } catch {
-    // Without CDP the page hooks still capture what they can.
-  }
-  return captured;
 }
 
 interface UploadOutcome {
@@ -402,16 +348,13 @@ export async function browserDownload(
   const notes: string[] = [];
   try {
     const page = await browser.newPage();
-    const capturedMedia = await captureMediaByCdp(page as unknown as PageLike);
     try {
       await page.setUserAgent(DESKTOP_USER_AGENT);
       await page.setExtraHTTPHeaders({ "accept-language": "en-US,en;q=0.9" });
-      await page.evaluateOnNewDocument(pageCapture);
     } catch {
       // Older bindings ignore these; the page still loads with defaults.
     }
     try {
-      // Skip the cookie dialog so the player starts on the first page load.
       const cookiePage = page as unknown as {
         setCookie?: (...cookies: Record<string, string>[]) => Promise<void>;
       };
@@ -420,97 +363,60 @@ export async function browserDownload(
         { name: "SOCS", value: "CAI", domain: ".youtube.com" },
       );
     } catch {
-      // Cookies are best-effort; the page still works without them.
+      // Cookies are best-effort; the API still works without them.
     }
-    for (const url of [
-      `https://www.youtube.com/watch?v=${videoId}&hl=en&gl=US`,
-      `https://www.youtube.com/embed/${videoId}?autoplay=1&hl=en`,
-    ]) {
+    try {
+      // Only the origin matters here: the player call is a same-origin fetch
+      // from this page, so no heavy YouTube app has to load first.
+      await page.goto("https://www.youtube.com/robots.txt", {
+        waitUntil: "domcontentloaded",
+        timeout: NAVIGATION_TIMEOUT_MS,
+      });
+    } catch (error) {
+      throw new Error(`No browser download (navigation: ${String(error).slice(0, 120)})`);
+    }
+    let visitorData = "";
+    try {
+      visitorData = (await page.evaluate(visitorDataInPage)) as string;
+    } catch {
+      visitorData = "";
+    }
+    for (const client of MOBILE_CLIENTS) {
+      if (signal?.aborted) throw new Error("Resolution cancelled.");
       try {
-        await page.goto(url, { waitUntil: "domcontentloaded", timeout: NAVIGATION_TIMEOUT_MS });
+        await page.setUserAgent(client.userAgent);
+      } catch {
+        // The request still carries the client headers.
+      }
+      let played: { ok: boolean; stage: string; detail: string; url?: string; contentLength?: number };
+      try {
+        played = (await page.evaluate(
+          mobilePlayerInPage as (...args: unknown[]) => Promise<unknown>,
+          videoId,
+          client,
+          visitorData,
+        )) as typeof played;
       } catch (error) {
-        notes.push(`navigation: ${String(error).slice(0, 100)}`);
+        notes.push(`${client.name}: evaluate ${String(error).slice(0, 80)}`);
         continue;
       }
-      const started = Date.now();
-      const deadline = started + PLAYER_WAIT_MS;
-      let nudges = 0;
-      let audio: PickedFormat | null = null;
-      let mediaSeen = 0;
-      let videoState: string | null = null;
-      let audioMediaHint: string[] = [];
-      for (;;) {
-        if (signal?.aborted) throw new Error("Resolution cancelled.");
-        if (nudges < 3 && Date.now() > started + 1_500 + nudges * 4_000) {
-          nudges += 1;
-          try {
-            await page.evaluate(pagePlay);
-          } catch {
-            // A consent or challenge page simply has no player to press.
-          }
-        }
-        let state: { formats: PageFormat[]; media: string[]; video: string | null };
-        try {
-          state = (await page.evaluate(pageFormats)) as typeof state;
-        } catch {
-          state = { formats: [], media: [], video: null };
-        }
-        const media = [...(state.media ?? []), ...capturedMedia];
-        mediaSeen = media.length;
-        videoState = state.video;
-        if (media.length) audioMediaHint = media.slice(-3);
-        const fromMedia = pickMediaAudio(media);
-        if (fromMedia) {
-          audio = fromMedia;
-          break;
-        }
-        if (!audio) audio = pickAudioFormat(state.formats ?? []);
-        if (Date.now() > deadline) break;
-        await new Promise((resolve) => setTimeout(resolve, 500));
-      }
-      if (!audio) {
-        let diag = "";
-        try {
-          diag = JSON.stringify(await page.evaluate(pageDiagnostics));
-        } catch {
-          diag = "no diagnostics";
-        }
-        const sample = audioMediaHint
-          .map((raw) => {
-            try {
-              const url = new URL(raw);
-              return `${url.hostname}/${url.searchParams.get("itag") ?? "?"}/${
-                url.searchParams.get("mime") ?? "?"
-              }`;
-            } catch {
-              return "?";
-            }
-          })
-          .join(",");
-        notes.push(
-          `no audio format in time (video ${videoState ?? "none"}, media ${mediaSeen}, ${diag}, seen ${sample})`,
-        );
+      if (!played.ok || !played.url) {
+        notes.push(`${client.name} ${played.stage}: ${played.detail}`);
         continue;
       }
       const outcome = await uploadFromPage(
         page as unknown as PageLike,
-        audio.url,
-        audio.contentLength,
+        played.url,
+        played.contentLength ?? 0,
         upload,
       );
       if (outcome.ok && outcome.bytes > 0) {
         return { bytes: outcome.bytes };
       }
-      let diag = "";
-      try {
-        diag = JSON.stringify(await page.evaluate(pageDiagnostics));
-      } catch {
-        diag = "no diagnostics";
-      }
       notes.push(
-        `${outcome.stage ?? "upload"} failed: status ${outcome.status}${
+        `${client.name} ${outcome.stage ?? "upload"}: ${outcome.status}${
           outcome.detail ? ` (${outcome.detail})` : ""
-        } [${diag}]`,
+        }`,
       );
     }
     throw new Error(`No browser download (${notes.join(" | ")})`);
