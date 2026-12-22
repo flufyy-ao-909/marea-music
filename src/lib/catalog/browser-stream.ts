@@ -79,6 +79,25 @@ function pageCapture() {
       // A body that is not JSON is not the player call.
     }
   };
+  // iOS cannot decode Opus in a media element, and the stored copy must be AAC.
+  // Hiding Opus from the page makes its player pick the MP4/AAC audio instead.
+  try {
+    const mediaSource = (
+      window as unknown as {
+        MediaSource?: { isTypeSupported?: (type: string) => boolean };
+      }
+    ).MediaSource;
+    if (mediaSource && typeof mediaSource.isTypeSupported === "function") {
+      const original = mediaSource.isTypeSupported.bind(mediaSource);
+      mediaSource.isTypeSupported = (type: string) => {
+        const lower = String(type).toLowerCase();
+        if (lower.includes("audio/webm") || lower.includes("opus")) return false;
+        return original(type);
+      };
+    }
+  } catch {
+    // Without MediaSource the page keeps its defaults.
+  }
   const collect = (text: string) => {
     try {
       const parsed = JSON.parse(text) as { streamingData?: { adaptiveFormats?: unknown[] } };
@@ -230,7 +249,9 @@ function pagePlay() {
     video.muted = true;
     void video.play().catch(() => undefined);
   }
-  const button = document.querySelector(".ytp-large-play-button, button.ytp-play-button");
+  const button = document.querySelector(
+    "ytmusic-player-bar #play-pause-button, #play-button, .ytp-large-play-button, button.ytp-play-button",
+  );
   if (button instanceof HTMLElement) button.click();
 }
 
@@ -543,6 +564,7 @@ export async function browserDownload(
       // Cookies are best-effort; the page still works without them.
     }
     for (const url of [
+      `${MUSIC_WATCH_URL}?v=${videoId}&hl=en&gl=US`,
       `https://www.youtube.com/watch?v=${videoId}&hl=en&gl=US`,
       `https://www.youtube.com/embed/${videoId}?autoplay=1&hl=en`,
     ]) {
@@ -645,11 +667,23 @@ export interface PoTokenGrant {
   visitorData: string;
   clientVersion: string;
   cookie: string;
+  audioUrl: string;
+  audioItag: number;
+  audioMime: string;
+}
+
+interface MediaGrant {
+  url: string;
+  pot: string;
+  itag: number;
+  mime: string;
 }
 
 // The media request the player makes carries the GVS token as a `pot` parameter.
 // It is bound to the video, so the Worker must use the one from this page.
-function potFromMedia(media: string[]): string | null {
+// AAC/MP4 is preferred because that is the copy iOS can play.
+function audioFromMedia(media: string[]): MediaGrant | null {
+  let fallback: MediaGrant | null = null;
   for (let i = media.length - 1; i >= 0; i -= 1) {
     const raw = media[i];
     if (!raw) continue;
@@ -659,12 +693,15 @@ function potFromMedia(media: string[]): string | null {
       const itag = Number(url.searchParams.get("itag")) || 0;
       const isAudio = mime.startsWith("audio/") || [140, 139, 251, 250, 249].includes(itag);
       const pot = url.searchParams.get("pot") ?? "";
-      if (isAudio && pot) return pot;
+      if (!isAudio || !pot) continue;
+      const candidate: MediaGrant = { url: raw, pot, itag, mime };
+      if (mime.startsWith("audio/mp4") || itag === 140 || itag === 139) return candidate;
+      fallback ??= candidate;
     } catch {
       // Ignore a malformed media URL.
     }
   }
-  return null;
+  return fallback;
 }
 
 async function youtubeCookies(session: CdpSession | null): Promise<string> {
@@ -690,6 +727,7 @@ async function youtubeCookies(session: CdpSession | null): Promise<string> {
 // cookie identity from this real session to ask for the audio itself, so a
 // song costs a few seconds of browser time instead of the whole download.
 const TOKEN_WAIT_MS = 15_000;
+const MUSIC_WATCH_URL = "https://music.youtube.com/watch";
 
 export async function browserPoToken(
   binding: BrowserBinding,
@@ -720,7 +758,9 @@ export async function browserPoToken(
     }
     let diag = "";
     try {
-      await page.goto(`https://www.youtube.com/watch?v=${videoId}&hl=en&gl=US`, {
+      // YouTube Music's web player still hands out classic audio URLs, while
+      // youtube.com's player is SABR-only (no URL the Worker can fetch).
+      await page.goto(`${MUSIC_WATCH_URL}?v=${videoId}&hl=en&gl=US`, {
         waitUntil: "domcontentloaded",
         timeout: NAVIGATION_TIMEOUT_MS,
       });
@@ -761,10 +801,23 @@ export async function browserPoToken(
         const clientVersion =
           state.clientVersion || captured.player?.clientVersion || "";
         const poToken = state.poToken || captured.player?.poToken || "";
-        const pot = potFromMedia(media) ?? "";
+        const audio = audioFromMedia(media);
+        const pot = audio?.pot ?? "";
         if (visitorData && clientVersion && (pot || poToken)) {
           const cookie = await youtubeCookies(captured.session);
-          return { poToken, pot, visitorData, clientVersion, cookie };
+          const isMp4 = Boolean(
+            audio && (audio.mime.startsWith("audio/mp4") || audio.itag === 140 || audio.itag === 139),
+          );
+          return {
+            poToken,
+            pot,
+            visitorData,
+            clientVersion,
+            cookie,
+            audioUrl: isMp4 && audio ? audio.url : "",
+            audioItag: audio?.itag ?? 0,
+            audioMime: audio?.mime ?? "",
+          };
         }
         if (Date.now() > deadline) break;
         await new Promise((resolve) => setTimeout(resolve, 500));

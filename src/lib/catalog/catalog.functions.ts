@@ -187,6 +187,7 @@ async function browserGrant(videoId: string): Promise<PoTokenGrant | null> {
         videoId,
         grant.poToken ? "player" : "no-player",
         grant.pot ? "gvs" : "no-gvs",
+        grant.audioUrl ? `audio:${grant.audioItag}` : `no-audio:${grant.audioItag || "?"}`,
         grant.visitorData ? "visitor" : "no-visitor",
       );
       return grant;
@@ -247,6 +248,11 @@ const CLIENT_HEADERS: Record<string, { userAgent: string; origin: string }> = {
     userAgent:
       "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36",
     origin: "https://www.youtube.com",
+  },
+  WEB_REMIX: {
+    userAgent:
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36",
+    origin: "https://music.youtube.com",
   },
   ANDROID: {
     userAgent: "com.google.android.youtube/20.10.38 (Linux; U; Android 14) gzip",
@@ -385,6 +391,44 @@ async function resolveStream(id: string, codec?: "opus" | "aac"): Promise<Resolv
   if (videoId) {
     const grant = await browserGrant(videoId);
     if (grant) {
+      const store = async (
+        stream: ResolvedAudioStream,
+        label: string,
+      ): Promise<ResolvedAudioStream | null> => {
+        const bytes = await downloadAudioStream(stream);
+        if (!bytes) {
+          console.error("[marea] po-token download failed", videoId, label);
+          return null;
+        }
+        try {
+          await writeStoredAudio(videoId, bytes);
+          console.log("[marea] po-token stored", videoId, label, bytes.byteLength);
+          return storedStream(videoId, bytes.byteLength, true);
+        } catch (error) {
+          console.error("[marea] audio store put", error instanceof Error ? error.message : error);
+          return null;
+        }
+      };
+      // The page already deciphered and signed an AAC URL with its GVS token.
+      // Trying it from the Worker first is the shortest path when the signature
+      // is not tied to the browser's address.
+      if (grant.audioUrl) {
+        const fromPage = await store(
+          {
+            url: grant.audioUrl,
+            mimeType: grant.audioMime || "audio/mp4",
+            codec: /webm|opus/i.test(grant.audioMime) ? "opus" : "aac",
+            bitrate: 128_000,
+            itag: grant.audioItag || 140,
+            expiresAt: null,
+          },
+          "page",
+        );
+        if (fromPage) return fromPage;
+      }
+      // Otherwise the Worker asks the player itself with the browser's token,
+      // visitor and cookies; only plain URLs can be used here (ciphered ones are
+      // skipped by the resolver and fall through to the browser download).
       try {
         const stream = await resolveDirectAudioStream(
           id,
@@ -398,18 +442,8 @@ async function resolveStream(id: string, codec?: "opus" | "aac"): Promise<Resolv
             cookie: grant.cookie,
           },
         );
-        const bytes = await downloadAudioStream(stream);
-        if (bytes) {
-          try {
-            await writeStoredAudio(videoId, bytes);
-            console.log("[marea] po-token stored", videoId, bytes.byteLength);
-            return storedStream(videoId, bytes.byteLength, true);
-          } catch (error) {
-            console.error("[marea] audio store put", error instanceof Error ? error.message : error);
-          }
-        } else {
-          console.error("[marea] po-token download failed", videoId);
-        }
+        const stored = await store(stream, "player");
+        if (stored) return stored;
       } catch (error) {
         console.error(
           "[marea] po-token resolve",

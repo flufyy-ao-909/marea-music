@@ -100,24 +100,22 @@ const PROFILES: readonly PlaybackProfile[] = [
   ANDROID_VR_PROFILE,
 ];
 
-// The web client is the one a Cloudflare browser runs, so the attestation token
-// and visitor identity minted there belong to this client. Its version comes
-// from the page that minted the token.
+// YouTube Music's web client (WEB_REMIX) is the one the Cloudflare browser opens,
+// so the attestation token and visitor identity minted there belong to it. Its
+// version comes from the page that minted the token. youtube.com's own WEB
+// client is SABR-only now and hands out no audio URL at all.
 const WEB_USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36";
-const WEB_CLIENT_VERSION = "2.20260114.08.00";
+const WEB_REMIX_CLIENT_VERSION = "1.20260707.12.00";
 
-function webProfile(clientVersion?: string): PlaybackProfile {
+function webRemixProfile(clientVersion?: string): PlaybackProfile {
   return {
-    clientName: "WEB",
-    clientVersion: clientVersion || WEB_CLIENT_VERSION,
-    clientIdHeader: "1",
-    origin: "https://www.youtube.com",
+    clientName: "WEB_REMIX",
+    clientVersion: clientVersion || WEB_REMIX_CLIENT_VERSION,
+    clientIdHeader: "67",
+    origin: "https://music.youtube.com",
     userAgent: WEB_USER_AGENT,
-    extraContext: {
-      clientFormFactor: "UNKNOWN_FORM_FACTOR",
-      platform: "DESKTOP",
-    },
+    extraContext: {},
   };
 }
 
@@ -392,7 +390,7 @@ export async function resolveDirectAudioStream(
     try {
       const stream = await resolveWithProfile(
         videoId,
-        webProfile(integrity.clientVersion),
+        webRemixProfile(integrity.clientVersion),
         integrity.visitorData || visitorData,
         preferredCodec,
         signal,
@@ -405,7 +403,7 @@ export async function resolveDirectAudioStream(
     } catch (error) {
       if (signal?.aborted) throw error;
       const message = error instanceof Error ? error.message : String(error);
-      failures.push(`WEB: ${message}`);
+      failures.push(`WEB_REMIX: ${message}`);
     }
   }
   // A refresh costs a full page load and hands the next request a brand new
