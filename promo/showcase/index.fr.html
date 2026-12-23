@@ -1,0 +1,1055 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>Marea — Showcase</title>
+    <style>
+      @font-face {
+        font-family: "Inter Var";
+        font-weight: 100 900;
+        font-display: block;
+        src: url("/node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2")
+          format("woff2");
+      }
+      @font-face {
+        font-family: "Inter Tight Var";
+        font-weight: 100 900;
+        font-display: block;
+        src: url("/node_modules/@fontsource-variable/inter-tight/files/inter-tight-latin-wght-normal.woff2")
+          format("woff2");
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        transition: none !important;
+        animation: none !important;
+      }
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: #050705;
+        color: #fff;
+        font-family: "Inter Var", Inter, system-ui, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      #stage {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: #050705;
+      }
+      img {
+        display: block;
+      }
+
+      /* ---------- ambient background ---------- */
+      #blob-a,
+      #blob-b {
+        position: absolute;
+        border-radius: 50%;
+        pointer-events: none;
+        will-change: transform;
+      }
+      #blob-a {
+        left: -300px;
+        top: 300px;
+        width: 1100px;
+        height: 1100px;
+        filter: blur(170px);
+        opacity: 0.3;
+      }
+      #blob-b {
+        left: 1130px;
+        top: -380px;
+        width: 1150px;
+        height: 1150px;
+        filter: blur(180px);
+        opacity: 0.26;
+      }
+      #vignette {
+        position: absolute;
+        inset: 0;
+        z-index: 60;
+        pointer-events: none;
+        background: radial-gradient(ellipse at center, transparent 56%, rgba(0, 0, 0, 0.42) 100%);
+      }
+
+      /* ---------- shared title ---------- */
+      #title {
+        position: absolute;
+        top: 46px;
+        left: 60px;
+        right: 60px;
+        z-index: 20;
+        text-align: center;
+        font-family: "Inter Tight Var", Inter, sans-serif;
+        font-size: 60px;
+        font-weight: 800;
+        line-height: 1.04;
+        letter-spacing: -0.03em;
+        color: #fff;
+        text-shadow: 0 3px 34px rgba(0, 0, 0, 0.6);
+        will-change: transform, opacity;
+      }
+
+      /* ---------- hook icons ---------- */
+      #hook {
+        position: absolute;
+        inset: 0;
+        z-index: 10;
+        display: none;
+      }
+      .icon {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 176px;
+        height: 176px;
+        z-index: 8;
+        will-change: transform, opacity, filter;
+      }
+      .icon .iglow {
+        position: absolute;
+        inset: -52px;
+        border-radius: 50%;
+        filter: blur(28px);
+        z-index: 0;
+      }
+      .tile {
+        position: relative;
+        z-index: 1;
+        width: 176px;
+        height: 176px;
+        border-radius: 40px;
+        overflow: hidden;
+        display: grid;
+        place-items: center;
+        box-shadow:
+          0 30px 64px rgba(0, 0, 0, 0.6),
+          0 0 0 1px rgba(255, 255, 255, 0.07);
+      }
+      .t-spotify {
+        background: #0a0d0a;
+      }
+      .t-spotify img {
+        width: 148px;
+        height: 148px;
+      }
+      .t-apple {
+        background: #ffffff;
+        border-radius: 26px;
+      }
+      .t-apple img {
+        width: 176px;
+        height: 176px;
+      }
+      .t-yt {
+        background: #ffffff;
+        border-radius: 26px;
+      }
+      .t-yt img {
+        width: 176px;
+        height: 176px;
+      }
+      .t-deezer {
+        background: #111114;
+      }
+      .t-deezer img {
+        width: 118px;
+        height: 118px;
+      }
+      .t-tidal {
+        background: #050505;
+        box-shadow:
+          0 30px 64px rgba(0, 0, 0, 0.6),
+          0 0 0 1px rgba(255, 255, 255, 0.16);
+      }
+      .t-tidal img {
+        width: 104px;
+        height: 104px;
+      }
+      .ilabel {
+        position: absolute;
+        top: 100%;
+        left: 50%;
+        margin-top: 20px;
+        transform: translateX(-50%);
+        font-size: 27px;
+        font-weight: 600;
+        letter-spacing: -0.005em;
+        color: rgba(255, 255, 255, 0.84);
+        white-space: nowrap;
+        text-shadow: 0 2px 18px rgba(0, 0, 0, 0.6);
+        will-change: transform, opacity;
+      }
+      #vortex {
+        position: absolute;
+        left: 960px;
+        top: 600px;
+        width: 600px;
+        height: 600px;
+        margin: -300px 0 0 -300px;
+        border-radius: 50%;
+        z-index: 6;
+        opacity: 0;
+        filter: blur(26px);
+        background: conic-gradient(
+          from 0deg,
+          #1ed760,
+          #fa243c,
+          #ff5a00,
+          #ffd60a,
+          #7ed957,
+          #0a84ff,
+          #a238ff,
+          #1ed760
+        );
+        will-change: transform, opacity;
+      }
+      #particles {
+        position: absolute;
+        inset: 0;
+        z-index: 9;
+        pointer-events: none;
+      }
+      .part {
+        position: absolute;
+        left: 0;
+        top: 0;
+        border-radius: 50%;
+        opacity: 0;
+        will-change: transform, opacity;
+      }
+      #flash {
+        position: absolute;
+        inset: 0;
+        z-index: 40;
+        opacity: 0;
+        pointer-events: none;
+        background: radial-gradient(
+          circle at 50% 56%,
+          #ffffff 0%,
+          #f4ffd4 30%,
+          rgba(170, 210, 90, 0.55) 60%,
+          transparent 84%
+        );
+      }
+
+      /* ---------- splash ---------- */
+      #splash {
+        position: absolute;
+        inset: 0;
+        z-index: 10;
+        display: none;
+      }
+      #rays {
+        position: absolute;
+        left: 960px;
+        top: 470px;
+        width: 1750px;
+        height: 1750px;
+        margin: -875px 0 0 -875px;
+        border-radius: 50%;
+        background: repeating-conic-gradient(
+          from 0deg,
+          rgba(255, 255, 255, 0.15) 0deg 1.2deg,
+          transparent 1.2deg 4.8deg
+        );
+        -webkit-mask-image: radial-gradient(
+          circle at 50% 50%,
+          rgba(0, 0, 0, 0.95) 0%,
+          rgba(0, 0, 0, 0.5) 22%,
+          transparent 58%
+        );
+        mask-image: radial-gradient(
+          circle at 50% 50%,
+          rgba(0, 0, 0, 0.95) 0%,
+          rgba(0, 0, 0, 0.5) 22%,
+          transparent 58%
+        );
+        will-change: transform, opacity;
+      }
+      #splash-glow {
+        position: absolute;
+        left: 960px;
+        top: 470px;
+        width: 1050px;
+        height: 1050px;
+        margin: -525px 0 0 -525px;
+        border-radius: 50%;
+        background: radial-gradient(closest-side, rgba(228, 247, 126, 0.34), transparent 70%);
+        filter: blur(46px);
+        will-change: transform, opacity;
+      }
+      #ring {
+        position: absolute;
+        left: 960px;
+        top: 470px;
+        width: 360px;
+        height: 360px;
+        margin: -180px 0 0 -180px;
+        border-radius: 50%;
+        border: 2px solid rgba(228, 247, 126, 0.55);
+        opacity: 0;
+        will-change: transform, opacity;
+      }
+      #splash-mark {
+        position: absolute;
+        left: 960px;
+        top: 470px;
+        width: 390px;
+        height: 390px;
+        margin: -195px 0 0 -195px;
+        filter: drop-shadow(0 0 42px rgba(228, 247, 126, 0.5));
+        will-change: transform, opacity;
+      }
+      #splash-word {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 648px;
+        text-align: center;
+        font-family: "Inter Tight Var", Inter, sans-serif;
+        font-size: 96px;
+        font-weight: 800;
+        line-height: 1;
+        letter-spacing: -0.055em;
+        color: #fff;
+        text-shadow: 0 4px 40px rgba(0, 0, 0, 0.5);
+        will-change: transform, opacity;
+      }
+
+      /* ---------- app scenes ---------- */
+      #apps {
+        position: absolute;
+        inset: 0;
+        z-index: 10;
+        display: none;
+      }
+      #app-glow {
+        position: absolute;
+        left: 360px;
+        top: -20px;
+        width: 1200px;
+        height: 1200px;
+        border-radius: 50%;
+        filter: blur(90px);
+        opacity: 0.36;
+        pointer-events: none;
+      }
+      .shot {
+        position: absolute;
+        overflow: hidden;
+        display: none;
+        background: #080a07;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow:
+          0 44px 110px rgba(0, 0, 0, 0.68),
+          0 0 0 1px rgba(255, 255, 255, 0.03);
+        z-index: 14;
+        will-change: transform, opacity, filter;
+      }
+      .shot img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: top center;
+      }
+      .chip {
+        position: absolute;
+        z-index: 16;
+        display: inline-flex;
+        align-items: center;
+        gap: 13px;
+        padding: 17px 27px;
+        border-radius: 999px;
+        background: rgba(14, 18, 12, 0.76);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
+        font-size: 24px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        color: #f3f4ee;
+        white-space: nowrap;
+        opacity: 0;
+        will-change: transform, opacity;
+      }
+      .chip i {
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        background: #e4f77e;
+        box-shadow: 0 0 18px rgba(228, 247, 126, 0.85);
+        flex: none;
+      }
+
+      /* ---------- free scene ---------- */
+      #free {
+        position: absolute;
+        inset: 0;
+        z-index: 10;
+        display: none;
+      }
+      .free-line {
+        position: absolute;
+        left: 215px;
+        font-family: "Inter Tight Var", Inter, sans-serif;
+        font-size: 126px;
+        font-weight: 800;
+        line-height: 1.02;
+        letter-spacing: -0.045em;
+        color: #fff;
+        will-change: transform, opacity, filter;
+      }
+      #free-1 {
+        top: 300px;
+        color: #e4f77e;
+      }
+      #free-2 {
+        top: 438px;
+      }
+      #free-3 {
+        top: 576px;
+      }
+
+      /* ---------- end card ---------- */
+      #end {
+        position: absolute;
+        inset: 0;
+        z-index: 10;
+        display: none;
+      }
+      #end-dots {
+        position: absolute;
+        inset: 0;
+        background-image: radial-gradient(rgba(255, 255, 255, 0.11) 1.6px, transparent 1.8px);
+        background-size: 46px 46px;
+        -webkit-mask-image: radial-gradient(ellipse at 50% 46%, rgba(0, 0, 0, 0.9) 0%, transparent 68%);
+        mask-image: radial-gradient(ellipse at 50% 46%, rgba(0, 0, 0, 0.9) 0%, transparent 68%);
+      }
+      #end-glow {
+        position: absolute;
+        left: 960px;
+        top: 510px;
+        width: 1150px;
+        height: 1150px;
+        margin: -575px 0 0 -575px;
+        border-radius: 50%;
+        background: radial-gradient(closest-side, rgba(228, 247, 126, 0.17), transparent 70%);
+        filter: blur(42px);
+        will-change: transform, opacity;
+      }
+      .end-item {
+        position: absolute;
+        left: 0;
+        right: 0;
+        text-align: center;
+        will-change: transform, opacity;
+      }
+      #e-mark {
+        top: 186px;
+        display: flex;
+        justify-content: center;
+      }
+      #e-mark img {
+        width: 172px;
+        height: 172px;
+        filter: drop-shadow(0 0 34px rgba(228, 247, 126, 0.42));
+      }
+      #e-brand {
+        top: 388px;
+        font-family: "Inter Tight Var", Inter, sans-serif;
+        font-size: 142px;
+        font-weight: 800;
+        line-height: 0.9;
+        letter-spacing: -0.06em;
+        color: #e4f77e;
+      }
+      #e-url {
+        top: 572px;
+        display: flex;
+        justify-content: center;
+      }
+      #e-url span {
+        display: inline-block;
+        padding: 21px 50px;
+        border-radius: 999px;
+        background: #e4f77e;
+        color: #111308;
+        font-family: "Inter Tight Var", Inter, sans-serif;
+        font-size: 42px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        box-shadow: 0 22px 60px rgba(0, 0, 0, 0.45);
+      }
+      #e-sub {
+        top: 706px;
+        font-size: 33px;
+        font-weight: 500;
+        letter-spacing: -0.01em;
+        color: rgba(255, 255, 255, 0.72);
+      }
+      #e-pill {
+        top: 796px;
+        display: flex;
+        justify-content: center;
+      }
+      #e-pill span {
+        display: inline-block;
+        padding: 19px 42px;
+        border-radius: 999px;
+        border: 1.5px solid rgba(255, 255, 255, 0.22);
+        background: rgba(255, 255, 255, 0.04);
+        font-size: 28px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        color: rgba(255, 255, 255, 0.88);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="stage">
+      <div id="blob-a"></div>
+      <div id="blob-b"></div>
+
+      <h1 id="title"></h1>
+
+      <section id="hook">
+        <div id="icons"></div>
+        <div id="vortex"></div>
+        <div id="particles"></div>
+      </section>
+      <div id="flash"></div>
+
+      <section id="splash">
+        <div id="rays"></div>
+        <div id="splash-glow"></div>
+        <div id="ring"></div>
+        <img id="splash-mark" src="/public/marea-mark.png" alt="" />
+        <div id="splash-word">Marea</div>
+      </section>
+
+      <section id="apps">
+        <div id="app-glow"></div>
+        <div id="shots"></div>
+        <div class="chip" id="chip-0"><i></i><span></span></div>
+        <div class="chip" id="chip-1"><i></i><span></span></div>
+      </section>
+
+      <section id="free">
+        <div class="free-line" id="free-1">Gratuit.</div>
+        <div class="free-line" id="free-2">Sans pub.</div>
+        <div class="free-line" id="free-3">Sans abonnement.</div>
+      </section>
+
+      <section id="end">
+        <div id="end-dots"></div>
+        <div id="end-glow"></div>
+        <div class="end-item" id="e-mark"><img src="/public/marea-mark.png" alt="" /></div>
+        <div class="end-item" id="e-brand">Marea</div>
+        <div class="end-item" id="e-url"><span>marea.flufyy.workers.dev</span></div>
+        <div class="end-item" id="e-sub">Dans le navigateur ou installe comme app</div>
+        <div class="end-item" id="e-pill"><span>Gratuit · Sans pub · Sans abonnement</span></div>
+      </section>
+
+      <div id="vignette"></div>
+    </div>
+
+    <script>
+      const FPS = 30;
+      const TL = {
+        hook: { start: 0, end: 2600 },
+        merge: { start: 2600, end: 4500 },
+        splash: { start: 4500, end: 6600 },
+        home: { start: 6600, end: 9700 },
+        lyrics: { start: 9700, end: 12900 },
+        search: { start: 12900, end: 15800 },
+        player: { start: 15800, end: 18700 },
+        free: { start: 18700, end: 20500 },
+        end: { start: 20500, end: 23300 },
+      };
+      const DURATION = TL.end.end;
+      const APP_ORDER = ["home", "lyrics", "search", "player"];
+
+      const SHOTS = "/docs/assets/screenshots/";
+      const SCENES = {
+        home: {
+          title: "Tout ce que tu écoutes. Un seul endroit.",
+          palette: ["#e4f77e", "#6b8f3a"],
+          shots: [
+            {
+              src: SHOTS + "home-desktop.jpg",
+              x: 450,
+              y: 150,
+              w: 1020,
+              h: 861,
+              radius: 26,
+              zoom: 0.032,
+              origin: "50% 42%",
+              drift: -8,
+            },
+          ],
+          chips: [
+            { x: 200, y: 560, text: "Mon Wave et tes mixes" },
+            { x: 1722, y: 690, text: "Découverte du jour" },
+          ],
+        },
+        lyrics: {
+          title: "Suis les paroles, mot à mot.",
+          palette: ["#a3e635", "#3f6212"],
+          shots: [
+            {
+              src: SHOTS + "lyrics-desktop.jpg",
+              x: 377,
+              y: 162,
+              w: 1166,
+              h: 820,
+              radius: 26,
+              zoom: 0.045,
+              origin: "68% 44%",
+              drift: -6,
+            },
+          ],
+          chips: [
+            { x: 188, y: 610, text: "Paroles synchronisées" },
+            { x: 1734, y: 470, text: "Chante sans te perdre" },
+          ],
+        },
+        search: {
+          title: "Cherche n'importe quelle chanson.",
+          palette: ["#fbbf24", "#92400e"],
+          shots: [
+            {
+              src: SHOTS + "search.jpg",
+              x: 522,
+              y: 152,
+              w: 393,
+              h: 851,
+              radius: 40,
+              zoom: 0.03,
+              origin: "50% 30%",
+              drift: -8,
+            },
+            {
+              src: SHOTS + "album.jpg",
+              x: 1005,
+              y: 152,
+              w: 393,
+              h: 851,
+              radius: 40,
+              zoom: 0.03,
+              origin: "50% 34%",
+              drift: 8,
+            },
+          ],
+          chips: [
+            { x: 256, y: 610, text: "Chansons, albums et artistes" },
+            { x: 1664, y: 500, text: "Résultats instantanés" },
+          ],
+        },
+        player: {
+          title: "Ta musique, en calme.",
+          palette: ["#a78bfa", "#4c1d95"],
+          shots: [
+            {
+              src: SHOTS + "player.jpg",
+              x: 522,
+              y: 152,
+              w: 393,
+              h: 851,
+              radius: 40,
+              zoom: 0.03,
+              origin: "50% 40%",
+              drift: -8,
+            },
+            {
+              src: SHOTS + "home.png",
+              x: 1005,
+              y: 152,
+              w: 393,
+              h: 851,
+              radius: 40,
+              zoom: 0.03,
+              origin: "50% 30%",
+              drift: 8,
+            },
+          ],
+          chips: [
+            { x: 256, y: 560, text: "Lecteur complet" },
+            { x: 1664, y: 670, text: "Gratuit dans ton navigateur" },
+          ],
+        },
+      };
+      const PALETTES = [
+        { t: 0, colors: ["#1ed760", "#bf5af2"] },
+        { t: TL.merge.start, colors: ["#fa243c", "#a238ff"] },
+        { t: TL.splash.start, colors: ["#e4f77e", "#70864a"] },
+        { t: TL.home.start, colors: ["#e4f77e", "#6b8f3a"] },
+        { t: TL.lyrics.start, colors: ["#a3e635", "#3f6212"] },
+        { t: TL.search.start, colors: ["#fbbf24", "#92400e"] },
+        { t: TL.player.start, colors: ["#a78bfa", "#4c1d95"] },
+        { t: TL.free.start, colors: ["#e4f77e", "#70864a"] },
+        { t: TL.end.start, colors: ["#e4f77e", "#70864a"] },
+      ];
+
+      const ICONS = [
+        { name: "Spotify", file: "/promo/showcase/brand/spotify.svg", cls: "t-spotify", glow: "rgba(30,215,96,.45)" },
+        { name: "Apple Music", file: "/promo/showcase/brand/applemusic.svg", cls: "t-apple", glow: "rgba(250,36,60,.45)" },
+        { name: "YouTube Music", file: "/promo/showcase/brand/youtubemusic.svg", cls: "t-yt", glow: "rgba(255,0,0,.42)" },
+        { name: "Deezer", file: "/promo/showcase/brand/deezer.svg", cls: "t-deezer", glow: "rgba(162,56,255,.45)" },
+        { name: "Tidal", file: "/promo/showcase/brand/tidal.svg", cls: "t-tidal", glow: "rgba(150,220,255,.35)" },
+      ];
+      const ICON_SIZE = 176;
+      const ICON_X = [452, 706, 960, 1214, 1468];
+      const ICON_Y = 560;
+      const APPEAR_AT = (i) => 100 + i * 280;
+      const POP_MS = 620;
+
+      const $ = (id) => document.getElementById(id);
+      const titleEl = $("title");
+      const hook = $("hook");
+      const vortex = $("vortex");
+      const particlesEl = $("particles");
+      const flash = $("flash");
+      const splash = $("splash");
+      const rays = $("rays");
+      const splashGlow = $("splash-glow");
+      const ring = $("ring");
+      const splashMark = $("splash-mark");
+      const splashWord = $("splash-word");
+      const apps = $("apps");
+      const appGlow = $("app-glow");
+      const shotsEl = $("shots");
+      const chips = [$("chip-0"), $("chip-1")];
+      const free = $("free");
+      const freeLines = [$("free-1"), $("free-2"), $("free-3")];
+      const end = $("end");
+      const endGlow = $("end-glow");
+      const endItems = {
+        mark: $("e-mark"),
+        brand: $("e-brand"),
+        url: $("e-url"),
+        sub: $("e-sub"),
+        pill: $("e-pill"),
+      };
+      const blobA = $("blob-a");
+      const blobB = $("blob-b");
+
+      const clamp01 = (v) => Math.max(0, Math.min(1, v));
+      const easeOut = (p) => 1 - Math.pow(1 - clamp01(p), 3);
+      const easeInOut = (p) => {
+        p = clamp01(p);
+        return p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+      };
+      const smooth = (a, b, x) => {
+        const p = clamp01((x - a) / (b - a));
+        return p * p * (3 - 2 * p);
+      };
+      const spring = (p) => {
+        p = clamp01(p);
+        return 1 - Math.exp(-6.5 * p) * Math.cos(9.5 * p);
+      };
+      const hex = (h) => [
+        parseInt(h.slice(1, 3), 16),
+        parseInt(h.slice(3, 5), 16),
+        parseInt(h.slice(5, 7), 16),
+      ];
+      const mix = (a, b, p) => {
+        const A = hex(a);
+        const B = hex(b);
+        return `rgb(${Math.round(A[0] + (B[0] - A[0]) * p)},${Math.round(A[1] + (B[1] - A[1]) * p)},${Math.round(A[2] + (B[2] - A[2]) * p)})`;
+      };
+
+      // ---- build icons ----
+      const iconsEl = $("icons");
+      const iconEls = ICONS.map((icon, i) => {
+        const wrap = document.createElement("div");
+        wrap.className = "icon";
+        wrap.innerHTML =
+          `<div class="iglow" style="background: radial-gradient(closest-side, ${icon.glow}, transparent 72%)"></div>` +
+          `<div class="tile ${icon.cls}"><img src="${icon.file}" alt="" /></div>` +
+          `<div class="ilabel">${icon.name}</div>`;
+        iconsEl.appendChild(wrap);
+        return wrap;
+      });
+      const iconLabels = iconEls.map((el) => el.querySelector(".ilabel"));
+
+      // ---- build particles ----
+      const PART_COLORS = ["#1ed760", "#fa243c", "#ffb020", "#ffd60a", "#a238ff", "#0a84ff", "#7ed957", "#ff5a00"];
+      const partEls = [];
+      for (let i = 0; i < 24; i++) {
+        const d = document.createElement("div");
+        d.className = "part";
+        const size = 6 + (i % 4) * 3;
+        d.style.width = size + "px";
+        d.style.height = size + "px";
+        d.style.background = PART_COLORS[i % PART_COLORS.length];
+        d.style.boxShadow = `0 0 12px ${PART_COLORS[i % PART_COLORS.length]}`;
+        particlesEl.appendChild(d);
+        partEls.push({ el: d, size, i });
+      }
+
+      // ---- build app shots ----
+      const shotMap = {};
+      for (const key of APP_ORDER) {
+        shotMap[key] = SCENES[key].shots.map((conf) => {
+          const d = document.createElement("div");
+          d.className = "shot";
+          d.style.left = conf.x + "px";
+          d.style.top = conf.y + "px";
+          d.style.width = conf.w + "px";
+          d.style.height = conf.h + "px";
+          d.style.borderRadius = (conf.radius || 26) + "px";
+          const img = document.createElement("img");
+          img.src = conf.src;
+          img.alt = "";
+          d.appendChild(img);
+          shotsEl.appendChild(d);
+          return { el: d, conf };
+        });
+      }
+
+      let activeMode = "";
+      function setMode(name) {
+        if (activeMode === name) return;
+        activeMode = name;
+        hook.style.display = name === "hook" || name === "merge" ? "block" : "none";
+        splash.style.display = name === "splash" ? "block" : "none";
+        apps.style.display = name === "apps" ? "block" : "none";
+        free.style.display = name === "free" ? "block" : "none";
+        end.style.display = name === "end" ? "block" : "none";
+        titleEl.style.display = name === "splash" || name === "free" || name === "end" ? "none" : "block";
+      }
+
+      let activeScene = "";
+      function setScene(key) {
+        if (activeScene === key) return;
+        activeScene = key;
+        const conf = SCENES[key];
+        for (const k of APP_ORDER) {
+          for (const s of shotMap[k]) s.el.style.display = k === key ? "block" : "none";
+        }
+        conf.chips.forEach((chip, i) => {
+          chips[i].querySelector("span").textContent = chip.text;
+        });
+        appGlow.style.background = `radial-gradient(closest-side, ${conf.palette[0]}, transparent 72%)`;
+      }
+
+      function updateBackground(t) {
+        let idx = 0;
+        for (let i = 0; i < PALETTES.length; i++) if (t >= PALETTES[i].t) idx = i;
+        const cur = PALETTES[idx];
+        const prev = idx > 0 ? PALETTES[idx - 1] : cur;
+        const p = idx > 0 ? easeOut(clamp01((t - cur.t) / 700)) : 1;
+        const cA = mix(prev.colors[0], cur.colors[0], p);
+        const cB = mix(prev.colors[1], cur.colors[1], p);
+        blobA.style.background = `radial-gradient(closest-side, ${cA}, transparent 70%)`;
+        blobB.style.background = `radial-gradient(closest-side, ${cB}, transparent 70%)`;
+        blobA.style.transform = `translate(${Math.sin(t / 2600) * 70}px, ${Math.cos(t / 3100) * 46}px)`;
+        blobB.style.transform = `translate(${Math.sin(t / 3000 + 2) * 70}px, ${Math.cos(t / 2700 + 1) * 46}px)`;
+      }
+
+      function setTitle(text, local) {
+        if (titleEl.textContent !== text) titleEl.textContent = text;
+        const p = easeOut(clamp01(local / 300));
+        titleEl.style.opacity = String(p);
+        titleEl.style.transform = `translateY(${(1 - p) * 16}px)`;
+      }
+
+      function driveHook(t) {
+        setMode("hook");
+        setTitle("Tu sautes encore entre 5 applis de musique ?", t);
+        iconEls.forEach((el, i) => {
+          const u = t - APPEAR_AT(i);
+          const pop = spring(u / POP_MS);
+          const op = smooth(0, 170, u);
+          const bob = Math.sin(t / 680 + i * 1.15) * 5 * smooth(0, 700, u);
+          const x = ICON_X[i] - ICON_SIZE / 2;
+          const y = ICON_Y - ICON_SIZE / 2 + (1 - pop) * 34 + bob;
+          el.style.opacity = String(op);
+          el.style.transform = `translate(${x}px, ${y}px) rotate(${(1 - pop) * (i % 2 ? -7 : 7)}deg) scale(${0.5 + 0.5 * pop})`;
+          el.style.filter = "none";
+          const lp = easeOut(clamp01((u - 90) / 320));
+          iconLabels[i].style.opacity = String(lp);
+          iconLabels[i].style.transform = `translateX(-50%) translateY(${(1 - lp) * 12}px)`;
+        });
+        vortex.style.opacity = "0";
+        partEls.forEach((p) => (p.el.style.opacity = "0"));
+        flash.style.opacity = "0";
+      }
+
+      function driveMerge(t) {
+        setMode("merge");
+        const local = t - TL.merge.start;
+        const dur = TL.merge.end - TL.merge.start;
+        setTitle("Il est temps de tout réunir en une.", local);
+        const e = Math.pow(clamp01(local / dur), 2.05);
+        iconEls.forEach((el, i) => {
+          const dx = ICON_X[i] - 960;
+          const dy = ICON_Y - 600;
+          const r0 = Math.hypot(dx, dy);
+          const a0 = Math.atan2(dy, dx);
+          const dir = i % 2 ? -1 : 1;
+          const ang = a0 + dir * e * (1.7 + i * 0.14);
+          const rr = r0 * (1 - e);
+          const x = 960 + Math.cos(ang) * rr;
+          const y = 600 + Math.sin(ang) * rr * 0.82;
+          el.style.opacity = String(1 - smooth(0.84, 1, e));
+          el.style.transform = `translate(${x - ICON_SIZE / 2}px, ${y - ICON_SIZE / 2}px) rotate(${dir * e * 400}deg) scale(${1 - 0.7 * e})`;
+          el.style.filter = e > 0.02 ? `blur(${(e * 5).toFixed(2)}px)` : "none";
+          iconLabels[i].style.opacity = String(1 - clamp01(local / 130));
+        });
+        partEls.forEach(({ el, size, i }) => {
+          const ang = i * 2.4 + e * (2.6 + (i % 5) * 0.35);
+          const rr = (370 + (i % 6) * 85) * (1 - e) * (0.9 + 0.1 * (i % 3));
+          const x = 960 + Math.cos(ang) * rr;
+          const y = 600 + Math.sin(ang) * rr * 0.72;
+          el.style.opacity = String(smooth(0.02, 0.28, e) * (1 - smooth(0.72, 1, e)) * 0.9);
+          el.style.transform = `translate(${x - size / 2}px, ${y - size / 2}px) scale(${1 - 0.4 * e})`;
+        });
+        const vop = smooth(0.04, 0.42, e) * (1 - 0.85 * smooth(0.88, 1, e));
+        const vscale =
+          0.22 + 0.9 * easeOut(Math.min(1, e * 1.15)) - 0.5 * Math.pow(smooth(0.8, 1, e), 2);
+        vortex.style.opacity = String(vop);
+        vortex.style.transform = `rotate(${(local * 0.4) % 360}deg) scale(${vscale})`;
+        vortex.style.filter = `blur(${(26 - 12 * e).toFixed(1)}px)`;
+        flash.style.opacity = String(smooth(0.9, 1, e));
+      }
+
+      function driveSplash(t) {
+        setMode("splash");
+        const local = t - TL.splash.start;
+        const sp = spring(clamp01(local / 780));
+        const breathe = 1 + 0.01 * Math.sin(local / 380);
+        splashMark.style.opacity = String(smooth(0, 150, local));
+        splashMark.style.transform = `scale(${(0.55 + 0.45 * sp) * breathe})`;
+        const wp = easeOut(clamp01((local - 300) / 560));
+        splashWord.style.opacity = String(wp);
+        splashWord.style.transform = `translateY(${(1 - wp) * 22}px)`;
+        const rp = easeOut(clamp01(local / 1100));
+        ring.style.opacity = String((1 - rp) * 0.55);
+        ring.style.transform = `scale(${0.65 + 1.3 * rp})`;
+        rays.style.transform = `rotate(${(local * 0.018) % 360}deg) scale(${0.85 + 0.15 * easeOut(clamp01(local / 900))})`;
+        rays.style.opacity = String(0.5 + 0.08 * Math.sin(local / 350));
+        splashGlow.style.opacity = String(0.5 + 0.12 * Math.sin(local / 330));
+        splashGlow.style.transform = `scale(${0.8 + 0.2 * easeOut(clamp01(local / 800))})`;
+        flash.style.opacity = "0";
+        vortex.style.opacity = "0";
+      }
+
+      function driveApps(t) {
+        setMode("apps");
+        const key = APP_ORDER.find((k) => t >= TL[k].start && t < TL[k].end) || "player";
+        const tl = TL[key];
+        const conf = SCENES[key];
+        const local = t - tl.start;
+        const dur = tl.end - tl.start;
+        const progress = clamp01(local / dur);
+        setScene(key);
+        setTitle(conf.title, local);
+        shotMap[key].forEach(({ el, conf: s }) => {
+          const base = easeOut(clamp01(local / 560));
+          const sIn = 1.06 - 0.06 * base;
+          const sZoom = 1 + (s.zoom || 0) * easeInOut(progress);
+          const float = Math.sin(t / 1100 + (s.drift > 0 ? 1.4 : 0)) * 3;
+          el.style.opacity = String(base);
+          el.style.transformOrigin = s.origin || "50% 50%";
+          el.style.transform = `translateY(${(s.drift || 0) * progress + float}px) scale(${sIn * sZoom})`;
+          el.style.filter = base < 1 ? `blur(${((1 - base) * 10).toFixed(2)}px)` : "none";
+        });
+        conf.chips.forEach((chip, i) => {
+          const el = chips[i];
+          const cp = easeOut(clamp01((local - 470 - i * 170) / 360));
+          const side = i === 0 ? -1 : 1;
+          const drift = Math.sin(t / 950 + i * 1.7) * 4;
+          el.style.left = chip.x + "px";
+          el.style.top = chip.y + "px";
+          el.style.opacity = String(cp);
+          el.style.transform = `translate(-50%, -50%) translate(${(1 - cp) * 30 * side}px, ${drift}px)`;
+        });
+      }
+
+      function driveFree(t) {
+        setMode("free");
+        const local = t - TL.free.start;
+        const starts = [0, 220, 470];
+        freeLines.forEach((el, i) => {
+          const p = easeOut(clamp01((local - starts[i]) / 340));
+          el.style.opacity = String(p);
+          el.style.transform = `translateY(${(1 - p) * 30}px)`;
+          el.style.filter = p < 1 ? `blur(${((1 - p) * 8).toFixed(2)}px)` : "none";
+        });
+      }
+
+      function driveEnd(t) {
+        setMode("end");
+        const local = t - TL.end.start;
+        const timings = {
+          mark: [0, 320],
+          brand: [120, 460],
+          url: [280, 620],
+          sub: [470, 790],
+          pill: [620, 960],
+        };
+        for (const key in endItems) {
+          const el = endItems[key];
+          const [st, en] = timings[key];
+          const p = easeOut(clamp01((local - st) / (en - st)));
+          el.style.opacity = String(p);
+          el.style.transform = `translateY(${(1 - p) * 28}px)`;
+        }
+        const sp = spring(clamp01(local / 700));
+        endItems.mark.style.transform = `translateY(${(1 - sp) * 18}px) scale(${0.72 + 0.28 * sp})`;
+        const breathe = 1 + 0.018 * Math.sin(local / 340);
+        endItems.mark.firstElementChild.style.transform = `scale(${breathe})`;
+        endGlow.style.transform = `scale(${1 + 0.06 * Math.sin(local / 420)})`;
+        endGlow.style.opacity = String(0.85 + 0.15 * Math.sin(local / 520));
+      }
+
+      window.__frame = (t) => {
+        t = Math.max(0, Math.min(DURATION - 1, t));
+        updateBackground(t);
+        if (t < TL.merge.start) {
+          driveHook(t);
+        } else if (t < TL.merge.end) {
+          driveMerge(t);
+        } else if (t < TL.splash.end) {
+          driveSplash(t);
+        } else if (t < TL.free.start) {
+          driveApps(t);
+        } else if (t < TL.end.start) {
+          driveFree(t);
+        } else {
+          driveEnd(t);
+        }
+        return true;
+      };
+      window.__duration = DURATION;
+      window.__fps = FPS;
+
+      const FONT_FACES = [
+        '600 27px "Inter Var"',
+        '500 24px "Inter Var"',
+        '800 60px "Inter Tight Var"',
+        '800 96px "Inter Tight Var"',
+        '800 126px "Inter Tight Var"',
+        '800 142px "Inter Tight Var"',
+      ];
+      async function announceReady() {
+        try {
+          await Promise.all(FONT_FACES.map((f) => document.fonts.load(f, "Marea áéíóúñ¿?")));
+        } catch {
+          /* ignore */
+        }
+        await document.fonts.ready;
+        window.__frame(0);
+        window.__ready = true;
+      }
+      announceReady();
+    </script>
+  </body>
+</html>
