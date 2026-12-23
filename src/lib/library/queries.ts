@@ -213,7 +213,21 @@ export function useDiscoveryTracks(rotation = 0) {
   const data = useMemo(() => {
     const items = (query.data ?? []).filter((track) => !taste.blocked.has(track.id));
     const fresh = items.filter((track) => !taste.liked.has(track.id));
-    return shift(fresh.length ? fresh : items, rotation * 3).slice(0, 10);
+    const capped = (tracks: Track[]) => {
+      const counts = new Map<string, number>();
+      const out: Track[] = [];
+      for (const track of tracks) {
+        const artist = (track.artistList?.[0]?.name ?? track.artists.split(",")[0] ?? "")
+          .trim()
+          .toLowerCase();
+        const count = counts.get(artist) ?? 0;
+        if (count >= 2) continue;
+        counts.set(artist, count + 1);
+        out.push(track);
+      }
+      return out;
+    };
+    return capped(shift(fresh.length ? fresh : items, rotation * 3)).slice(0, 10);
   }, [query.data, taste, rotation]);
   return {
     data,
@@ -261,13 +275,27 @@ export function useDailyMixes(rotation = 0) {
     const blocked = new Set((disliked.data ?? []).map((track) => track.id));
     const base = shift(popular.data ?? [], rotation * 5).filter((track) => !blocked.has(track.id));
     const favorites = (liked.data ?? []).filter((track) => !blocked.has(track.id));
+    const capByArtist = (tracks: Track[], maxPerArtist = 3): Track[] => {
+      const counts = new Map<string, number>();
+      const out: Track[] = [];
+      for (const track of tracks) {
+        const artist = (track.artistList?.[0]?.name ?? track.artists.split(",")[0] ?? "")
+          .trim()
+          .toLowerCase();
+        const count = counts.get(artist) ?? 0;
+        if (count >= maxPerArtist) continue;
+        counts.set(artist, count + 1);
+        out.push(track);
+      }
+      return out;
+    };
     const chunks: Array<{ id: string; title: string; description: string; tracks: Track[] }> = [];
     if (base.length) {
       chunks.push({
         id: "daily",
         title: "Daily Mix",
         description: "Tu mezcla de hoy, renovada cada día.",
-        tracks: base.slice(0, 18),
+        tracks: capByArtist(base, 3).slice(0, 18),
       });
     }
     if (base.length > 18) {
@@ -275,7 +303,7 @@ export function useDailyMixes(rotation = 0) {
         id: "discovery",
         title: "Descubrimiento",
         description: "Un paso más allá de lo habitual.",
-        tracks: base.slice(18, 32),
+        tracks: capByArtist(base.slice(18), 3).slice(0, 14),
       });
     }
     if (favorites.length) {
@@ -283,9 +311,30 @@ export function useDailyMixes(rotation = 0) {
         id: "favorites",
         title: "Tus favoritas",
         description: "Las canciones que guardaste, en un solo sitio.",
-        tracks: favorites.slice(0, 20),
+        tracks: capByArtist(favorites, 4).slice(0, 20),
       });
     }
+    // Mixes by your most played artists: grouped from discovery + favorites.
+    const byArtist = new Map<string, Track[]>();
+    for (const track of [...base, ...favorites]) {
+      const artist = (track.artistList?.[0]?.name ?? track.artists.split(",")[0] ?? "").trim();
+      if (!artist) continue;
+      const group = byArtist.get(artist);
+      if (group) group.push(track);
+      else byArtist.set(artist, [track]);
+    }
+    [...byArtist.entries()]
+      .filter(([, tracks]) => tracks.length >= 4)
+      .sort((a, b) => b[1].length - a[1].length)
+      .slice(0, 3)
+      .forEach(([artist, tracks]) => {
+        chunks.push({
+          id: `artist-${artist.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
+          title: `Mix de ${artist}`,
+          description: `Las canciones de ${artist} y parecidas.`,
+          tracks: capByArtist(tracks, 4).slice(0, 16),
+        });
+      });
     return chunks
       .filter((mix) => mix.tracks.length)
       .map((mix) => ({

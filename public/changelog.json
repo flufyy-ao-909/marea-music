@@ -1,6 +1,19 @@
 {
   "entries": [
     {
+      "id": "2026-12-23-cola-inteligente-y-mixes",
+      "date": "2026-12-23",
+      "title": "Cola inteligente y mixes más variados",
+      "url": "https://marea.flufyy.workers.dev/",
+      "summary": "La cola mezcla mejor los artistas y sigue sola, y los mixes ganan variedad y mixes por artista.",
+      "changes": [
+        "Al mezclar la cola, los artistas se alternan para que no suenen dos canciones seguidas del mismo.",
+        "La cola se alarga sola con canciones similares cuando quedan pocas por delante.",
+        "Las recomendaciones evitan repetir artistas y los mixes capan por artista para mayor variedad.",
+        "Se añaden mixes dedicados a tus artistas más escuchados."
+      ]
+    },
+    {
       "id": "2026-12-23-reproduccion-al-instante-y-cola",
       "date": "2026-12-23",
       "title": "Las canciones suenan antes y la siguiente se descarga mientras suena la actual",

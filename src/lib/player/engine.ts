@@ -737,6 +737,18 @@ class PlayerEngine {
       .finally(() => {
         if (this.prefetchingFor === track.id) this.prefetchingFor = null;
       });
+    this.ensureQueueAhead();
+  }
+
+  // Keep the queue from running out: when fewer than three tracks remain
+  // ahead, grow it from the current seed so playback feels endless.
+  private ensureQueueAhead() {
+    const s = getPlayerState();
+    const remaining = s.queue.length - s.index - 1;
+    if (remaining > 2 || this.radioLoading) return;
+    const seed = currentTrack(s);
+    if (!seed || seed.audioUrl) return;
+    void this.appendRadio(false);
   }
 
   private async fetchStream(track: Track): Promise<PrefetchedStream | null> {
@@ -1019,7 +1031,17 @@ class PlayerEngine {
     try {
       const res = await catalog.radio(seed.id, 25);
       const seen = new Set(getPlayerState().queue.map((t) => t.id));
-      const extra = res.items.map(toClientTrack).filter((t) => t.id && !seen.has(t.id));
+      const rawExtra = res.items.map(toClientTrack).filter((t) => t.id && !seen.has(t.id));
+      const artistCounts = new Map<string, number>();
+      const extra = rawExtra.filter((track) => {
+        const artist = (track.artistList?.[0]?.name ?? track.artists.split(",")[0] ?? "")
+          .trim()
+          .toLowerCase();
+        const count = artistCounts.get(artist) ?? 0;
+        if (count >= 2) return false;
+        artistCounts.set(artist, count + 1);
+        return true;
+      });
       if (!extra.length) {
         if (playAfter) this.stopAtQueueEnd();
         return;
