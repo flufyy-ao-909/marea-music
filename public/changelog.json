@@ -1,6 +1,17 @@
 {
   "entries": [
     {
+      "id": "2026-12-23-duracion-real-en-iphone",
+      "date": "2026-12-23",
+      "title": "Las canciones duran lo que de verdad duran en iPhone",
+      "url": "https://marea.flufyy.workers.dev/",
+      "summary": "El reproductor ya no muestra el doble de duración ni sigue en silencio al terminar una canción en Safari y en iPhone.",
+      "changes": [
+        "YouTube guarda la duración de cada canción dos veces en el archivo de audio; Safari y iPhone sumaban las dos y veían el doble de tiempo. Marea borra una de las dos copias al servir la canción.",
+        "La barra de progreso termina en el tiempo real y la cola avanza a la siguiente canción en cuanto termina."
+      ]
+    },
+    {
       "id": "2026-12-23-resolutor-en-la-nube",
       "date": "2026-12-23",
       "title": "El resolutor de canciones pasa a la nube: ya no hace falta tu PC",

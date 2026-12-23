@@ -63,6 +63,51 @@ async function bindings(): Promise<AudioBindings> {
 
 const memory = new Map<string, ArrayBuffer>();
 
+interface Box {
+  type: string;
+  start: number;
+  end: number;
+}
+
+function boxesIn(view: DataView, length: number, parent: Box): Box[] {
+  const boxes: Box[] = [];
+  for (let at = parent.start; at + 8 <= parent.end;) {
+    const size = view.getUint32(at);
+    if (size < 8) break;
+    const type = String.fromCharCode(
+      view.getUint8(at + 4),
+      view.getUint8(at + 5),
+      view.getUint8(at + 6),
+      view.getUint8(at + 7),
+    );
+    boxes.push({ type, start: at + 8, end: Math.min(at + size, parent.end) });
+    at += size;
+  }
+  return boxes;
+}
+
+// YouTube's fragmented m4a states the track length twice: once in its track
+// header (`mdhd`) and once in its fragments. Safari and iOS add the two, so the
+// song reads twice as long and the player keeps running through silence after
+// it ends. Clearing `mdhd` leaves the fragments' length and every offset as
+// they were; Chrome and Firefox keep reading the right length.
+function clearFragmentedTrackLength(bytes: ArrayBuffer): ArrayBuffer {
+  if (bytes.byteLength < 16) return bytes;
+  const view = new DataView(bytes);
+  const find = (parent: Box | undefined, type: string) =>
+    parent ? boxesIn(view, bytes.byteLength, parent).find((box) => box.type === type) : undefined;
+  const file: Box = { type: "", start: 0, end: bytes.byteLength };
+  const moov = find(file, "moov");
+  const mdhd = find(find(find(moov, "trak"), "mdia"), "mdhd");
+  if (!mdhd || !find(moov, "mvex")) return bytes;
+  const version = view.getUint8(mdhd.start);
+  const offset = mdhd.start + (version === 1 ? 24 : 16);
+  const width = version === 1 ? 8 : 4;
+  if (offset + width > mdhd.end) return bytes;
+  for (let i = 0; i < width; i += 1) view.setUint8(offset + i, 0);
+  return bytes;
+}
+
 export function audioKey(videoId: string): string {
   return `${KEY_PREFIX}${videoId}.m4a`;
 }
@@ -115,6 +160,7 @@ export async function readStoredAudio(videoId: string): Promise<ArrayBuffer | nu
     bytes = await kv.get(key, "arrayBuffer");
   }
   if (!bytes) return null;
+  clearFragmentedTrackLength(bytes);
   remember(key, bytes);
   return bytes;
 }
