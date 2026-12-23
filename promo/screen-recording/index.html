@@ -1597,21 +1597,23 @@
         "url(covers/cover-10.jpg) center/cover no-repeat #0d1a14",
         "url(covers/cover-11.jpg) center/cover no-repeat #101a24",
         "url(covers/cover-12.jpg) center/cover no-repeat #241a0f",
+        "url(covers/cover-13.jpg) center/cover no-repeat #1a0a24",
+        "url(covers/cover-14.jpg) center/cover no-repeat #2a1010",
       ];
 
       const TRACKS = [
-        { t: "Blinding Lights", a: "The Weeknd", al: "After Hours", d: 200, art: 2 },
+        { t: "Blinding Lights", a: "The Weeknd", al: "After Hours", d: 200, art: 0 },
         { t: "Despacito", a: "Luis Fonsi, Daddy Yankee", al: "Despacito", d: 229, art: 1 },
-        { t: "Bohemian Rhapsody", a: "Queen", al: "A Night at the Opera", d: 355, art: 4 },
-        { t: "Tití Me Preguntó", a: "Bad Bunny", al: "Un Verano Sin Ti", d: 243, art: 11 },
-        { t: "Shape of You", a: "Ed Sheeran", al: "÷ (Divide)", d: 233, art: 3 },
-        { t: "Flowers", a: "Miley Cyrus", al: "Endless Summer Vacation", d: 200, art: 6 },
-        { t: "Billie Jean", a: "Michael Jackson", al: "Thriller", d: 294, art: 8 },
+        { t: "Bohemian Rhapsody", a: "Queen", al: "A Night at the Opera", d: 355, art: 2 },
+        { t: "Tití Me Preguntó", a: "Bad Bunny", al: "Un Verano Sin Ti", d: 243, art: 3 },
+        { t: "Shape of You", a: "Ed Sheeran", al: "÷ (Divide)", d: 233, art: 4 },
+        { t: "Flowers", a: "Miley Cyrus", al: "Endless Summer Vacation", d: 200, art: 5 },
+        { t: "Billie Jean", a: "Michael Jackson", al: "Thriller", d: 294, art: 6 },
         { t: "La Bachata", a: "Manuel Turizo", al: "2000", d: 195, art: 7 },
-        { t: "Bad Guy", a: "Billie Eilish", al: "When We All Fall Asleep", d: 194, art: 9 },
-        { t: "Rolling in the Deep", a: "Adele", al: "21", d: 228, art: 0 },
-        { t: "Yellow", a: "Coldplay", al: "Parachutes", d: 266, art: 5 },
-        { t: "As It Was", a: "Harry Styles", al: "Harry's House", d: 167, art: 10 },
+        { t: "Bad Guy", a: "Billie Eilish", al: "When We All Fall Asleep", d: 194, art: 8 },
+        { t: "Rolling in the Deep", a: "Adele", al: "21", d: 228, art: 9 },
+        { t: "Yellow", a: "Coldplay", al: "Parachutes", d: 266, art: 10 },
+        { t: "As It Was", a: "Harry Styles", al: "Harry's House", d: 167, art: 11 },
       ];
 
       const MIXES = [
@@ -1862,10 +1864,10 @@
       }
 
       const SEARCH_RESULTS = [
-        { q: "bad", t: "Bad Guy", a: "Billie Eilish", al: "When We All Fall Asleep", d: 194, art: 9 },
-        { q: "bad", t: "Bad Romance", a: "Lady Gaga", al: "The Fame Monster", d: 294, art: 6 },
-        { q: "bad", t: "Bad Habits", a: "Ed Sheeran", al: "= (Equals)", d: 231, art: 3 },
-        { q: "bad", t: "Bad Blood", a: "Taylor Swift", al: "1989", d: 211, art: 8 },
+        { q: "bad", t: "Bad Guy", a: "Billie Eilish", al: "When We All Fall Asleep", d: 194, art: 8 },
+        { q: "bad", t: "Bad Romance", a: "Lady Gaga", al: "The Fame Monster", d: 294, art: 12 },
+        { q: "bad", t: "Bad Habits", a: "Ed Sheeran", al: "= (Equals)", d: 231, art: 4 },
+        { q: "bad", t: "Bad Blood", a: "Taylor Swift", al: "1989", d: 211, art: 13 },
       ];
 
       function buildSearch() {
@@ -1889,9 +1891,9 @@
 
           $("#search-albums").innerHTML = q
             ? [0, 1, 2].map((i) => `<div class="mixcard" style="width:112px">
-                <div class="cov" style="width:112px;height:112px;background:${art(i + 1)}"></div>
+                <div class="cov" style="width:112px;height:112px;background:${art([3, 6, 12][i])}"></div>
                 <div class="ell" style="margin-top:7px;font-size:11.5px;font-weight:600">${
-                  ["Un Verano Sin Ti", "Bad", "The Fame Monster"][i]
+                  ["Un Verano Sin Ti", "Thriller", "The Fame Monster"][i]
                 }</div>
                 <div class="ell" style="font-size:10px;color:rgba(255,255,255,.42)">${
                   ["Bad Bunny", "Michael Jackson", "Lady Gaga"][i]
@@ -1901,9 +1903,9 @@
 
           $("#search-artists").innerHTML = q
             ? [0, 1].map((i) => `<div class="trow">
-                <div class="av" style="width:44px;height:44px;font-size:15px;background:${art(i + 2)}"></div>
+                <div class="av" style="width:44px;height:44px;font-size:15px;background:${art([3, 12][i])}"></div>
                 <div class="grow">
-                  <div class="t ell">${["Bad Bunny", "Bad Gyal"][i]}</div>
+                  <div class="t ell">${["Bad Bunny", "Lady Gaga"][i]}</div>
                   <div class="a ell">Artista</div>
                 </div>
                 <div style="font-size:10.5px;color:rgba(255,255,255,.4)">${

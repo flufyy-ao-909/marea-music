@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>Marea — TikTok</title>
+    <style>
+      @font-face {
+        font-family: "Inter Var";
+        font-weight: 100 900;
+        font-display: block;
+        src: url("/node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2")
+          format("woff2");
+      }
+      @font-face {
+        font-family: "Inter Tight Var";
+        font-weight: 100 900;
+        font-display: block;
+        src: url("/node_modules/@fontsource-variable/inter-tight/files/inter-tight-latin-wght-normal.woff2")
+          format("woff2");
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        transition: none !important;
+        animation: none !important;
+      }
+      html,
+      body {
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: #060806;
+        color: #fff;
+        font-family: "Inter Var", Inter, system-ui, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      #stage {
+        position: relative;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background:
+          radial-gradient(58% 38% at 8% 0%, rgba(228, 247, 126, 0.17), transparent 70%),
+          radial-gradient(52% 40% at 96% 100%, rgba(112, 134, 74, 0.26), transparent 72%),
+          #060806;
+      }
+      #glow-a {
+        position: absolute;
+        top: -240px;
+        left: 50%;
+        width: 940px;
+        height: 620px;
+        transform: translateX(-50%);
+        border-radius: 50%;
+        background: radial-gradient(closest-side, rgba(228, 247, 126, 0.2), transparent);
+        filter: blur(46px);
+        pointer-events: none;
+      }
+
+      /* ---------- header with caption ---------- */
+      #hud {
+        position: absolute;
+        inset: 0 0 auto 0;
+        height: 338px;
+        z-index: 20;
+        pointer-events: none;
+      }
+      #brandrow {
+        position: absolute;
+        top: 130px;
+        left: 100px;
+        right: 100px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 44px;
+      }
+      #brand {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        font-family: "Inter Tight Var", Inter, sans-serif;
+        font-size: 25px;
+        font-weight: 800;
+        letter-spacing: 0.24em;
+        color: rgba(255, 255, 255, 0.9);
+      }
+      #brand img {
+        width: 42px;
+        height: 42px;
+        border-radius: 11px;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      }
+      #kicker {
+        font-family: "Inter Tight Var", Inter, sans-serif;
+        font-size: 18px;
+        font-weight: 800;
+        letter-spacing: 0.18em;
+        color: #e4f77e;
+        text-transform: uppercase;
+      }
+      #title {
+        position: absolute;
+        top: 178px;
+        left: 100px;
+        right: 100px;
+        font-family: "Inter Tight Var", Inter, sans-serif;
+        font-size: 55px;
+        font-weight: 800;
+        line-height: 1.04;
+        letter-spacing: -0.038em;
+        color: #fff;
+        text-shadow: 0 2px 24px rgba(0, 0, 0, 0.55);
+      }
+      #title .hl {
+        color: #e4f77e;
+      }
+      #pbar {
+        position: absolute;
+        top: 314px;
+        left: 100px;
+        right: 100px;
+        height: 7px;
+        border-radius: 4px;
+        background: rgba(255, 255, 255, 0.13);
+        overflow: hidden;
+      }
+      #pbar i {
+        display: block;
+        height: 100%;
+        width: 0%;
+        border-radius: 4px;
+        background: #e4f77e;
+      }
+
+      /* ---------- phone mockup ---------- */
+      #phone {
+        position: absolute;
+        top: 350px;
+        left: 100px;
+        width: 880px;
+        height: 1564.44px;
+        border-radius: 44px;
+        overflow: hidden;
+        background: #080a07;
+        border: 2px solid rgba(255, 255, 255, 0.11);
+        box-shadow:
+          0 40px 110px rgba(0, 0, 0, 0.8),
+          0 0 0 12px rgba(255, 255, 255, 0.035);
+        z-index: 5;
+      }
+      #app {
+        width: 1080px;
+        height: 1920px;
+        border: 0;
+        transform: scale(0.8148148);
+        transform-origin: top left;
+        background: #080a07;
+      }
+
+      /* ---------- end card ---------- */
+      #endcard {
+        position: absolute;
+        inset: 0;
+        z-index: 40;
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 150px 90px 190px;
+        background:
+          radial-gradient(55% 40% at 50% 8%, rgba(228, 247, 126, 0.18), transparent 72%),
+          radial-gradient(60% 42% at 88% 94%, rgba(112, 134, 74, 0.3), transparent 74%),
+          radial-gradient(48% 36% at 8% 88%, rgba(228, 247, 126, 0.1), transparent 72%),
+          #070906;
+      }
+      #end-glow {
+        position: absolute;
+        width: 780px;
+        height: 780px;
+        border-radius: 50%;
+        background: radial-gradient(closest-side, rgba(228, 247, 126, 0.16), transparent);
+        filter: blur(36px);
+        pointer-events: none;
+      }
+      .end-item {
+        position: relative;
+        will-change: transform, opacity;
+      }
+      #end-icon {
+        width: 190px;
+        height: 190px;
+        border-radius: 46px;
+        border: 2px solid rgba(255, 255, 255, 0.14);
+        box-shadow:
+          0 34px 80px rgba(0, 0, 0, 0.7),
+          0 0 60px rgba(228, 247, 126, 0.18);
+      }
+      #end-brand {
+        margin-top: 46px;
+        font-family: "Inter Tight Var", Inter, sans-serif;
+        font-size: 148px;
+        font-weight: 800;
+        letter-spacing: -0.065em;
+        line-height: 0.9;
+        color: #e4f77e;
+      }
+      #end-tag {
+        margin-top: 34px;
+        font-family: "Inter Tight Var", Inter, sans-serif;
+        font-size: 62px;
+        font-weight: 800;
+        letter-spacing: -0.035em;
+        line-height: 1.05;
+        color: #fff;
+      }
+      #end-tag span {
+        color: #e4f77e;
+      }
+      #end-sub {
+        margin-top: 32px;
+        font-size: 34px;
+        font-weight: 500;
+        letter-spacing: -0.01em;
+        color: rgba(255, 255, 255, 0.72);
+      }
+      #end-url {
+        margin-top: 62px;
+        padding: 25px 46px;
+        border-radius: 999px;
+        background: #e4f77e;
+        color: #111308;
+        font-family: "Inter Tight Var", Inter, sans-serif;
+        font-size: 41px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+      }
+      #end-foot {
+        margin-top: 34px;
+        font-size: 26px;
+        color: rgba(255, 255, 255, 0.48);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="stage">
+      <div id="glow-a"></div>
+
+      <header id="hud">
+        <div id="brandrow">
+          <div id="brand"><img src="/public/icons/icon-512.png" alt="" />MAREA</div>
+          <div id="kicker">CÓMO FUNCIONA</div>
+        </div>
+        <h1 id="title"></h1>
+        <div id="pbar"><i id="pbar-fill"></i></div>
+      </header>
+
+      <div id="phone">
+        <iframe id="app" src="/promo/screen-recording/index.html" title="Marea"></iframe>
+      </div>
+
+      <section id="endcard">
+        <div id="end-glow"></div>
+        <img id="end-icon" class="end-item" src="/public/icons/icon-512.png" alt="" />
+        <div id="end-brand" class="end-item">Marea</div>
+        <div id="end-tag" class="end-item">Tu música,<br /><span>en calma.</span></div>
+        <div id="end-sub" class="end-item">Gratis. Sin anuncios. Sin suscripción.</div>
+        <div id="end-url" class="end-item">marea.flufyy.workers.dev</div>
+        <div id="end-foot" class="end-item">Ábrela en el navegador o instálala como app</div>
+      </section>
+    </div>
+
+    <script>
+      const VIDEOS = {
+        1: {
+          endMs: 2600,
+          scenes: [
+            {
+              srcStart: 0,
+              srcEnd: 3300,
+              label: "CÓMO FUNCIONA",
+              title: 'Música gratis.<br /><span class="hl">Sin anuncios</span> ni suscripción.',
+            },
+            {
+              srcStart: 3520,
+              srcEnd: 8000,
+              label: "PASO 1",
+              title: 'Elige un mix<br />y <span class="hl">dale play</span>.',
+            },
+            {
+              srcStart: 8000,
+              srcEnd: 11900,
+              label: "PASO 2",
+              title: 'Letras sincronizadas<br /><span class="hl">palabra a palabra</span>.',
+            },
+            {
+              srcStart: 15400,
+              srcEnd: 19900,
+              label: "PASO 3",
+              title: 'Busca cualquier<br />canción en <span class="hl">Marea</span>.',
+            },
+          ],
+        },
+        2: {
+          endMs: 2600,
+          scenes: [
+            {
+              srcStart: 15400,
+              srcEnd: 19900,
+              label: "CÓMO FUNCIONA",
+              title: 'Busca, guarda<br />y <span class="hl">comparte tu música</span>.',
+            },
+            {
+              srcStart: 19900,
+              srcEnd: 22550,
+              label: "PASO 1",
+              title: 'Guarda tus favoritas<br />y crea <span class="hl">tus listas</span>.',
+            },
+            {
+              srcStart: 22550,
+              srcEnd: 25400,
+              label: "PASO 2",
+              title: 'Listas compartidas<br />con <span class="hl">tus amigos</span>.',
+            },
+            {
+              srcStart: 25400,
+              srcEnd: 28200,
+              label: "PASO 3",
+              title: 'Todos añaden canciones<br />a la <span class="hl">misma lista</span>.',
+            },
+          ],
+        },
+        3: {
+          endMs: 2600,
+          scenes: [
+            {
+              srcStart: 28200,
+              srcEnd: 32200,
+              label: "COMUNIDAD",
+              title: 'Mira lo que escuchan<br />los demás y <span class="hl">comparte</span>.',
+            },
+            {
+              srcStart: 32200,
+              srcEnd: 34300,
+              label: "MENSAJES",
+              title: 'Habla con tus amigos<br />por <span class="hl">mensajes</span>.',
+            },
+            {
+              srcStart: 34300,
+              srcEnd: 37050,
+              label: "MENSAJES",
+              title: 'Comparte lo que<br />estás <span class="hl">escuchando</span>.',
+            },
+            {
+              srcStart: 37050,
+              srcEnd: 39400,
+              label: "AJUSTES",
+              title: 'Ajusta Marea<br /><span class="hl">a tu gusto</span>.',
+            },
+            {
+              srcStart: 39400,
+              srcEnd: 42700,
+              label: "ECUALIZADOR",
+              title: 'Ecualizador de 10 bandas<br />con <span class="hl">presets</span>.',
+            },
+          ],
+        },
+      };
+
+      const params = new URLSearchParams(location.search);
+      const videoId = params.get("v") || "1";
+      const conf = VIDEOS[videoId] || VIDEOS[1];
+      const FPS = 30;
+      let outStart = 0;
+      const scenes = conf.scenes.map((scene) => {
+        const item = { ...scene, outStart, outEnd: outStart + (scene.srcEnd - scene.srcStart) };
+        outStart = item.outEnd;
+        return item;
+      });
+      const APP_MS = outStart;
+      const DURATION = APP_MS + conf.endMs;
+
+      const iframe = document.getElementById("app");
+      const hud = document.getElementById("hud");
+      const titleEl = document.getElementById("title");
+      const kickerEl = document.getElementById("kicker");
+      const pbarFill = document.getElementById("pbar-fill");
+      const phone = document.getElementById("phone");
+      const endcard = document.getElementById("endcard");
+      const endItems = {
+        icon: document.getElementById("end-icon"),
+        brand: document.getElementById("end-brand"),
+        tag: document.getElementById("end-tag"),
+        sub: document.getElementById("end-sub"),
+        url: document.getElementById("end-url"),
+        foot: document.getElementById("end-foot"),
+      };
+      const endGlow = document.getElementById("end-glow");
+
+      const clamp01 = (v) => Math.max(0, Math.min(1, v));
+      const easeOut = (p) => 1 - Math.pow(1 - clamp01(p), 3);
+
+      let activeScene = -1;
+
+      function setScene(index) {
+        if (index === activeScene) return;
+        activeScene = index;
+        const scene = scenes[index];
+        kickerEl.textContent = scene.label;
+        titleEl.innerHTML = scene.title;
+      }
+
+      function showEnd(local) {
+        hud.style.display = "none";
+        phone.style.display = "none";
+        endcard.style.display = "flex";
+        const timings = {
+          icon: [0, 280],
+          brand: [90, 380],
+          tag: [190, 500],
+          sub: [360, 680],
+          url: [560, 900],
+          foot: [760, 1100],
+        };
+        for (const key in endItems) {
+          const el = endItems[key];
+          const [start, end] = timings[key];
+          const p = easeOut((local - start) / (end - start));
+          el.style.opacity = String(p);
+          el.style.transform = `translateY(${(1 - p) * 30}px)`;
+        }
+        const glowPulse = 1 + 0.06 * Math.sin(local / 420);
+        endGlow.style.transform = `scale(${glowPulse})`;
+        endGlow.style.opacity = String(0.85 + 0.15 * Math.sin(local / 520));
+      }
+
+      window.__frame = (t) => {
+        if (t >= APP_MS) {
+          showEnd(t - APP_MS);
+          return true;
+        }
+        hud.style.display = "block";
+        phone.style.display = "block";
+        endcard.style.display = "none";
+        activeScene = -1;
+        let index = scenes.findIndex((scene) => t >= scene.outStart && t < scene.outEnd);
+        if (index < 0) index = scenes.length - 1;
+        setScene(index);
+        const scene = scenes[index];
+        const local = t - scene.outStart;
+        const srcTime = scene.srcStart + local;
+        try {
+          iframe.contentWindow.__frame(srcTime);
+        } catch {
+          /* iframe still loading */
+        }
+        const enter = easeOut(local / 260);
+        titleEl.style.opacity = String(enter);
+        titleEl.style.transform = `translateY(${(1 - enter) * 20}px)`;
+        kickerEl.style.opacity = String(0.35 + 0.65 * enter);
+        pbarFill.style.width = `${Math.min(100, (t / DURATION) * 100)}%`;
+        return true;
+      };
+      window.__duration = DURATION;
+      window.__fps = FPS;
+
+      function appReady() {
+        try {
+          return Boolean(iframe.contentWindow && iframe.contentWindow.__ready === true);
+        } catch {
+          return false;
+        }
+      }
+      function announceReady() {
+        if (!appReady()) {
+          setTimeout(announceReady, 60);
+          return;
+        }
+        window.__frame(0);
+        window.__ready = true;
+      }
+      document.fonts.ready.then(announceReady);
+    </script>
+  </body>
+</html>
