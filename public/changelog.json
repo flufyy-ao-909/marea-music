@@ -1,6 +1,20 @@
 {
   "entries": [
     {
+      "id": "2026-12-23-reproduccion-movil-busqueda",
+      "date": "2026-12-23",
+      "title": "La primera reproducción en móvil y el buscador dejan de fallar",
+      "url": "https://marea.flufyy.workers.dev/",
+      "summary": "La canción suena a la primera en el móvil, la cola avanza sola y el buscador ya no muestra covers, versiones lentas ni canciones que no son.",
+      "changes": [
+        "El reproductor móvil carga la canción una sola vez, usa la duración real y avanza a la siguiente al terminar; en la última se detiene en vez de seguir en silencio.",
+        "Las canciones nuevas se guardan enteras: se descarta una descarga incompleta o duplicada y se sirven en AAC, que suena en iPhone y en Android.",
+        "El buscador vuelve a responder cuando YouTube Music devuelve un 403: ahora usa la sesión anónima del propio sitio.",
+        "El buscador quita covers, karaoke, instrumentales, tributos, versiones lentas y estilos raros, y pone primero las canciones del artista que coincide con la búsqueda.",
+        "Si la descarga directa del servidor falla a medias, la canción se guarda igual por otra vía."
+      ]
+    },
+    {
       "id": "2026-12-22-verificacion-edad-aceptar-legal",
       "date": "2026-12-22",
       "title": "Aceptar Términos y Privacidad al crear la cuenta y verificar la edad para lo social",
