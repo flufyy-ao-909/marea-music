@@ -707,7 +707,7 @@ class PlayerEngine {
   // Resolve the next track while the current one is still audible. The URL is
   // ready before the loop wrap, which is essential when iOS suspends the page.
   private prefetchNext() {
-    if (!this.mobilePlayback || this.src() !== "stream") return;
+    if (this.src() !== "stream") return;
     const s = getPlayerState();
     // Repeat-one loops the same element, but a manual "next" from the lock
     // screen still advances, so keep that track warm too.

@@ -25,7 +25,7 @@ export interface BrowserDownloadResult {
 const DESKTOP_USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36";
 const NAVIGATION_TIMEOUT_MS = 25_000;
-const DOWNLOAD_TIMEOUT_MS = 45_000;
+const DOWNLOAD_TIMEOUT_MS = 60_000;
 
 // Mobile clients return classic audio URLs (the web player is SABR-only now).
 // Same identities the Worker uses for its own direct requests.
@@ -104,8 +104,6 @@ const MOBILE_CLIENTS: MobileClient[] = [
   },
 ];
 
-// The browser would otherwise send desktop client hints next to the mobile UA,
-// which does not look like the app the client headers claim to be.
 function mobileMetadata(client: MobileClient) {
   const brands = [
     { brand: "Chromium", version: "134" },
@@ -127,8 +125,6 @@ function mobileMetadata(client: MobileClient) {
   };
 }
 
-// The binding only exists on Workers. In `vite dev` the import cannot resolve,
-// so the caller keeps using plain HTTP resolution.
 export async function browserBinding(): Promise<BrowserBinding | null> {
   const specifier = "cloudflare:workers";
   try {
@@ -142,8 +138,6 @@ export async function browserBinding(): Promise<BrowserBinding | null> {
   }
 }
 
-// Runs inside the YouTube origin page: reads the visitor identity from the
-// public home HTML so the mobile player call carries a real session.
 async function visitorDataInPage(): Promise<string> {
   for (const credentials of ["include", "omit"] as const) {
     try {
@@ -161,8 +155,6 @@ async function visitorDataInPage(): Promise<string> {
   return "";
 }
 
-// Runs inside the YouTube origin page: calls the player API with a mobile
-// client from the browser's own address and returns the AAC audio URL.
 async function mobilePlayerInPage(
   videoId: string,
   client: MobileClient,
@@ -228,9 +220,8 @@ async function mobilePlayerInPage(
       return {
         ok: false,
         stage: "player",
-        detail: `${status} ${reason} vd=${visitorData ? visitorData.length : 0}${
-          withCookies ? " ck" : ""
-        }`.trim(),
+        detail:
+          `${status} ${reason} vd=${visitorData ? visitorData.length : 0}${withCookies ? " ck" : ""}`.trim(),
       };
     }
     const adaptive = Array.isArray(payload.streamingData?.adaptiveFormats)
@@ -265,10 +256,6 @@ async function mobilePlayerInPage(
   }
 }
 
-// Runs inside the YouTube page: the media URL only works from this address, so
-// the bytes are downloaded here and posted to the Worker. googlevideo refuses
-// some request shapes, so the page probes the variants the player may use and
-// keeps the one that answers.
 async function uploadInPage(
   audioUrl: string,
   uploadUrl: string,
@@ -276,10 +263,9 @@ async function uploadInPage(
   contentLength: number,
 ) {
   try {
-    const chunkSize = 1024 * 1024;
+    const partSize = 512 * 1024;
     const maxBytes = 20 * 1024 * 1024;
-    // A player URL can already carry a query `range`; keeping it would conflict
-    // with the ranges this function asks for.
+    const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
     let cleanUrl = audioUrl;
     let hadRangeParam = false;
     try {
@@ -348,35 +334,83 @@ async function uploadInPage(
       { name: "plain", query: false, header: false },
     ];
     const diagnostics: string[] = [];
+
+    const postPart = async (
+      index: number,
+      data: Uint8Array,
+      total: number,
+    ): Promise<string | null> => {
+      const url = `${uploadUrl}${uploadUrl.includes("?") ? "&" : "?"}part=${index}&total=${total}`;
+      let detail = "";
+      for (let tries = 0; tries < 4; tries += 1) {
+        try {
+          const upload = await fetch(url, {
+            method: "POST",
+            headers: { "content-type": "application/octet-stream", "x-marea-token": token },
+            body: data as BodyInit,
+            credentials: "omit",
+          });
+          if (upload.ok) return null;
+          detail = `${upload.status} ${(await upload.text().catch(() => "")).slice(0, 100)}`.trim();
+        } catch {
+          detail = "network";
+        }
+        await pause(300);
+      }
+      return detail || "upload failed";
+    };
+
+    const postSplit = async (data: Uint8Array, total: number): Promise<string | null> => {
+      let index = 0;
+      for (let at = 0; at < data.byteLength; at += partSize) {
+        const piece = data.subarray(at, Math.min(at + partSize, data.byteLength));
+        const error = await postPart(index, piece, total);
+        if (error) return `part ${index}: ${error}`;
+        index += 1;
+      }
+      return null;
+    };
+
     let mode: Mode | null = null;
-    let pieces: Uint8Array[] = [];
-    let offset = 0;
     let total = contentLength > 0 ? contentLength : clen;
-    // One full-range request first: the browser egress address can change
-    // between requests and googlevideo binds the URL to that address, so a
-    // second request may be rejected even when the first one worked.
+    let offset = 0;
+    let part = 0;
     for (let pass = 0; pass < 2 && !mode; pass += 1) {
       for (const candidate of modes) {
-        const range = total > 0 ? `0-${total - 1}` : "0-";
-        const attempt = await request(candidate.query, candidate.header, range);
+        const probeEnd = total > 0 ? Math.min(partSize - 1, total - 1) : partSize - 1;
+        const attempt = await request(candidate.query, candidate.header, `0-${probeEnd}`);
         if (!attempt.ok || !attempt.piece) {
-          diagnostics.push(`${candidate.name} full: ${attempt.detail}`);
+          diagnostics.push(`${candidate.name} probe: ${attempt.detail}`);
           continue;
         }
         const piece = attempt.piece;
+        if (piece.status === 200) {
+          total = piece.data.byteLength;
+          const error = await postSplit(piece.data, total);
+          if (error) return { ok: false, status: 0, bytes: 0, stage: "upload", detail: error };
+          return { ok: true, status: 200, bytes: total, stage: "upload(split)" };
+        }
         const sizeMatch = piece.contentRange ? /\/(\d+)$/.exec(piece.contentRange) : null;
         if (sizeMatch?.[1]) total = Number(sizeMatch[1]) || total;
-        if (piece.status === 200) total = piece.data.byteLength;
-        if (total === 0) total = piece.data.byteLength;
+        if (total <= 0) total = clen || piece.data.byteLength;
         mode = candidate;
-        pieces = [piece.data];
+        const uploadError = await postPart(0, piece.data, total);
+        if (uploadError) {
+          return {
+            ok: false,
+            status: 0,
+            bytes: 0,
+            stage: "upload",
+            detail: `part 0: ${uploadError}`,
+          };
+        }
         offset = piece.data.byteLength;
+        part = 1;
         break;
       }
     }
     if (!mode) {
-      // Some servers reject a whole-file range; fall back to a small probe.
-      const probeEnd = total > 0 ? Math.min(chunkSize - 1, total - 1) : chunkSize - 1;
+      const probeEnd = total > 0 ? Math.min(partSize - 1, total - 1) : partSize - 1;
       for (const candidate of modes) {
         const attempt = await request(candidate.query, candidate.header, `0-${probeEnd}`);
         if (!attempt.ok || !attempt.piece) {
@@ -387,9 +421,20 @@ async function uploadInPage(
         const sizeMatch = piece.contentRange ? /\/(\d+)$/.exec(piece.contentRange) : null;
         if (sizeMatch?.[1]) total = Number(sizeMatch[1]) || total;
         if (piece.status === 200) total = piece.data.byteLength;
+        if (total <= 0) total = piece.data.byteLength;
         mode = candidate;
-        pieces = [piece.data];
+        const uploadError = await postPart(0, piece.data, total);
+        if (uploadError) {
+          return {
+            ok: false,
+            status: 0,
+            bytes: 0,
+            stage: "upload",
+            detail: `part 0: ${uploadError}`,
+          };
+        }
         offset = piece.data.byteLength;
+        part = 1;
         break;
       }
     }
@@ -405,19 +450,13 @@ async function uploadInPage(
     if (offset > maxBytes) {
       return { ok: false, status: 0, bytes: 0, stage: "media", detail: `too large ${offset}` };
     }
-    const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-    while ((total === 0 || offset < total) && pieces.length < 24) {
-      const end = total > 0 ? Math.min(offset + chunkSize - 1, total - 1) : offset + chunkSize - 1;
-      // The browser egress address can change between requests and googlevideo
-      // rejects a range asked from another address with 403. A retry usually
-      // leaves from the right one again, so each chunk gets several tries
-      // instead of failing the whole song on the first rejection.
+    while ((total === 0 || offset < total) && part < 64) {
+      const end = total > 0 ? Math.min(offset + partSize - 1, total - 1) : offset + partSize - 1;
       let attempt: Attempt = { ok: false, detail: "no attempt" };
       let failureDetail = "";
       for (let tries = 0; tries < 8; tries += 1) {
         attempt = await request(mode.query, mode.header, `${offset}-${end}`);
         if (!attempt.ok && mode.name !== "query") {
-          // Fall back to the query range for this chunk if the chosen shape fails.
           const retry = await request(true, false, `${offset}-${end}`);
           if (retry.ok) {
             mode = { name: "query", query: true, header: false };
@@ -439,51 +478,39 @@ async function uploadInPage(
       }
       const piece = attempt.piece;
       if (piece.status === 200) {
-        pieces = [piece.data];
-        offset = piece.data.byteLength;
-        break;
+        total = piece.data.byteLength;
+        const error = await postSplit(piece.data, total);
+        if (error) return { ok: false, status: 0, bytes: 0, stage: "upload", detail: error };
+        return { ok: true, status: 200, bytes: total, stage: "upload(split)" };
       }
-      pieces.push(piece.data);
+      const uploadError = await postPart(part, piece.data, total);
+      if (uploadError) {
+        return {
+          ok: false,
+          status: 0,
+          bytes: offset,
+          stage: "upload",
+          detail: `part ${part}: ${uploadError}`,
+        };
+      }
       offset += piece.data.byteLength;
+      part += 1;
       if (offset > maxBytes) {
         return { ok: false, status: 0, bytes: 0, stage: "media", detail: `too large ${offset}` };
       }
-      if (total === 0 && piece.data.byteLength < chunkSize) break;
+      if (total === 0 && piece.data.byteLength < partSize) break;
     }
-    const length = pieces.reduce((sum, part) => sum + part.byteLength, 0);
-    if (!length) return { ok: false, status: 0, bytes: 0, stage: "media", detail: "no bytes" };
-    if (total > 0 && length < total) {
+    if (!offset) return { ok: false, status: 0, bytes: 0, stage: "media", detail: "no bytes" };
+    if (total > 0 && offset < total) {
       return {
         ok: false,
         status: 0,
-        bytes: length,
+        bytes: offset,
         stage: "media",
-        detail: `incomplete ${length}/${total} (${mode.name})`,
+        detail: `incomplete ${offset}/${total} (${mode.name})`,
       };
     }
-    const body = new Uint8Array(length);
-    let at = 0;
-    for (const part of pieces) {
-      body.set(part, at);
-      at += part.byteLength;
-    }
-    const upload = await fetch(uploadUrl, {
-      method: "POST",
-      headers: { "content-type": "application/octet-stream", "x-marea-token": token },
-      body,
-      credentials: "omit",
-    });
-    if (!upload.ok) {
-      const text = (await upload.text().catch(() => "")).slice(0, 120);
-      return {
-        ok: false,
-        status: upload.status,
-        bytes: length,
-        stage: "upload",
-        detail: `${upload.status} ${text}`.trim(),
-      };
-    }
-    return { ok: true, status: upload.status, bytes: length, stage: `upload(${mode.name})` };
+    return { ok: true, status: 200, bytes: offset, stage: `upload(${mode.name})` };
   } catch {
     return { ok: false, status: -1, bytes: 0, stage: "network", detail: "exception" };
   }
@@ -550,8 +577,6 @@ export async function browserDownload(
       // Cookies are best-effort; the API still works without them.
     }
     try {
-      // Only the origin matters here: the player call is a same-origin fetch
-      // from this page, so no heavy YouTube app has to load first.
       await page.goto("https://www.youtube.com/robots.txt", {
         waitUntil: "domcontentloaded",
         timeout: NAVIGATION_TIMEOUT_MS,
@@ -622,9 +647,7 @@ export async function browserDownload(
           return { bytes: outcome.bytes };
         }
         notes.push(
-          `${label} ${outcome.stage ?? "upload"}: ${outcome.status}${
-            outcome.detail ? ` (${outcome.detail})` : ""
-          }`,
+          `${label} ${outcome.stage ?? "upload"}: ${outcome.status}${outcome.detail ? ` (${outcome.detail})` : ""}`,
         );
         break;
       }

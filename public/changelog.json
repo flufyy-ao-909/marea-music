@@ -1,6 +1,19 @@
 {
   "entries": [
     {
+      "id": "2026-12-23-reproduccion-al-instante-y-cola",
+      "date": "2026-12-23",
+      "title": "Las canciones suenan antes y la siguiente se descarga mientras suena la actual",
+      "url": "https://marea.flufyy.workers.dev/",
+      "summary": "El audio se reproduce desde el primer trozo descargado y la canción que sigue en la cola se descarga mientras suena otra.",
+      "changes": [
+        "El reproductor empieza a sonar en cuanto llega el primer trozo del audio, sin esperar a que se descargue la canción entera.",
+        "La canción que sigue en la cola se descarga en segundo plano mientras suena la actual, así que al pasar de canción no hay espera.",
+        "La descarga se envía en trozos y Marea sirve cada trozo a medida que llega, también en el móvil.",
+        "Las canciones ya guardadas siguen sonando al instante, igual que antes."
+      ]
+    },
+    {
       "id": "2026-12-23-duracion-real-en-iphone",
       "date": "2026-12-23",
       "title": "Las canciones duran lo que de verdad duran en iPhone",

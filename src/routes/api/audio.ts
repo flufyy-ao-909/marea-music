@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { isAllowedAudioUrl, upstreamRange } from "@/lib/player/audio-proxy";
-import { readStoredAudio, STORED_AUDIO_TYPE } from "@/lib/catalog/audio-store";
+import { audioInfo, readAudioRange, STORED_AUDIO_TYPE } from "@/lib/catalog/audio-store";
 
 const PASS_HEADERS = [
   "content-type",
@@ -35,8 +35,9 @@ const YOUTUBE_CLIENTS: Record<string, { userAgent: string; origin: string }> = {
 };
 
 const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
-const WAIT_ATTEMPTS = 40;
+const WAIT_MAX_MS = 45_000;
 const WAIT_STEP_MS = 500;
+const STALE_MS = 35_000;
 
 function isGoogleVideo(url: string): boolean {
   try {
@@ -98,34 +99,68 @@ function parseRange(
 async function serveStored(id: string, request: Request): Promise<Response> {
   if (!VIDEO_ID.test(id)) return new Response("Not allowed", { status: 400 });
   const wait = new URL(request.url).searchParams.get("wait") === "1";
-  let bytes: ArrayBuffer | null = null;
-  for (let attempt = 0; attempt < (wait ? WAIT_ATTEMPTS : 1); attempt += 1) {
-    bytes = await readStoredAudio(id).catch(() => null);
-    if (bytes) break;
-    if (attempt + 1 < WAIT_ATTEMPTS) {
-      await new Promise((resolve) => setTimeout(resolve, WAIT_STEP_MS));
-    }
+  const deadline = Date.now() + (wait ? WAIT_MAX_MS : 0);
+  let info = await audioInfo(id).catch(() => null);
+  while (!info && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, WAIT_STEP_MS));
+    info = await audioInfo(id).catch(() => null);
   }
-  if (!bytes) return new Response("Not found", { status: 404 });
-  const total = bytes.byteLength;
-  const range = parseRange(request.headers.get("range"), total);
-  if (range === "invalid") {
+  if (!info) return new Response("Not found", { status: 404 });
+
+  const total = info.total;
+  const rangeHeader = request.headers.get("range");
+  let start = 0;
+  let end = total - 1;
+  const parsed = parseRange(rangeHeader, total);
+  if (parsed === "invalid") {
     return new Response("Range not satisfiable", {
       status: 416,
       headers: { "content-range": `bytes */${total}` },
     });
   }
-  const start = range ? range.start : 0;
-  const end = range ? range.end : total - 1;
-  const body = range ? bytes.slice(start, end + 1) : bytes;
+  if (parsed) {
+    start = parsed.start;
+    end = parsed.end;
+  }
+
+  const chunked = info.chunked;
+  // Wait until the requested bytes have been downloaded, but only while the
+  // download is still making progress.
+  const attemptDeadline = Date.now() + (wait ? WAIT_MAX_MS : 0);
+  let served: { bytes: ArrayBuffer; end: number } | null = null;
+  let currentInfo = info;
+  for (;;) {
+    served = await readAudioRange(id, start, end, chunked).catch(() => null);
+    if (served && served.bytes.byteLength > 0) break;
+    if (currentInfo.complete) break;
+    if (Date.now() - currentInfo.updated > STALE_MS) break;
+    if (Date.now() >= attemptDeadline) break;
+    await new Promise((resolve) => setTimeout(resolve, WAIT_STEP_MS));
+    const next = await audioInfo(id).catch(() => null);
+    if (next) currentInfo = next;
+  }
+  if (!served || served.bytes.byteLength === 0) {
+    return new Response("Not ready", { status: 503, headers: { "retry-after": "2" } });
+  }
+  const last = served.end;
+  const body = served.bytes;
   const headers = new Headers({
     "content-type": STORED_AUDIO_TYPE,
     "accept-ranges": "bytes",
     "content-length": String(body.byteLength),
-    "cache-control": "public, max-age=86400, immutable",
+    "content-range": `bytes ${start}-${last}/${total}`,
+    "cache-control": currentInfo.complete ? "public, max-age=86400, immutable" : "no-store",
   });
-  if (range) headers.set("content-range", `bytes ${start}-${end}/${total}`);
-  return new Response(body, { status: range ? 206 : 200, headers });
+  if (!rangeHeader && currentInfo.complete) {
+    const fullHeaders = new Headers({
+      "content-type": STORED_AUDIO_TYPE,
+      "accept-ranges": "bytes",
+      "content-length": String(body.byteLength),
+      "cache-control": "public, max-age=86400, immutable",
+    });
+    return new Response(body, { status: 200, headers: fullHeaders });
+  }
+  return new Response(body, { status: 206, headers });
 }
 
 export const Route = createFileRoute("/api/audio")({

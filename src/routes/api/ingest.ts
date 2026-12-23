@@ -3,6 +3,7 @@ import {
   audioStorageAvailable,
   STORED_AUDIO_TYPE,
   writeStoredAudio,
+  writeAudioPart,
 } from "@/lib/catalog/audio-store";
 
 // Receives the AAC audio the Cloudflare browser downloaded (see
@@ -62,6 +63,45 @@ export const Route = createFileRoute("/api/ingest")({
         }
         if (!bytes.byteLength) return reply({ error: "empty" }, 400);
         if (bytes.byteLength > MAX_BYTES) return reply({ error: "too_large" }, 413);
+
+        const partRaw = new URL(request.url).searchParams.get("part");
+        if (partRaw !== null) {
+          const part = Number(partRaw);
+          const total = Number(new URL(request.url).searchParams.get("total") ?? "0");
+          if (!Number.isInteger(part) || part < 0 || part > 200) {
+            return reply({ error: "bad_part" }, 400);
+          }
+          if (!Number.isFinite(total) || total < 0 || total > MAX_BYTES) {
+            return reply({ error: "bad_total" }, 400);
+          }
+          try {
+            const result = await writeAudioPart(id, part, total, bytes);
+            console.log(
+              "[marea] ingest part",
+              id,
+              part,
+              bytes.byteLength,
+              `${result.received}/${result.total}`,
+            );
+            return reply(
+              {
+                ok: true,
+                bytes: bytes.byteLength,
+                received: result.received,
+                total: result.total,
+                complete: result.complete,
+              },
+              200,
+            );
+          } catch (error) {
+            console.error(
+              "[marea] ingest part store",
+              error instanceof Error ? error.message : String(error),
+            );
+            return reply({ error: "store" }, 500);
+          }
+        }
+
         try {
           await writeStoredAudio(id, bytes);
         } catch (error) {

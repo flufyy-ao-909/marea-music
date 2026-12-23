@@ -67,6 +67,58 @@ export async function discovery(
   });
 }
 
+async function resolveCloudStream(id: string): Promise<CatalogAudioStream | null> {
+  const videoId = id.replace(/^yt:/, "");
+  if (!/^[A-Za-z0-9_-]{11}$/.test(videoId)) return null;
+  try {
+    const res = await fetch(`/api/prepare?id=${encodeURIComponent(videoId)}`, {
+      credentials: "omit",
+      cache: "no-store",
+    });
+    if (!res.ok || !res.body) return null;
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    let result: CatalogAudioStream | null = null;
+    let finished = false;
+    const readLoop = async () => {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        let index = buffer.indexOf("\n");
+        while (index >= 0) {
+          const line = buffer.slice(0, index).trim();
+          buffer = buffer.slice(index + 1);
+          index = buffer.indexOf("\n");
+          if (!line) continue;
+          try {
+            const msg = JSON.parse(line) as { status?: string; stream?: CatalogAudioStream };
+            if (msg.status === "ready" && msg.stream?.url) result = msg.stream;
+            if (msg.status === "failed") {
+              finished = true;
+              return;
+            }
+          } catch {
+            // Heartbeat or partial line.
+          }
+        }
+      }
+      finished = true;
+    };
+    const readerPromise = readLoop();
+    // Wait until the first ready/failed decision or the stream closes.
+    while (result === null && !finished) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    // Keep draining the rest in the background so the download finishes.
+    void readerPromise.catch(() => undefined);
+    return result;
+  } catch {
+    return null;
+  }
+}
+
 export const catalog = {
   search: (q: string, type: SearchType = "all") => call<SearchResponse>({ op: "search", q, type }),
   track: (id: string) => call<TrackDetails>({ op: "track", id }),
@@ -76,6 +128,8 @@ export const catalog = {
     // and the Worker resolves as always.
     const native = await resolveNativeStream(id, codec);
     if (native) return native;
+    const cloud = await resolveCloudStream(id);
+    if (cloud) return cloud;
     return call<CatalogAudioStream>({ op: "stream", id, ...(codec ? { codec } : {}) });
   },
   radio: (id: string, k = 25) => call<RadioResponse>({ op: "radio", id, k }),
