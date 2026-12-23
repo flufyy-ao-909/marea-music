@@ -44,6 +44,7 @@ class PlayerEngine {
   private pendingAdvance = false;
   private nativeUrl: string | null = null;
   private nativeProxied = false;
+  private nativeDirect = false;
   private nativeToken = 0;
   private readonly silenceUrl = "/audio/silence.wav";
 
@@ -92,26 +93,37 @@ class PlayerEngine {
       else document.addEventListener("DOMContentLoaded", mount, { once: true });
     }
     const a = this.audio;
-    a.addEventListener("playing", () => this.onPlaying());
+    // The silent primer that unlocks audio on iOS is not the track: its events
+    // must never mark the player as playing or move the timeline. Before this
+    // guard the first tap on a phone showed the pause button and a stuck 0:00
+    // while the stream was still being resolved.
+    a.addEventListener("playing", () => {
+      if (this.isPrimer()) return;
+      this.onPlaying();
+    });
     a.addEventListener("pause", () => {
-      if (!this.isNative()) return;
+      if (this.isPrimer() || !this.isNative()) return;
       // The system pauses the element when the screen locks or the browser
       // reclaims its audio session. Remember it so unlocking resumes instead of
       // leaving the player dead until the user taps play again.
       if (document.hidden && !this.explicitPause) this.pausedBySystem = true;
       this.onPaused();
     });
-    a.addEventListener("waiting", () => setPlayerState({ buffering: true }));
+    a.addEventListener("waiting", () => {
+      if (this.isPrimer() || a.paused) return;
+      setPlayerState({ buffering: true });
+    });
     a.addEventListener("timeupdate", () => {
-      if (!this.isNative() || this.loading || a.seeking) return;
+      if (this.isPrimer() || !this.isNative() || this.loading || a.seeking) return;
       const time = a.currentTime;
+      const duration = this.knownDuration(a.duration);
       // Mobile playback loops the element so iOS keeps its audio session open.
       // A jump from the end to the start is therefore the real "track ended".
       if (
         this.mobilePlayback &&
         a.loop &&
         Date.now() >= this.manualSeekUntil &&
-        isLoopWrap(this.lastNativeTime, time, a.duration)
+        isLoopWrap(this.lastNativeTime, time, duration)
       ) {
         this.handleLoopWrap();
         return;
@@ -122,20 +134,24 @@ class PlayerEngine {
       this.syncMediaSessionPosition();
     });
     a.addEventListener("durationchange", () => {
+      if (this.isPrimer()) return;
       if (this.isNative() && Number.isFinite(a.duration)) {
         setPlayerState({ durationMs: a.duration * 1000 });
         this.syncMediaSessionPosition();
       }
     });
-    a.addEventListener("loadedmetadata", () => this.syncMediaSessionPosition());
+    a.addEventListener("loadedmetadata", () => {
+      if (this.isPrimer()) return;
+      this.syncMediaSessionPosition();
+    });
     a.addEventListener("seeking", () => {
-      if (!this.isNative() || this.loading) return;
+      if (this.isPrimer() || !this.isNative() || this.loading) return;
       const manual = Date.now() < this.manualSeekUntil;
       if (
         !manual &&
         this.mobilePlayback &&
         a.loop &&
-        isLoopWrap(this.lastNativeTime, a.currentTime, a.duration)
+        isLoopWrap(this.lastNativeTime, a.currentTime, this.knownDuration(a.duration))
       ) {
         this.handleLoopWrap();
         return;
@@ -169,17 +185,20 @@ class PlayerEngine {
       }
     });
     a.addEventListener("ended", () => {
+      if (this.isPrimer()) return;
       if (this.isNative()) this.onEnded();
     });
     a.addEventListener("error", () => {
-      if (!this.isNative() || !a.getAttribute("src")) return;
+      if (this.isPrimer() || !this.isNative() || !a.getAttribute("src")) return;
       if (this.nativeToken !== this.token) return;
       const track = currentTrack();
       if (!track) return;
       // Mobile audio is loaded straight from the signed stream so it is not tied
       // to the page or the worker while iOS is suspended. If that direct URL is
-      // rejected, retry the same object through the same-origin relay.
-      if (this.nativeUrl && !this.nativeProxied) {
+      // rejected, retry the same object through the same-origin relay. Community
+      // uploads are not YouTube streams, so the relay cannot serve them and the
+      // retry would only fail a second time.
+      if (this.nativeUrl && !this.nativeProxied && !this.nativeDirect) {
         void this.startNative(this.nativeUrl, "stream", this.token, true);
         return;
       }
@@ -214,19 +233,31 @@ class PlayerEngine {
         void this.playFallback(track, this.token);
       }
     });
+    // YouTube's player keeps its state after a track moves to the native stream;
+    // a late ended/paused event from the old video must not advance the queue or
+    // pause the song that is playing from Marea.
     this.yt = new YoutubeBackend({
-      onPlaying: () => this.onPlaying(),
-      onPaused: () => this.onPaused(),
-      onEnded: () => this.onEnded(),
-      onBuffering: () => setPlayerState({ buffering: true }),
+      onPlaying: () => {
+        if (this.src() === "youtube") this.onPlaying();
+      },
+      onPaused: () => {
+        if (this.src() === "youtube") this.onPaused();
+      },
+      onEnded: () => {
+        if (this.src() === "youtube") this.onEnded();
+      },
+      onBuffering: () => {
+        if (this.src() === "youtube") setPlayerState({ buffering: true });
+      },
       onError: () => {
+        if (this.src() !== "youtube") return;
         setPlayerState({
           buffering: false,
           isPlaying: false,
           error: "Esta canción no se puede reproducir.",
         });
         setTimeout(() => {
-          if (getPlayerState().error) this.next(true);
+          if (this.src() === "youtube" && getPlayerState().error) this.next(true);
         }, 1500);
       },
     });
@@ -241,6 +272,19 @@ class PlayerEngine {
   private isNative() {
     const source = this.src();
     return source === "stream";
+  }
+
+  // True while the element only holds the silent loop that primes iOS audio.
+  private isPrimer() {
+    return this.audio.getAttribute("src") === this.silenceUrl;
+  }
+
+  // Streamed formats sometimes report an infinite duration. The metadata known
+  // for the track still tells a loop wrap apart from an ordinary seek.
+  private knownDuration(seconds: number): number {
+    if (Number.isFinite(seconds) && seconds > 0) return seconds;
+    const ms = getPlayerState().durationMs;
+    return Number.isFinite(ms) && ms > 0 ? ms / 1000 : 0;
   }
 
   // ---- audio graph -------------------------------------------------------
@@ -284,9 +328,10 @@ class PlayerEngine {
       this.nativeUrl,
       source,
       this.token,
-      true,
+      false,
       this.audio.currentTime,
       !this.audio.paused,
+      this.nativeDirect,
     );
   }
 
@@ -465,7 +510,10 @@ class PlayerEngine {
       isPlaying: false,
     });
     this.fallbackVideoId = null;
-    this.updateMetadata(track);
+    // Metadata and the lock screen move on when the new stream is actually
+    // ready (see startNative / playIframe). Announcing the next title while the
+    // old track is still audible made a locked phone show one song and play
+    // another during the lookup.
     await this.playFallback(track, token);
   }
 
@@ -479,11 +527,15 @@ class PlayerEngine {
     autoplay = true,
     direct = false,
   ) {
+    if (token !== this.token) return;
     setPlayerState({ source });
     this.lastNativeTime = 0;
     this.loading = false;
     this.nativeUrl = url;
     this.nativeToken = token;
+    this.nativeDirect = direct;
+    const playing = currentTrack();
+    if (playing) this.updateMetadata(playing);
     // On phones the element plays the signed googlevideo URL straight: the relay
     // is only needed for the Web Audio equalizer (it needs CORS). Keeping the
     // relayed URL there tied every byte to a Worker response, which is the part
@@ -537,11 +589,16 @@ class PlayerEngine {
   }
 
   private async resolveVideoId(track: Track): Promise<string | null> {
-    if (isYoutubeId(track.id)) return track.id;
-    const found = await catalog
-      .search(`${track.title} ${track.artists}`, "track")
-      .catch(() => null);
-    return found?.items.find((i) => i.type === "track")?.id ?? null;
+    const id = track.id.replace(/^yt:/, "");
+    if (isYoutubeId(id)) return id;
+    // Uploads carry their own file and never exist in the YouTube catalog.
+    if (!track.audioUrl && !track.id.startsWith("upload:")) {
+      const found = await catalog
+        .search(`${track.title} ${track.artists}`, "track")
+        .catch(() => null);
+      return found?.items.find((i) => i.type === "track")?.id ?? null;
+    }
+    return null;
   }
 
   // Safari cannot decode Opus/WebM in an <audio> element. Ask YouTube for AAC
@@ -706,6 +763,8 @@ class PlayerEngine {
     this.audio.pause();
     this.audio.removeAttribute("src");
     setPlayerState({ source: "youtube" });
+    const track = currentTrack();
+    if (track) this.updateMetadata(track);
     const { volume, muted } = getPlayerState();
     try {
       await this.yt.load(videoId, volume, muted);
@@ -714,6 +773,7 @@ class PlayerEngine {
         setPlayerState({ buffering: false, error: "No se pudo cargar la canción." });
       return;
     }
+    if (token !== this.token) return;
     if (this.ytTimer) clearInterval(this.ytTimer);
     this.ytTimer = setInterval(() => {
       if (this.src() !== "youtube") return;
@@ -787,6 +847,10 @@ class PlayerEngine {
     const s = getPlayerState();
     if (s.source === "youtube") this.yt.play();
     else if (s.source === "stream") void this.audio.play().catch(() => undefined);
+    // A tap on play while the stream is still being resolved must wait for the
+    // pending lookup. Starting it again threw away the work in flight and, on
+    // the first play of a phone, kept the song loading forever.
+    else if (this.loading) return;
     else if (currentTrack(s)) void this.load();
   }
 
@@ -841,11 +905,15 @@ class PlayerEngine {
       void this.appendRadio(true);
       return;
     }
+    this.stopAtQueueEnd();
+  }
+
+  private stopAtQueueEnd() {
     this.prefetched = null;
     this.tracker.flush();
     this.stopBackends();
     this.stopKeepAlive();
-    setPlayerState({ isPlaying: false, positionMs: 0 });
+    setPlayerState({ isPlaying: false, buffering: false, positionMs: 0 });
   }
 
   previous() {
@@ -939,15 +1007,21 @@ class PlayerEngine {
   private async appendRadio(playAfter: boolean) {
     const s = getPlayerState();
     const seed = currentTrack(s);
-    // Uploads are not catalog tracks: there is no radio seed for them.
-    if (!seed || seed.audioUrl || this.radioLoading) return;
+    // Uploads are not catalog tracks: there is no radio seed for them. With
+    // nothing left to queue the looping mobile element has to stop: leaving it
+    // on repeated the last song forever while the UI said it was paused.
+    if (!seed || seed.audioUrl) {
+      if (playAfter) this.stopAtQueueEnd();
+      return;
+    }
+    if (this.radioLoading) return;
     this.radioLoading = true;
     try {
       const res = await catalog.radio(seed.id, 25);
       const seen = new Set(getPlayerState().queue.map((t) => t.id));
       const extra = res.items.map(toClientTrack).filter((t) => t.id && !seen.has(t.id));
       if (!extra.length) {
-        if (playAfter) setPlayerState({ isPlaying: false });
+        if (playAfter) this.stopAtQueueEnd();
         return;
       }
       const now = getPlayerState();
@@ -958,7 +1032,7 @@ class PlayerEngine {
       }
       this.prefetchNext();
     } catch {
-      if (playAfter) setPlayerState({ isPlaying: false });
+      if (playAfter) this.stopAtQueueEnd();
     } finally {
       this.radioLoading = false;
     }
@@ -972,6 +1046,7 @@ class PlayerEngine {
     this.prefetched = null;
     this.prefetchingFor = null;
     this.nativeUrl = null;
+    this.nativeDirect = false;
     this.nativeToken = this.token;
     this.loading = false;
     // A fresh session needs a fresh gesture prime, otherwise the next async
