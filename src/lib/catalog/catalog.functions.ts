@@ -275,17 +275,30 @@ async function downloadAudioStream(stream: ResolvedAudioStream): Promise<ArrayBu
     if (size) total = Number(size) || total;
     const chunk = new Uint8Array(await response.arrayBuffer());
     if (!chunk.byteLength) break;
+    if (response.status === 200) {
+      // The server ignored the Range and sent the whole file. It replaces the
+      // chunks already read: keeping both would store the song twice and add
+      // the duplicated length to the duration.
+      parts.length = 0;
+      parts.push(chunk);
+      total = chunk.byteLength;
+      offset = chunk.byteLength;
+      if (offset > MAX_AUDIO_BYTES) return null;
+      break;
+    }
     parts.push(chunk);
     offset += chunk.byteLength;
     if (offset > MAX_AUDIO_BYTES) return null;
-    if (response.status === 200) {
-      total = offset;
-      break;
-    }
     if (total > 0 && offset >= total) break;
     if (total === 0 && chunk.byteLength < DOWNLOAD_CHUNK) break;
   }
   if (!offset) return null;
+  // A short read that never reached the size announced by Content-Range must
+  // not be stored: it would be cached as the whole song and play cut off.
+  if (total > 0 && offset < total) {
+    console.error("[marea] audio download incomplete", `${offset}/${total}`);
+    return null;
+  }
   const bytes = new Uint8Array(offset);
   let at = 0;
   for (const part of parts) {
@@ -320,13 +333,20 @@ async function resolveStream(id: string, codec?: "opus" | "aac"): Promise<Resolv
         }
       }
     }
-    return stream;
+    // iOS cannot decode the Opus/WebM stream, so a caller that asked for AAC
+    // only gets a URL once it is really AAC; otherwise the browser download
+    // below is the one that can still produce a playable copy.
+    if (codec !== "aac" || stream.codec === "aac") return stream;
   } catch (error) {
     console.error("[marea] direct stream", error instanceof Error ? error.message : error);
   }
   const stored = await ingestedStream(id);
   if (stored) return stored;
-  return resolveDirectAudioStream(id, AbortSignal.timeout(20_000), codec);
+  const fallback = await resolveDirectAudioStream(id, AbortSignal.timeout(20_000), codec);
+  if (codec === "aac" && fallback.codec !== "aac") {
+    throw new YouTubeAudioError("No AAC audio stream available.");
+  }
+  return fallback;
 }
 
 // Public music catalog (search, tracks, albums, artists, playlists, radio), read
