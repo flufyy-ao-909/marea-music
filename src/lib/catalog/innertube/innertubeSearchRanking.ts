@@ -128,6 +128,7 @@ const JUNK_WORDS = new Set([
   "tribute",
   "karaoke",
   "instrumental",
+  "instrumentals",
   "ringtone",
   "hardtekk",
   "hardstyle",
