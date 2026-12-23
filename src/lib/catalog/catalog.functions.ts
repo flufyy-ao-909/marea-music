@@ -236,7 +236,10 @@ async function fetchAudioChunk(
   headers: Record<string, string>,
   range: string,
 ): Promise<Response | null> {
-  for (let attempt = 0; attempt < 4; attempt += 1) {
+  // The signed URL names the address that resolved it, and Cloudflare may send
+  // each subrequest from a different address of its pool; more attempts give
+  // the download a better chance to land on the right one.
+  for (let attempt = 0; attempt < 8; attempt += 1) {
     try {
       const response = await fetch(url, {
         headers: { ...headers, range },
@@ -252,7 +255,9 @@ async function fetchAudioChunk(
     } catch {
       // Network hiccup on a bounded range: retry it.
     }
-    if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, 250 * (attempt + 1)));
+    if (attempt < 7) {
+      await new Promise((resolve) => setTimeout(resolve, Math.min(250 * (attempt + 1), 1_500)));
+    }
   }
   return null;
 }
@@ -320,8 +325,10 @@ async function resolveStream(id: string, codec?: "opus" | "aac"): Promise<Resolv
   }
   // Resolve AAC so the stored copy is playable on every phone, and keep the
   // bytes once so later plays never depend on YouTube again.
+  let direct: ResolvedAudioStream | null = null;
   try {
     const stream = await resolveDirectAudioStream(id, AbortSignal.timeout(20_000), "aac");
+    direct = stream;
     if (videoId && stream.codec === "aac") {
       const bytes = await downloadAudioStream(stream);
       if (bytes) {
@@ -333,15 +340,17 @@ async function resolveStream(id: string, codec?: "opus" | "aac"): Promise<Resolv
         }
       }
     }
-    // iOS cannot decode the Opus/WebM stream, so a caller that asked for AAC
-    // only gets a URL once it is really AAC; otherwise the browser download
-    // below is the one that can still produce a playable copy.
-    if (codec !== "aac" || stream.codec === "aac") return stream;
   } catch (error) {
     console.error("[marea] direct stream", error instanceof Error ? error.message : error);
   }
+  // A direct URL that could not be saved is tied to the Worker's address and
+  // expires, so a stored copy (home resolver or Cloudflare browser) is the
+  // better answer whenever one can be made.
   const stored = await ingestedStream(id);
   if (stored) return stored;
+  // iOS cannot decode the Opus/WebM stream, so a caller that asked for AAC
+  // only gets a URL once it is really AAC.
+  if (direct && (codec !== "aac" || direct.codec === "aac")) return direct;
   const fallback = await resolveDirectAudioStream(id, AbortSignal.timeout(20_000), codec);
   if (codec === "aac" && fallback.codec !== "aac") {
     throw new YouTubeAudioError("No AAC audio stream available.");
