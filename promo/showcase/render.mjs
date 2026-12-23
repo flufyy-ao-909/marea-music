@@ -63,7 +63,9 @@ const server = createServer((req, res) => {
 });
 await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
 const port = server.address().port;
-const pageUrl = `http://127.0.0.1:${port}/promo/showcase/index.html`;
+const __lang = process.env.MAREA_LANG || "";
+const __indexFile = __lang ? `index.${__lang}.html` : "index.html";
+const pageUrl = `http://127.0.0.1:${port}/promo/showcase/${__indexFile}`;
 
 rmSync(profile, { recursive: true, force: true });
 rmSync(outDir, { recursive: true, force: true });
@@ -95,7 +97,7 @@ async function targetUrl() {
     try {
       const list = await fetch(`http://127.0.0.1:${DEBUG_PORT}/json/list`).then((r) => r.json());
       const pageTarget = list.find(
-        (t) => t.type === "page" && t.url.includes("/promo/showcase/index.html"),
+        (t) => t.type === "page" && t.url.includes("/promo/showcase/index"),
       );
       if (pageTarget?.webSocketDebuggerUrl) return pageTarget.webSocketDebuggerUrl;
     } catch {
