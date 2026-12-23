@@ -1,6 +1,19 @@
 {
   "entries": [
     {
+      "id": "2026-12-23-resolutor-en-la-nube",
+      "date": "2026-12-23",
+      "title": "El resolutor de canciones pasa a la nube: ya no hace falta tu PC",
+      "url": "https://marea.flufyy.workers.dev/",
+      "summary": "Las canciones nuevas se resuelven y se guardan dentro de Cloudflare con el navegador de Cloudflare; el resolutor de casa queda solo como respaldo.",
+      "changes": [
+        "Cuando una canción no está guardada, el Worker de Marea abre una pestaña en Cloudflare (Browser Run), pide el audio AAC con un cliente móvil y lo guarda en Marea; después suena al instante en cualquier móvil.",
+        "Ya no hace falta tener ningún ordenador encendido: el broker y el poller de casa dejan de ser necesarios y quedan solo como respaldo opcional.",
+        "Si YouTube pide iniciar sesión o corta un trozo de la descarga, Marea reintenta con un navegador nuevo hasta tres veces antes de rendirse.",
+        "La primera escucha de una canción nueva puede tardar entre 10 y 60 segundos mientras se descarga; las siguientes son instantáneas."
+      ]
+    },
+    {
       "id": "2026-12-23-reproduccion-movil-busqueda",
       "date": "2026-12-23",
       "title": "La primera reproducción en móvil y el buscador dejan de fallar",

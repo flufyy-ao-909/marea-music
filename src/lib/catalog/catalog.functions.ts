@@ -179,25 +179,39 @@ async function ingestedStream(id: string): Promise<ResolvedAudioStream | null> {
   if (!upload) return null;
   const binding = await browserBinding();
   if (!binding || !(await audioStorageAvailable())) return null;
-  if (Date.now() < browserPausedUntil) return null;
-  await browserTurn();
-  // Another request may have finished the same song while this one waited its
-  // turn for the browser: use the stored copy instead of launching again.
-  const ready = await storedIfAny(videoId);
-  if (ready) return ready;
-  const started = Date.now();
-  try {
-    const result = await browserDownload(binding, videoId, upload, AbortSignal.timeout(70_000));
-    console.log("[marea] cloud resolver", videoId, result.bytes, `${Date.now() - started}ms`);
-    return storedStream(videoId, result.bytes, true);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : error;
-    console.error("[marea] cloud resolver failed", videoId, message);
-    // A failed download is usually a new browser that will work next time; the
-    // 21 s launch spacing already keeps launches gentle on the free plan.
-    browserPausedUntil = Date.now() + (/429|rate limit/i.test(String(message)) ? 60_000 : 10_000);
-    return null;
+  // YouTube bot-checks the browser address now and then, and a rejected chunk
+  // comes from a changed address: a fresh browser gets a new address, so the
+  // song gets more than one try before giving up.
+  const ATTEMPTS = 3;
+  for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
+    if (Date.now() < browserPausedUntil) return null;
+    await browserTurn();
+    // Another request may have finished the same song while this one waited
+    // its turn for the browser: use the stored copy instead of launching again.
+    const ready = await storedIfAny(videoId);
+    if (ready) return ready;
+    const started = Date.now();
+    try {
+      const result = await browserDownload(binding, videoId, upload, AbortSignal.timeout(70_000));
+      console.log(
+        "[marea] cloud resolver",
+        videoId,
+        result.bytes,
+        `${Date.now() - started}ms`,
+        `try ${attempt + 1}`,
+      );
+      return storedStream(videoId, result.bytes, true);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error(`[marea] cloud resolver failed ${videoId} try ${attempt + 1}:`, message);
+      if (/429|rate limit/i.test(message)) {
+        browserPausedUntil = Date.now() + 60_000;
+        return null;
+      }
+    }
   }
+  browserPausedUntil = Date.now() + 10_000;
+  return null;
 }
 
 // Bounded ranges are what googlevideo accepts from the Worker (the same shape

@@ -355,22 +355,24 @@ async function uploadInPage(
     // One full-range request first: the browser egress address can change
     // between requests and googlevideo binds the URL to that address, so a
     // second request may be rejected even when the first one worked.
-    for (const candidate of modes) {
-      const range = total > 0 ? `0-${total - 1}` : "0-";
-      const attempt = await request(candidate.query, candidate.header, range);
-      if (!attempt.ok || !attempt.piece) {
-        diagnostics.push(`${candidate.name} full: ${attempt.detail}`);
-        continue;
+    for (let pass = 0; pass < 2 && !mode; pass += 1) {
+      for (const candidate of modes) {
+        const range = total > 0 ? `0-${total - 1}` : "0-";
+        const attempt = await request(candidate.query, candidate.header, range);
+        if (!attempt.ok || !attempt.piece) {
+          diagnostics.push(`${candidate.name} full: ${attempt.detail}`);
+          continue;
+        }
+        const piece = attempt.piece;
+        const sizeMatch = piece.contentRange ? /\/(\d+)$/.exec(piece.contentRange) : null;
+        if (sizeMatch?.[1]) total = Number(sizeMatch[1]) || total;
+        if (piece.status === 200) total = piece.data.byteLength;
+        if (total === 0) total = piece.data.byteLength;
+        mode = candidate;
+        pieces = [piece.data];
+        offset = piece.data.byteLength;
+        break;
       }
-      const piece = attempt.piece;
-      const sizeMatch = piece.contentRange ? /\/(\d+)$/.exec(piece.contentRange) : null;
-      if (sizeMatch?.[1]) total = Number(sizeMatch[1]) || total;
-      if (piece.status === 200) total = piece.data.byteLength;
-      if (total === 0) total = piece.data.byteLength;
-      mode = candidate;
-      pieces = [piece.data];
-      offset = piece.data.byteLength;
-      break;
     }
     if (!mode) {
       // Some servers reject a whole-file range; fall back to a small probe.
@@ -403,16 +405,28 @@ async function uploadInPage(
     if (offset > maxBytes) {
       return { ok: false, status: 0, bytes: 0, stage: "media", detail: `too large ${offset}` };
     }
+    const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
     while ((total === 0 || offset < total) && pieces.length < 24) {
       const end = total > 0 ? Math.min(offset + chunkSize - 1, total - 1) : offset + chunkSize - 1;
-      let attempt = await request(mode.query, mode.header, `${offset}-${end}`);
-      if (!attempt.ok && mode.name !== "query") {
-        // Fall back to the query range for this chunk if the chosen shape fails.
-        const retry = await request(true, false, `${offset}-${end}`);
-        if (retry.ok) {
-          mode = { name: "query", query: true, header: false };
-          attempt = retry;
+      // The browser egress address can change between requests and googlevideo
+      // rejects a range asked from another address with 403. A retry usually
+      // leaves from the right one again, so each chunk gets several tries
+      // instead of failing the whole song on the first rejection.
+      let attempt: Attempt = { ok: false, detail: "no attempt" };
+      let failureDetail = "";
+      for (let tries = 0; tries < 8; tries += 1) {
+        attempt = await request(mode.query, mode.header, `${offset}-${end}`);
+        if (!attempt.ok && mode.name !== "query") {
+          // Fall back to the query range for this chunk if the chosen shape fails.
+          const retry = await request(true, false, `${offset}-${end}`);
+          if (retry.ok) {
+            mode = { name: "query", query: true, header: false };
+            attempt = retry;
+          }
         }
+        if (attempt.ok && attempt.piece) break;
+        failureDetail = attempt.detail;
+        await pause(350);
       }
       if (!attempt.ok || !attempt.piece) {
         return {
@@ -420,7 +434,7 @@ async function uploadInPage(
           status: 0,
           bytes: offset,
           stage: "media",
-          detail: `chunk ${offset}-${end} (${mode.name}): ${attempt.detail} total=${total} got=${offset} hadRange=${hadRangeParam ? "yes" : "no"}`,
+          detail: `chunk ${offset}-${end} (${mode.name}): ${failureDetail} total=${total} got=${offset} hadRange=${hadRangeParam ? "yes" : "no"}`,
         };
       }
       const piece = attempt.piece;
