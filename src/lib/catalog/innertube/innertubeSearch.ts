@@ -1,7 +1,7 @@
 import type { SearchResult, SearchType } from "@/lib/music/contracts";
 import { postInnertube } from "./innertubeClient";
 import { mapSearchResponse } from "./innertubeSearchMapper";
-import { isJunkVideo, matchesQueryWell } from "./innertubeSearchRanking";
+import { isJunkVideo, matchesQueryWell, normalizeSearchText } from "./innertubeSearchRanking";
 
 export type InnertubeSearchFilter = SearchType | "video";
 
@@ -48,7 +48,7 @@ function matches(query: string, track: TrackResult): boolean {
   );
 }
 
-function createCollector(enrichment: Map<string, TrackResult>) {
+function createCollector(enrichment: Map<string, TrackResult>, query: string) {
   const results: SearchResult[] = [];
   const seen = new Set<string>();
   const add = (item: SearchResult) => {
@@ -60,11 +60,36 @@ function createCollector(enrichment: Map<string, TrackResult>) {
       return;
     }
     const detailed = enrichment.get(item.id);
-    results.push(
-      detailed && detailed.durationMs > 0 && !item.durationMs ? { ...item, ...detailed } : item,
-    );
+    const track =
+      detailed && detailed.durationMs > 0 && !item.durationMs ? { ...item, ...detailed } : item;
+    // Mixed and typed results also carry covers, tribute bands, karaoke and
+    // hardtekk edits: those are other recordings and do not belong in a
+    // search for the song unless the query asks for them.
+    const label = `${track.title} ${track.artists.map((artist) => artist.name).join(" ")}`;
+    if (isJunkVideo(label, query)) return;
+    results.push(track);
   };
   return { results, add };
+}
+
+function artistKeys(names: string[]): Set<string> {
+  return new Set(names.map((name) => normalizeSearchText(name)).filter((name) => name.length > 0));
+}
+
+// The first track of the mixed search is usually the recording the listener
+// means (the album song by its real artist). Tracks by that same artist that
+// match the query come before covers or versions by other artists, while the
+// order YouTube Music gave is kept inside each group.
+function prioritizeTopArtist(
+  tracks: TrackResult[],
+  topResult: SearchResult | undefined,
+): TrackResult[] {
+  if (!topResult || topResult.type !== "track") return tracks;
+  const artists = artistKeys(topResult.artists.map((artist) => artist.name));
+  if (artists.size === 0) return tracks;
+  const isTopArtist = (track: TrackResult) =>
+    track.artists.some((artist) => artists.has(normalizeSearchText(artist.name)));
+  return [...tracks].sort((a, b) => Number(isTopArtist(b)) - Number(isTopArtist(a)));
 }
 
 async function searchTracksAndMixed(
@@ -87,11 +112,14 @@ async function searchTracksAndMixed(
   const qualifiedVideos = videos.filter(
     (video) => !isJunkVideo(video.title, query) && matches(query, video),
   );
-  const { results, add } = createCollector(enrichment);
+  const { results, add } = createCollector(enrichment, query);
   const topResult = mixed[0];
 
   if (includeMixed && topResult && topResult.type !== "track") add(topResult);
-  tracks.filter((track) => matches(query, track)).forEach(add);
+  prioritizeTopArtist(
+    tracks.filter((track) => matches(query, track)),
+    topResult,
+  ).forEach(add);
   if (includeMixed) {
     mixed.forEach(add);
   } else if (
@@ -118,7 +146,7 @@ async function searchTyped(
   throwIfAllFailed(settled);
   const mixed = settledOrEmpty(settled[0]);
   const typed = settledOrEmpty(settled[1]).filter((item) => item.type === type);
-  const { results, add } = createCollector(new Map());
+  const { results, add } = createCollector(new Map(), query);
   if (mixed[0]?.type === type) add(mixed[0]);
   typed.forEach(add);
   return results;

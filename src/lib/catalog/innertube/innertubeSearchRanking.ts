@@ -112,10 +112,26 @@ const MOD_WORDS = [
   "speed up",
   "bass boosted",
   "8d audio",
+  "hardtekk",
+  "hardstyle",
   "замедленная",
   "замедленный",
   "реверб",
 ];
+
+// Words that mark a different recording of the song (a cover, a tribute band,
+// a karaoke track). They are dropped unless the listener asked for them, so a
+// search for a song does not offer a random artist's version as the song.
+const JUNK_WORDS = new Set([
+  "cover",
+  "covers",
+  "tribute",
+  "karaoke",
+  "instrumental",
+  "ringtone",
+  "hardtekk",
+  "hardstyle",
+]);
 
 export function getQueryTokens(query: string): string[] {
   return normalizeSearchText(query)
@@ -127,6 +143,10 @@ export function isJunkVideo(title: string, query: string): boolean {
   const normTitle = normalizeSearchText(title);
   const normQuery = normalizeSearchText(query);
   if (JUNK_PHRASES.some((phrase) => normTitle.includes(phrase) && !normQuery.includes(phrase))) {
+    return true;
+  }
+  const queryWords = new Set(normQuery.split(" "));
+  if (normTitle.split(" ").some((word) => JUNK_WORDS.has(word) && !queryWords.has(word))) {
     return true;
   }
   const userWantsMod = MOD_WORDS.some((mod) => normQuery.includes(mod));
