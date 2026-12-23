@@ -60,6 +60,24 @@ interface ClientConfig {
   version: string;
   apiKey: string;
   visitorData: string;
+  cookie: string;
+}
+
+// The home page hands out an anonymous session as cookies (VISITOR_INFO1_LIVE
+// and friends). YouTube answers its search endpoint with a 403 "Sorry..." page
+// to datacenter addresses that only send a visitor id, and accepts the same
+// request once those cookies travel with it.
+function cookieHeaderFrom(response: Response): string {
+  const headers = response.headers as unknown as { getSetCookie?: () => string[] };
+  const list = headers.getSetCookie?.() ?? [];
+  const jar = new Map<string, string>();
+  for (const raw of list) {
+    const pair = raw.split(";")[0] ?? "";
+    const eq = pair.indexOf("=");
+    if (eq <= 0) continue;
+    jar.set(pair.slice(0, eq).trim(), pair.slice(eq + 1).trim());
+  }
+  return [...jar].map(([name, value]) => `${name}=${value}`).join("; ");
 }
 
 const configs = new Map<string, { value: ClientConfig; at: number }>();
@@ -71,6 +89,7 @@ function fallbackConfig(profile: InnertubeProfile): ClientConfig {
     version: profile.clientVersion,
     apiKey: profile.apiKey ?? "",
     visitorData: "",
+    cookie: "",
   };
 }
 
@@ -87,6 +106,7 @@ async function fetchConfig(profile: InnertubeProfile): Promise<ClientConfig | nu
         signal: AbortSignal.timeout(CONFIG_TIMEOUT_MS),
       });
       if (!response.ok) return null;
+      const cookie = cookieHeaderFrom(response);
       const html = await response.text();
       const version = html.match(/"INNERTUBE_CLIENT_VERSION":"([^"]+)"/)?.[1] ?? "";
       const apiKey = html.match(/"INNERTUBE_API_KEY":"([^"]+)"/)?.[1] ?? "";
@@ -96,6 +116,7 @@ async function fetchConfig(profile: InnertubeProfile): Promise<ClientConfig | nu
         version: version || profile.clientVersion,
         apiKey: apiKey || profile.apiKey || "",
         visitorData,
+        cookie,
       };
       configs.set(profile.origin, { value, at: Date.now() });
       lastFailure.delete(profile.origin);
@@ -158,6 +179,7 @@ async function postOnce(
       "x-youtube-client-name": profile.clientIdHeader,
       "x-youtube-client-version": config.version || profile.clientVersion,
       ...(config.visitorData ? { "x-goog-visitor-id": config.visitorData } : {}),
+      ...(config.cookie ? { cookie: config.cookie } : {}),
     },
     body: JSON.stringify(payload),
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
