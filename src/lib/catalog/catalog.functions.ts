@@ -160,28 +160,42 @@ function browserTurn(): Promise<void> {
 // network where YouTube rejects the Worker's own requests. It downloads the
 // AAC audio and posts the bytes to the ingest endpoint; the phone then streams
 // them from /api/audio.
+async function storedIfAny(videoId: string): Promise<ResolvedAudioStream | null> {
+  try {
+    const stored = await hasStoredAudio(videoId);
+    return stored !== null ? storedStream(videoId, stored || undefined) : null;
+  } catch (error) {
+    console.error("[marea] audio store head", error instanceof Error ? error.message : error);
+    return null;
+  }
+}
+
 async function ingestedStream(id: string): Promise<ResolvedAudioStream | null> {
   const videoId = toVideoId(id);
   if (!videoId) return null;
-  try {
-    const stored = await hasStoredAudio(videoId);
-    if (stored !== null) return storedStream(videoId, stored || undefined);
-  } catch (error) {
-    console.error("[marea] audio store head", error instanceof Error ? error.message : error);
-  }
+  const already = await storedIfAny(videoId);
+  if (already) return already;
   const upload = ingestConfig(videoId);
   if (!upload) return null;
   const binding = await browserBinding();
   if (!binding || !(await audioStorageAvailable())) return null;
   if (Date.now() < browserPausedUntil) return null;
   await browserTurn();
+  // Another request may have finished the same song while this one waited its
+  // turn for the browser: use the stored copy instead of launching again.
+  const ready = await storedIfAny(videoId);
+  if (ready) return ready;
+  const started = Date.now();
   try {
     const result = await browserDownload(binding, videoId, upload, AbortSignal.timeout(70_000));
+    console.log("[marea] cloud resolver", videoId, result.bytes, `${Date.now() - started}ms`);
     return storedStream(videoId, result.bytes, true);
   } catch (error) {
     const message = error instanceof Error ? error.message : error;
-    console.error("[marea] browser ingest", message);
-    browserPausedUntil = Date.now() + (/429|rate limit/i.test(String(message)) ? 300_000 : 60_000);
+    console.error("[marea] cloud resolver failed", videoId, message);
+    // A failed download is usually a new browser that will work next time; the
+    // 21 s launch spacing already keeps launches gentle on the free plan.
+    browserPausedUntil = Date.now() + (/429|rate limit/i.test(String(message)) ? 60_000 : 10_000);
     return null;
   }
 }
@@ -374,13 +388,19 @@ export const catalogCall = createServerFn({ method: "POST" })
           case "track":
             result = await innertubeCatalog.getTrack(data.id);
             break;
-          case "stream":
+          case "stream": {
+            // Cloud resolver first: Cloudflare's browser downloads the song from
+            // its own address and stores it, so no home machine has to be on.
+            // The home poller through the broker stays as a fallback.
+            const stored = await storedStreamFor(data.id);
             result =
-              (await storedStreamFor(data.id)) ??
+              stored ??
+              (await ingestedStream(data.id)) ??
               (await brokerStream(data.id)) ??
               resolverStream(data.id, data.codec) ??
               (await resolveStream(data.id, data.codec));
             break;
+          }
           case "radio":
             result = await innertubeCatalog.getRadio(data.id, { k: data.k });
             break;

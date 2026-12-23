@@ -8,8 +8,19 @@ token YouTube wants, and the bytes are proxied back from here, because the token
 and the signed URL both belong to this machine's IP.
 
 ```
-phone ──HTTPS──► resolver (tu casa) ──► googlevideo
+phone ──HTTPS──► navegador de Cloudflare (Browser Run) ──► googlevideo
 ```
+
+## 0. Resolutor en la nube (recomendado)
+
+Las canciones nuevas las resuelve y guarda el propio Worker de Marea con el
+navegador de Cloudflare (binding `BROWSER`, Browser Run): cuando una canción no
+está guardada, el Worker abre una pestaña en Cloudflare, pide el audio AAC con un
+cliente móvil, lo descarga desde la dirección del navegador y lo sube a
+`/api/ingest`. No hace falta ningún PC encendido.
+
+El broker y el poller de casa (secciones 3 y 4) quedan solo como respaldo
+opcional si el navegador falla en ese momento.
 
 ## 1. Requisitos
 
