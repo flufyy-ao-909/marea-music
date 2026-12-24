@@ -1,6 +1,6 @@
 # Videos de TikTok de Marea
 
-Todos los videos van en MP4 H.264 y **sin audio**: añade un sonido en tendencia dentro de TikTok al publicarlos. Usa las portadas `*-cover.jpg` si quieres fijar la miniatura. Los videos 01–03 son verticales 1080×1920 a 30 fps; el 04 es horizontal 1920×1080 a 30 fps; los reels 05–07 son verticales 1080×1920 a 60 fps, duran 10–11 s y van con cortes y rótulos rápidos (estilo kernl / liner / tryrain); los reels 08–09 también son verticales 1080×1920 a 60 fps y usan capturas nuevas de la interfaz (`docs/assets/screenshots/v2/`).
+Todos los videos van en MP4 H.264 y **sin audio**: añade un sonido en tendencia dentro de TikTok al publicarlos. Usa las portadas `*-cover.jpg` si quieres fijar la miniatura. Los videos 01–03 son verticales 1080×1920 a 30 fps; el 04 es horizontal 1920×1080 a 30 fps; los reels 05–07 son verticales 1080×1920 a 60 fps, duran 10–11 s y van con cortes y rótulos rápidos (estilo kernl / liner / tryrain); los reels 08–09 también son verticales 1080×1920 a 60 fps y usan capturas nuevas de la interfaz (`docs/assets/screenshots/v2/`); los reels 10–11 son navideños: mismos 1080×1920 a 60 fps, con nieve, luces, adornos, gorro de Papá Noel y caja de regalo.
 
 ## 1. `marea-tiktok-01-musica-gratis.mp4` (18,8 s)
 
@@ -116,6 +116,32 @@ Todos los videos van en MP4 H.264 y **sin audio**: añade un sonido en tendencia
 > Pruébala en marea.flufyy.workers.dev
 > #marea #interfaz #appdemusica #musica #musicagratis #letras #sinanuncios #sinsuscripcion #apps #tiktokmusic
 
+## 10. `marea-tiktok-10-navidad-gratis.mp4` (9,7 s, vertical 1080×1920, 60 fps)
+
+**Estilo:** gancho navideño con luces, bolas de adorno, nieve y el logo de Marea con gorro de Papá Noel → inicio con villancicos y clásicos, letras y reproductor → cierre con «Feliz Navidad» y la dirección. Variantes en inglés (`-en`), francés (`-fr`) y ruso (`-ru`).
+
+**Texto en pantalla:** Esta Navidad… → …tu música es gratis. → Villancicos y clásicos navideños. → Canta la letra palabra a palabra. → Dale play en Nochebuena. → Feliz Navidad · Marea · marea.flufyy.workers.dev · Gratis · Sin anuncios · Sin suscripción.
+
+**Descripción:**
+
+> Esta Navidad tu música es gratis 🎄🎧
+> Villancicos, clásicos y las letras para cantar en Nochebuena. Sin anuncios y sin suscripción.
+> Pruébala en marea.flufyy.workers.dev
+> #marea #navidad #feliznavidad #villancicos #musicanavideña #musicagratis #appdemusica #letras #sinanuncios #tiktokmusic
+
+## 11. `marea-tiktok-11-regalo-de-navidad.mp4` (9,8 s, vertical 1080×1920, 60 fps)
+
+**Estilo:** gancho con una caja de regalo que se abre y saca el logo con gorro de Papá Noel entre estrellas → «Sin anuncios», «Letras para cantar en familia» y «Sin suscripción» con las capturas nuevas → cierre con «Feliz Navidad» y «Un regalo para todo el año». Variantes en inglés (`-en`), francés (`-fr`) y ruso (`-ru`).
+
+**Texto en pantalla:** Un regalo de Navidad. → Música gratis todo el año. → Sin anuncios. → Letras para cantar en familia. → Sin suscripción. → Feliz Navidad · Marea · marea.flufyy.workers.dev · Un regalo para todo el año · Gratis · Sin anuncios · Sin suscripción.
+
+**Descripción:**
+
+> Un regalo de Navidad que dura todo el año 🎁🎵
+> Música gratis, sin anuncios y sin suscripción, con letras para cantar en familia.
+> Pruébala en marea.flufyy.workers.dev
+> #marea #navidad #regalo #feliznavidad #musicanavideña #musicagratis #appdemusica #letras #sinanuncios #tiktokmusic
+
 ## Volver a renderizar
 
 Los videos salen de `promo/tiktok/` (la grabación simulada de la app está en `promo/screen-recording/`).
@@ -153,3 +179,12 @@ python promo/tiktok/encode.py /ruta/temporal/fotogramas social/tiktok/marea-tikt
 ```
 
 Cambia `08` por `09` y el sufijo `-en` por `-fr` o `-ru` para el resto.
+
+Los reels 10–11 (Navidad) salen de `promo/reels/christmas.js` y usan las mismas capturas v2:
+
+```bash
+node promo/reels/render.mjs 10 /ruta/temporal/fotogramas
+python promo/tiktok/encode.py /ruta/temporal/fotogramas social/tiktok/marea-tiktok-10-navidad-gratis.mp4 60
+```
+
+Cambia `10` por `11` (salida `marea-tiktok-11-regalo-de-navidad.mp4`) y usa `MAREA_LANG=en`, `fr` o `ru` para las variantes.
