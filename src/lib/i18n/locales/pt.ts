@@ -243,6 +243,12 @@ export const pt: Record<MessageKey, string> = {
   "player.removeFromQueue": "remover da fila",
   "player.sourceStream": "Áudio do YouTube",
   "player.sourceYoutube": "Vídeo do YouTube",
+  "player.backgroundYes": "Segundo plano",
+  "player.backgroundNo": "Sem segundo plano",
+  "player.backgroundYesHint": "Funciona com o ecrã bloqueado ou noutra app.",
+  "player.backgroundNoHint": "Só toca com o ecrã ligado e a Marea visível (YouTube).",
+  "player.youtubeNotice":
+    "YouTube: só em primeiro plano. Pausa se bloqueares o telemóvel ou mudares de app.",
   "player.player": "Reprodutivo",
   "player.close": "Fechar jogador",
   "lyrics.searching": "procurando a carta",

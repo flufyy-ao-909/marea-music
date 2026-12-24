@@ -227,6 +227,12 @@ export const ko: Record<MessageKey, string> = {
   "player.removeFromQueue": "대기열에서 제거",
   "player.sourceStream": "YouTube 오디오",
   "player.sourceYoutube": "유튜브 영상",
+  "player.backgroundYes": "백그라운드",
+  "player.backgroundNo": "백그라운드 불가",
+  "player.backgroundYesHint": "화면 잠금 또는 다른 앱에서도 재생됩니다.",
+  "player.backgroundNoHint": "화면이 켜져 있고 Marea가 보일 때만 재생합니다(YouTube).",
+  "player.youtubeNotice":
+    "YouTube: 포그라운드에서만 재생됩니다. 화면 잠금이나 앱 전환 시 일시정지됩니다.",
   "player.player": "생식",
   "player.close": "플레이어 닫기",
   "lyrics.searching": "편지를 찾고 있어요",

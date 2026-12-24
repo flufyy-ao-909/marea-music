@@ -1,6 +1,8 @@
 // Client-side track shape shared by the catalog, player and local library.
 import type { TrackAudioVariant, Cover } from "./contracts";
 
+export type TrackOrigin = "youtube" | "audius" | "jamendo" | "upload" | "other";
+
 export interface TrackArtist {
   id?: string | undefined;
   name: string;
@@ -17,9 +19,33 @@ export interface Track {
   durationMs: number;
   explicit?: boolean | undefined;
   audioVariant?: TrackAudioVariant | undefined;
-  /** Direct audio file (community uploads); the player skips the catalog. */
+  /** Direct audio file (community uploads / licensed catalogs); skips YouTube. */
   audioUrl?: string | undefined;
+  provider?: TrackOrigin | undefined;
+  /** True when playback keeps working with the screen locked. */
+  backgroundPlayable?: boolean | undefined;
+  sourceUrl?: string | undefined;
+  licenseUrl?: string | undefined;
   album?: { id: string; title: string } | undefined;
+}
+
+// Where a track comes from. YouTube catalog tracks need the visible official
+// iframe (foreground only); licensed catalogs and uploads play as native audio
+// and keep working in the background.
+export function trackProvider(track: Track): TrackOrigin {
+  if (track.provider) return track.provider;
+  if (track.id.startsWith("audius:")) return "audius";
+  if (track.id.startsWith("jamendo:")) return "jamendo";
+  if (track.id.startsWith("upload:") || track.audioUrl) return "upload";
+  if (/^(yt:)?[A-Za-z0-9_-]{11}$/.test(track.id)) return "youtube";
+  return "other";
+}
+
+export function canPlayInBackground(track: Track): boolean {
+  if (typeof track.backgroundPlayable === "boolean") return track.backgroundPlayable;
+  const origin = trackProvider(track);
+  if (origin === "youtube") return false;
+  return Boolean(track.audioUrl) || origin === "audius" || origin === "jamendo";
 }
 
 export function mediaUrl(path: string | undefined | null): string {
@@ -106,6 +132,19 @@ export function toClientTrack(raw: unknown): Track {
       : {}),
     ...(typeof source["audioUrl"] === "string" && source["audioUrl"]
       ? { audioUrl: source["audioUrl"] }
+      : {}),
+    ...(typeof source["provider"] === "string" &&
+    ["youtube", "audius", "jamendo", "upload"].includes(source["provider"])
+      ? { provider: source["provider"] as TrackOrigin }
+      : {}),
+    ...(typeof source["backgroundPlayable"] === "boolean"
+      ? { backgroundPlayable: source["backgroundPlayable"] }
+      : {}),
+    ...(typeof source["sourceUrl"] === "string" && source["sourceUrl"]
+      ? { sourceUrl: source["sourceUrl"] }
+      : {}),
+    ...(typeof source["licenseUrl"] === "string" && source["licenseUrl"]
+      ? { licenseUrl: source["licenseUrl"] }
       : {}),
     ...(album ? { album } : {}),
   };

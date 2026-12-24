@@ -246,6 +246,12 @@ export const fr: Record<MessageKey, string> = {
   "player.removeFromQueue": "supprimer de la file d'attente",
   "player.sourceStream": "Audio de YouTube",
   "player.sourceYoutube": "Vidéo YouTube",
+  "player.backgroundYes": "Arrière-plan",
+  "player.backgroundNo": "Sans arrière-plan",
+  "player.backgroundYesHint": "Fonctionne avec l'écran verrouillé ou dans une autre app.",
+  "player.backgroundNoHint": "Ne joue qu'avec l'écran allumé et Marea visible (YouTube).",
+  "player.youtubeNotice":
+    "YouTube : premier plan uniquement. La lecture s'arrête si vous verrouillez le téléphone ou changez d'app.",
   "player.player": "Reproducteur",
   "player.close": "Fermer le joueur",
   "lyrics.searching": "je cherche la lettre",

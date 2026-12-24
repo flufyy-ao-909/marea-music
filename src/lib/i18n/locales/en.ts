@@ -242,6 +242,12 @@ export const en: Record<MessageKey, string> = {
   "player.removeFromQueue": "remove from queue",
   "player.sourceStream": "Audio de YouTube",
   "player.sourceYoutube": "YouTube video",
+  "player.backgroundYes": "Background",
+  "player.backgroundNo": "No background",
+  "player.backgroundYesHint": "Works with the screen locked or in another app.",
+  "player.backgroundNoHint": "Only plays with the screen on and Marea visible (YouTube).",
+  "player.youtubeNotice":
+    "YouTube: foreground only. It pauses if you lock your phone or switch apps.",
   "player.player": "Reproductive",
   "player.close": "Close player",
   "lyrics.searching": "looking for the letter",

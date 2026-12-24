@@ -238,6 +238,12 @@ export const es = {
   "player.removeFromQueue": "Quitar de la cola",
   "player.sourceStream": "Audio de YouTube",
   "player.sourceYoutube": "Video de YouTube",
+  "player.backgroundYes": "Segundo plano",
+  "player.backgroundNo": "Sin segundo plano",
+  "player.backgroundYesHint": "Funciona con la pantalla bloqueada o en otra app.",
+  "player.backgroundNoHint": "Solo suena con la pantalla encendida y Marea visible (YouTube).",
+  "player.youtubeNotice":
+    "YouTube: solo en primer plano. Se pausa si bloqueas el móvil o cambias de app.",
   "player.player": "Reproductor",
   "player.close": "Cerrar reproductor",
 

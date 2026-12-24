@@ -11,6 +11,7 @@ export interface TrackAlbum {
 }
 
 export type TrackAudioVariant = "music-video" | "premium-only";
+export type TrackProvider = "youtube" | "audius" | "jamendo" | "upload";
 
 export interface Track {
   id: string;
@@ -21,6 +22,13 @@ export interface Track {
   cover?: Cover | undefined;
   explicit?: boolean | undefined;
   audioVariant?: TrackAudioVariant | undefined;
+  /** Direct remote audio file (licensed catalogs / uploads); skips YouTube. */
+  audioUrl?: string | undefined;
+  provider?: TrackProvider | undefined;
+  /** True when playback keeps working with the screen locked. */
+  backgroundPlayable?: boolean | undefined;
+  sourceUrl?: string | undefined;
+  licenseUrl?: string | undefined;
 }
 
 export interface ApiTrack extends Track {

@@ -243,6 +243,13 @@ export const de: Record<MessageKey, string> = {
   "player.removeFromQueue": "aus der Warteschlange entfernen",
   "player.sourceStream": "Audio von YouTube",
   "player.sourceYoutube": "YouTube-Video",
+  "player.backgroundYes": "Hintergrund",
+  "player.backgroundNo": "Kein Hintergrund",
+  "player.backgroundYesHint": "Funktioniert bei gesperrtem Bildschirm oder in einer anderen App.",
+  "player.backgroundNoHint":
+    "Läuft nur bei eingeschaltetem Bildschirm und sichtbarem Marea (YouTube).",
+  "player.youtubeNotice":
+    "YouTube: nur im Vordergrund. Pausiert, wenn du das Handy sperrst oder die App wechselst.",
   "player.player": "Fortpflanzung",
   "player.close": "Spieler schließen",
   "lyrics.searching": "auf der Suche nach dem Brief",

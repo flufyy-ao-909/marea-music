@@ -1,5 +1,6 @@
-// Browser player: direct catalog audio through Web Audio (10-band equalizer),
-// with the YouTube embed as the last-resort fallback.
+// Browser player: licensed/local audio through native media + Web Audio
+// (10-band equalizer). YouTube catalog tracks always use the visible official
+// iframe (foreground only), never audio extraction.
 import { catalog } from "@/lib/catalog/catalog";
 import { audioProxyUrl } from "@/lib/player/audio-proxy";
 import { toClientTrack, largeCover, type Track } from "@/lib/music/model";
@@ -42,6 +43,7 @@ class PlayerEngine {
   private retryArmed = false;
   private backgroundSkips = 0;
   private pendingAdvance = false;
+  private ytPausedByHide = false;
   private nativeUrl: string | null = null;
   private nativeProxied = false;
   private nativeDirect = false;
@@ -163,6 +165,12 @@ class PlayerEngine {
         this.enablePlaybackAudioSession();
         if (this.ctx?.state === "suspended") void this.ctx.resume();
         if (getPlayerState().isPlaying) this.startKeepAlive();
+        // YouTube's policies forbid background playback: the official iframe
+        // pauses as soon as the page is hidden, and resumes when it is visible.
+        if (this.src() === "youtube" && getPlayerState().isPlaying) {
+          this.ytPausedByHide = true;
+          this.yt.pause();
+        }
         // Re-claim the session as the screen goes off. iOS decides whether the
         // page keeps running from the handlers and the state it sees at that
         // moment, and a session without them is the one it suspends.
@@ -171,6 +179,13 @@ class PlayerEngine {
         return;
       }
       if (this.ctx?.state === "suspended") void this.ctx.resume();
+      if (this.src() === "youtube") {
+        if (this.ytPausedByHide) {
+          this.ytPausedByHide = false;
+          this.yt.play();
+        }
+        return;
+      }
       this.syncMediaSessionPosition();
       if (this.pausedBySystem) {
         this.pausedBySystem = false;
@@ -193,6 +208,16 @@ class PlayerEngine {
       if (this.nativeToken !== this.token) return;
       const track = currentTrack();
       if (!track) return;
+      // Licensed and local files have no YouTube video to fall back to; report
+      // the error instead of retrying the same URL forever.
+      if (track.audioUrl) {
+        setPlayerState({
+          buffering: false,
+          isPlaying: false,
+          error: "Esta canción no se puede reproducir.",
+        });
+        return;
+      }
       // Mobile audio is loaded straight from the signed stream so it is not tied
       // to the page or the worker while iOS is suspended. If that direct URL is
       // rejected, retry the same object through the same-origin relay. Community
@@ -591,12 +616,16 @@ class PlayerEngine {
   private async resolveVideoId(track: Track): Promise<string | null> {
     const id = track.id.replace(/^yt:/, "");
     if (isYoutubeId(id)) return id;
-    // Uploads carry their own file and never exist in the YouTube catalog.
+    // Uploads and licensed tracks carry their own file and never exist in the
+    // YouTube catalog.
     if (!track.audioUrl && !track.id.startsWith("upload:")) {
       const found = await catalog
         .search(`${track.title} ${track.artists}`, "track")
         .catch(() => null);
-      return found?.items.find((i) => i.type === "track")?.id ?? null;
+      const item = found?.items.find(
+        (i) => i.type === "track" && isYoutubeId(i.id.replace(/^yt:/, "")),
+      );
+      return item?.id.replace(/^yt:/, "") ?? null;
     }
     return null;
   }
@@ -617,62 +646,28 @@ class PlayerEngine {
   }
 
   private async playFallback(track: Track, token: number) {
-    // Uploaded music brings its own audio URL: there is nothing to resolve.
+    // Licensed catalog tracks (Audius, Jamendo) and community uploads bring
+    // their own audio URL and play through the native media element, which is
+    // what keeps working with the screen locked.
     if (track.audioUrl) {
       this.fallbackVideoId = null;
       await this.startNative(track.audioUrl, "stream", token, false, 0, true, true);
       return;
     }
-    const prefetched = this.prefetched?.trackId === track.id ? this.prefetched : null;
-    if (prefetched) {
-      if (token !== this.token) return;
-      this.prefetched = null;
-      this.fallbackVideoId = prefetched.videoId;
-      await this.startNative(prefetched.url, "stream", token);
-      return;
-    }
     const videoId = await this.resolveVideoId(track);
     if (token !== this.token) return;
     if (!videoId) {
-      // Unlike the async stream lookup, an unresolvable track has no later
-      // source swap, so stop any previous audio instead of leaving it playing.
+      // An unresolvable track has no source to swap in, so stop any previous
+      // audio instead of leaving it playing.
       this.audio.pause();
       this.loading = false;
       setPlayerState({ buffering: false, error: "Esta canción no se puede reproducir." });
       return;
     }
     this.fallbackVideoId = videoId;
-    // Do not pause or remove the current source while the stream is being
-    // resolved: if the page is hidden, that ends the iOS audio session before
-    // the new URL exists. startNative swaps the source when it is ready.
-    try {
-      const stream = await catalog.stream(videoId, this.preferredCodec());
-      if (token !== this.token) return;
-      if (stream?.url) {
-        await this.startNative(stream.url, "stream", token);
-        return;
-      }
-    } catch {
-      // YouTube may refuse direct audio; the iframe is still available.
-    }
-    if (token !== this.token) return;
-    // Not every track resolves: the catalog resolver is bot-checked from a
-    // Worker's address for a lot of licensed music. The iframe is the only thing
-    // left that plays those, but it goes silent the moment the page is hidden,
-    // so a locked phone skips instead of handing the track over to it.
-    if (this.mobilePlayback && document.hidden) {
-      this.loading = false;
-      setPlayerState({
-        buffering: false,
-        isPlaying: false,
-        error: "Esta canción no se puede reproducir.",
-      });
-      if (this.backgroundSkips < 2) {
-        this.backgroundSkips += 1;
-        this.next(true, true);
-      }
-      return;
-    }
+    // YouTube catalog tracks play only in the official, visible iframe.
+    // Extracting their audio is against YouTube's terms and is no longer used.
+    this.ytPausedByHide = document.hidden;
     await this.playIframe(videoId, token);
   }
 
@@ -707,6 +702,7 @@ class PlayerEngine {
   // Resolve the next track while the current one is still audible. The URL is
   // ready before the loop wrap, which is essential when iOS suspends the page.
   private prefetchNext() {
+    this.ensureQueueAhead();
     if (this.src() !== "stream") return;
     const s = getPlayerState();
     // Repeat-one loops the same element, but a manual "next" from the lock
@@ -715,8 +711,9 @@ class PlayerEngine {
     if (next === null) return;
     const track = s.queue[next];
     const current = currentTrack(s);
-    // Uploads are not in the YouTube catalog, so there is no stream to warm up.
-    if (!track || track.audioUrl || !current || track.id === current.id) return;
+    // Native tracks already have their URL and YouTube plays in the iframe, so
+    // there is no asynchronous stream lookup left to warm up.
+    if (!track || track.audioUrl || !current || current.audioUrl || track.id === current.id) return;
     if (this.prefetched?.trackId === track.id || this.prefetchingFor === track.id) return;
     this.prefetchingFor = track.id;
     const currentId = current.id;
@@ -747,7 +744,7 @@ class PlayerEngine {
     const remaining = s.queue.length - s.index - 1;
     if (remaining > 2 || this.radioLoading) return;
     const seed = currentTrack(s);
-    if (!seed || seed.audioUrl) return;
+    if (!seed || seed.id.startsWith("upload:")) return;
     void this.appendRadio(false);
   }
 
@@ -778,14 +775,19 @@ class PlayerEngine {
     const track = currentTrack();
     if (track) this.updateMetadata(track);
     const { volume, muted } = getPlayerState();
+    // Never start playback out of view: if the page is hidden, wait for the
+    // user to come back and the visibility handler resumes the video.
+    const startVisible = !document.hidden;
+    if (!startVisible) this.ytPausedByHide = true;
     try {
-      await this.yt.load(videoId, volume, muted);
+      await this.yt.load(videoId, volume, muted, startVisible);
     } catch {
       if (token === this.token)
         setPlayerState({ buffering: false, error: "No se pudo cargar la canción." });
       return;
     }
     if (token !== this.token) return;
+    if (!startVisible) setPlayerState({ buffering: false, isPlaying: false });
     if (this.ytTimer) clearInterval(this.ytTimer);
     this.ytTimer = setInterval(() => {
       if (this.src() !== "youtube") return;
@@ -1022,7 +1024,7 @@ class PlayerEngine {
     // Uploads are not catalog tracks: there is no radio seed for them. With
     // nothing left to queue the looping mobile element has to stop: leaving it
     // on repeated the last song forever while the UI said it was paused.
-    if (!seed || seed.audioUrl) {
+    if (!seed || seed.id.startsWith("upload:")) {
       if (playAfter) this.stopAtQueueEnd();
       return;
     }

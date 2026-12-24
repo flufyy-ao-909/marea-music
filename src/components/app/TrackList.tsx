@@ -1,6 +1,7 @@
 import { Pause, Play } from "lucide-react";
 import { Cover } from "./Cover";
 import { ArtistLinks } from "./ArtistLinks";
+import { BackgroundBadge } from "./BackgroundBadge";
 import { LikeButton } from "./LikeButton";
 import { TrackMenu } from "./TrackMenu";
 import { player } from "@/lib/player/engine";
@@ -110,7 +111,13 @@ export function TrackList({
                     </span>
                   )}
                 </p>
-                <ArtistLinks track={track} className="block truncate text-[11px] text-white/42" />
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <ArtistLinks
+                    track={track}
+                    className="min-w-0 truncate text-[11px] text-white/42"
+                  />
+                  <BackgroundBadge track={track} />
+                </div>
               </div>
               {showAlbum && (
                 <p className="hidden truncate text-[11.5px] text-white/38 md:block">

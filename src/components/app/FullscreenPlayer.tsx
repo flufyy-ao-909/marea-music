@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { ChevronDown, ListMusic, MicVocal, SlidersHorizontal, X } from "lucide-react";
 import { Cover } from "./Cover";
 import { ArtistLinks } from "./ArtistLinks";
+import { BackgroundBadge } from "./BackgroundBadge";
 import { LikeButton } from "./LikeButton";
 import { DislikeButton } from "./DislikeButton";
 import { TrackMenu } from "./TrackMenu";
@@ -90,6 +91,9 @@ function QueueRow({
             {track.title}
           </span>
           <span className="block truncate text-[13px] text-muted-foreground">{track.artists}</span>
+          <span className="mt-1 block">
+            <BackgroundBadge track={track} />
+          </span>
         </span>
       </button>
       {onRemove && (
@@ -220,6 +224,9 @@ function LyricsNowPlaying({ track, error }: { track: Track; error: string | null
             track={track}
             className="mt-0.5 block truncate text-[14px] text-muted-foreground"
           />
+          <div className="mt-2">
+            <BackgroundBadge track={track} />
+          </div>
         </div>
         <LikeButton
           track={track}
@@ -384,6 +391,9 @@ export function FullscreenPlayer() {
                     track={track}
                     className="mt-0.5 block truncate text-[14px] text-muted-foreground md:text-[15px]"
                   />
+                  <div className="mt-2">
+                    <BackgroundBadge track={track} />
+                  </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
                   <LikeButton

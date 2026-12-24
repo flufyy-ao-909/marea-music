@@ -13,6 +13,13 @@ import {
 import { MusicLinkError, resolveMusicLink } from "./links";
 import { discoveryTracks } from "./discovery";
 import { brokerStream, storedStream, storedStreamFor } from "./cloud-ingest";
+import {
+  getLicensedTrack,
+  isLicensedTrackId,
+  licensedRadio,
+  searchLicensedTracks,
+} from "./licensed";
+import type { SearchResult } from "@/lib/music/contracts";
 
 // A resolver on a home connection (see resolver/) is the only way to reach
 // licensed music: YouTube bot-checks the Worker's address. Its token and signed
@@ -192,10 +199,30 @@ export const catalogCall = createServerFn({ method: "POST" })
         let result: unknown;
         switch (data.op) {
           case "search":
-            result = { items: await innertubeCatalog.search(data.q, data.type) };
+            {
+              const wantsTracks = data.type === "all" || data.type === "track";
+              const [youtube, licensed] = await Promise.allSettled([
+                innertubeCatalog.search(data.q, data.type),
+                wantsTracks
+                  ? searchLicensedTracks(data.q, 6)
+                  : Promise.resolve([] as SearchResult[]),
+              ]);
+              const licensedItems = licensed.status === "fulfilled" ? licensed.value : [];
+              if (youtube.status === "rejected" && licensedItems.length === 0) {
+                throw youtube.reason;
+              }
+              const youtubeItems = youtube.status === "fulfilled" ? youtube.value : [];
+              result = { items: [...licensedItems, ...youtubeItems] };
+            }
             break;
           case "track":
-            result = await innertubeCatalog.getTrack(data.id);
+            if (isLicensedTrackId(data.id)) {
+              const track = await getLicensedTrack(data.id);
+              if (!track) throw new InnertubeError("Track was not found.", 404);
+              result = track;
+            } else {
+              result = await innertubeCatalog.getTrack(data.id);
+            }
             break;
           case "stream": {
             const stored = await storedStreamFor(data.id);
@@ -207,7 +234,11 @@ export const catalogCall = createServerFn({ method: "POST" })
             break;
           }
           case "radio":
-            result = await innertubeCatalog.getRadio(data.id, { k: data.k });
+            if (isLicensedTrackId(data.id)) {
+              result = { items: await licensedRadio(data.id, data.k) };
+            } else {
+              result = await innertubeCatalog.getRadio(data.id, { k: data.k });
+            }
             break;
           case "album":
             result = await innertubeCatalog.getAlbum(data.id);

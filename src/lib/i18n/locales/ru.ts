@@ -231,6 +231,12 @@ export const ru: Record<MessageKey, string> = {
   "player.removeFromQueue": "удалить из очереди",
   "player.sourceStream": "Аудио с YouTube",
   "player.sourceYoutube": "видео на YouTube",
+  "player.backgroundYes": "Фон",
+  "player.backgroundNo": "Без фона",
+  "player.backgroundYesHint": "Работает с заблокированным экраном или в другом приложении.",
+  "player.backgroundNoHint": "Играет только при включённом экране и открытом Marea (YouTube).",
+  "player.youtubeNotice":
+    "YouTube: только на переднем плане. Пауза при блокировке телефона или смене приложения.",
   "player.player": "репродуктивный",
   "player.close": "Закрыть плеер",
   "lyrics.searching": "ищу письмо",

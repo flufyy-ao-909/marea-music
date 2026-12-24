@@ -171,7 +171,7 @@ function Search() {
           subtitle={t("search.results", { count: tracks.length })}
         >
           <div className="px-3 md:px-6">
-            <TrackList tracks={tracks.slice(0, 12)} context={`search:${debounced}`} />
+            <TrackList tracks={tracks.slice(0, 18)} context={`search:${debounced}`} />
           </div>
         </Section>
       )}

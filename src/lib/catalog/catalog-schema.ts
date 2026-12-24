@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const id = z.string().regex(/^[A-Za-z0-9_-]{1,128}$/);
+const id = z.string().regex(/^[A-Za-z0-9:_-]{1,160}$/);
 
 export const catalogSchema = z.discriminatedUnion("op", [
   z.object({

@@ -243,6 +243,12 @@ export const it: Record<MessageKey, string> = {
   "player.removeFromQueue": "rimuovere dalla coda",
   "player.sourceStream": "Audio da YouTube",
   "player.sourceYoutube": "video di YouTube",
+  "player.backgroundYes": "Secondo piano",
+  "player.backgroundNo": "Senza secondo piano",
+  "player.backgroundYesHint": "Funziona con lo schermo bloccato o in un'altra app.",
+  "player.backgroundNoHint": "Suona solo con lo schermo acceso e Marea visibile (YouTube).",
+  "player.youtubeNotice":
+    "YouTube: solo in primo piano. Si mette in pausa se blocchi il telefono o cambi app.",
   "player.player": "Riproduttivo",
   "player.close": "Giocatore vicino",
   "lyrics.searching": "cercando la lettera",
