@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { toVideoId } from "@/lib/catalog/innertube/innertubeAudio";
 import { audioInfo, isStoredAudioFresh } from "@/lib/catalog/audio-store";
-import { storedStream, storedStreamFor } from "@/lib/catalog/cloud-ingest";
+import { brokerStream, storedStream, storedStreamFor } from "@/lib/catalog/cloud-ingest";
 import { prepareStoredAudio } from "@/lib/catalog/cloud-ingest";
 
 const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
@@ -59,6 +59,15 @@ export const Route = createFileRoute("/api/prepare")({
               const stored = await storedStreamFor(videoId).catch(() => null);
               if (stored) {
                 send({ status: "ready", stream: stored });
+                finish();
+                return;
+              }
+
+              // The home fetcher answers in seconds and costs no browser time,
+              // so it goes before Browser Run (free plan: 10 minutes a day).
+              const fromHome = await brokerStream(videoId).catch(() => null);
+              if (fromHome) {
+                send({ status: "ready", stream: fromHome });
                 finish();
                 return;
               }

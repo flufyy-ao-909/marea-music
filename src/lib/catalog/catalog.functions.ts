@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequestUrl, setResponseHeader } from "@tanstack/react-start/server";
 import { catalogSchema } from "./catalog-schema";
 import { innertubeCatalog } from "./innertube/innertubeCatalog";
-import { audioStorageAvailable, writeStoredAudio } from "./audio-store";
+import { writeStoredAudio } from "./audio-store";
 import { InnertubeError } from "./innertube/innertubeClient";
 import {
   resolveDirectAudioStream,
@@ -12,7 +12,7 @@ import {
 } from "./innertube/innertubeAudio";
 import { MusicLinkError, resolveMusicLink } from "./links";
 import { discoveryTracks } from "./discovery";
-import { storedStream, storedStreamFor } from "./cloud-ingest";
+import { brokerStream, storedStream, storedStreamFor } from "./cloud-ingest";
 
 // A resolver on a home connection (see resolver/) is the only way to reach
 // licensed music: YouTube bot-checks the Worker's address. Its token and signed
@@ -34,63 +34,6 @@ function resolverStream(id: string, codec?: "opus" | "aac"): ResolvedAudioStream
     itag: aac ? 140 : 251,
     expiresAt: null,
   };
-}
-
-// The home fetcher (resolver/poller.mjs) connects outward to the broker Worker,
-// so the Worker never needs an inbound tunnel to the home connection. When the
-// song is not stored, it is enqueued here and the Worker waits for the upload.
-interface BrokerStub {
-  fetch(input: string, init?: RequestInit): Promise<Response>;
-}
-
-async function brokerBinding(): Promise<BrokerStub | null> {
-  try {
-    const specifier = "cloudflare:workers";
-    const mod = (await import(/* @vite-ignore */ specifier)) as {
-      env?: Record<string, unknown>;
-    };
-    return (mod.env?.["RESOLVER_BROKER"] as BrokerStub | undefined) ?? null;
-  } catch {
-    return null;
-  }
-}
-
-async function brokerStream(id: string): Promise<ResolvedAudioStream | null> {
-  const base = (process.env["MAREA_BROKER_URL"] ?? "").trim().replace(/\/+$/, "");
-  const token = (process.env["MAREA_BROKER_TOKEN"] ?? "").trim();
-  const videoId = toVideoId(id);
-  const stub = await brokerBinding();
-  if ((!base && !stub) || !videoId) return null;
-  if (!(await audioStorageAvailable().catch(() => false))) return null;
-  const started = Date.now();
-  const target = stub ? "https://broker/enqueue" : `${base}/enqueue`;
-  try {
-    const init: RequestInit = {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        ...(token ? { "x-resolver-token": token } : {}),
-      },
-      body: JSON.stringify({ id: videoId }),
-      signal: AbortSignal.timeout(34_000),
-    };
-    const response = stub ? await stub.fetch(target, init) : await fetch(target, init);
-    if (!response.ok) {
-      console.error("[marea] broker status", response.status, stub ? "binding" : "url");
-      return null;
-    }
-    const result = (await response.json()) as { done?: boolean; offline?: boolean };
-    console.log(
-      "[marea] broker",
-      videoId,
-      result.offline ? "offline" : result.done ? "stored" : "no-audio",
-      `${Date.now() - started}ms`,
-    );
-    return result.done ? storedStream(videoId, undefined, true) : null;
-  } catch (error) {
-    console.error("[marea] broker enqueue", error instanceof Error ? error.message : String(error));
-    return null;
-  }
 }
 
 // Bounded ranges are what googlevideo accepts from the Worker (the same shape
