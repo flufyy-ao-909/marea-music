@@ -11,25 +11,15 @@ import {
 } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { AudioLines, Languages, RefreshCw } from "lucide-react";
-import { lyricsLookup, lyricsTranslate } from "@/lib/lyrics/lyrics.functions";
+import { lyricsTranslate } from "@/lib/lyrics/lyrics.functions";
+import { fetchLyrics, LYRICS_STALE_MS, lyricsQueryKey } from "@/lib/lyrics/client";
 import { UI_LOCALE_TARGET, translateLyricsLines } from "@/lib/lyrics/translate";
 import { useI18n } from "@/lib/i18n";
 import type { Track } from "@/lib/music/model";
 import { player } from "@/lib/player/engine";
-import {
-  activeLine,
-  isSynced,
-  parseLyrics,
-  type LyricLine,
-  type LyricWord,
-} from "@/lib/player/lyrics";
+import { activeLine, isSynced, type LyricLine, type LyricWord } from "@/lib/player/lyrics";
 import { useLyricsStyle } from "@/lib/player/lyrics-style";
-import {
-  betterLyrics,
-  LYRICS_PROVIDER_LABELS,
-  makeLyricsResult,
-  type LyricsResult,
-} from "@/lib/lyrics/chain";
+import { LYRICS_PROVIDER_LABELS } from "@/lib/lyrics/chain";
 import { useCoverPalette } from "@/lib/cover-palette";
 import { usePlayer } from "@/lib/player/store";
 import { cn } from "@/lib/utils";
@@ -202,81 +192,6 @@ const LyricRow = memo(function LyricRow({
   );
 });
 
-function lyricsAttempts(
-  track: Track,
-): Array<{ title: string; artist: string; album: string; durationMs: number | undefined }> {
-  const artists =
-    track.artistList?.map((artist) => artist.name.trim()).filter(Boolean) ??
-    track.artists
-      .split(",")
-      .map((artist) => artist.trim())
-      .filter(Boolean);
-  const primary = artists[0] ?? "";
-  const cleanTitle = track.title
-    .replace(/\s*[([][^)\]]*[)\]]/g, "")
-    .replace(/\s*-\s*(remaster(ed)?|live|radio edit|version).*$/i, "")
-    .trim();
-  const album = track.album?.title ?? "";
-  const attempts = [
-    { title: track.title, artist: primary, album, durationMs: track.durationMs },
-    { title: track.title, artist: artists.join(", "), album: "", durationMs: undefined },
-    { title: cleanTitle || track.title, artist: primary, album: "", durationMs: undefined },
-    { title: cleanTitle || track.title, artist: "", album: "", durationMs: undefined },
-  ];
-  // A provider may index a remix or edit under the parent title; this last pass
-  // is intentionally cheap because it runs only after all other combinations.
-  const baseTitle = track.title.split(/\s+[-–—]\s+/)[0]?.trim();
-  if (baseTitle && baseTitle !== cleanTitle) {
-    attempts.push({ title: baseTitle, artist: primary, album: "", durationMs: undefined });
-  }
-  const seen = new Set<string>();
-  return attempts.filter((attempt) => {
-    const key = `${attempt.title.toLowerCase()}|${attempt.artist.toLowerCase()}`;
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-}
-
-// A word-synced sheet whose timings fit the track scores 100 or more; anything
-// below means the match is doubtful (a stub, a longer edit, a live take) and is
-// worth another metadata variant.
-const CONFIDENT_SCORE = 100;
-
-async function fetchLyrics(track: Track): Promise<LyricsResult | null> {
-  let best: LyricsResult | null = null;
-  // Metadata variants are tried in order, but never more than a handful: every
-  // attempt asks two providers at once and providers rate-limit per client.
-  for (const attempt of lyricsAttempts(track).slice(0, 4)) {
-    try {
-      const result = await lyricsLookup({
-        data: {
-          title: attempt.title,
-          artist: attempt.artist,
-          album: attempt.album,
-          ...(attempt.durationMs ? { durationMs: attempt.durationMs } : {}),
-        },
-      });
-      if (!result.ok || !result.content?.trim() || !result.format) continue;
-      const lines = parseLyrics(result.format, result.content);
-      if (!lines.some((line) => line.text.trim())) continue;
-      const candidate = makeLyricsResult(
-        lines,
-        result.provider ?? "lrclib",
-        result.sync ?? (isSynced(lines) ? "line" : "plain"),
-        track.durationMs,
-      );
-      // Word timings that fit the track are the ceiling: no later title variant
-      // can beat them, so stop asking the providers.
-      if (candidate.score >= CONFIDENT_SCORE) return candidate;
-      best = betterLyrics(best, candidate);
-    } catch {
-      // Try the next metadata combination: providers index different title forms.
-    }
-  }
-  return best;
-}
-
 export function LyricsView({ track, immersive = false }: { track: Track; immersive?: boolean }) {
   const { locale, t } = useI18n();
   const style = useLyricsStyle();
@@ -288,8 +203,8 @@ export function LyricsView({ track, immersive = false }: { track: Track; immersi
   const resumeTimer = useRef<number | null>(null);
 
   const { data, isLoading, isFetching, refetch } = useQuery({
-    queryKey: ["lyrics", track.id, track.title, track.artists, track.durationMs],
-    staleTime: 30 * 60_000,
+    queryKey: lyricsQueryKey(track),
+    staleTime: LYRICS_STALE_MS,
     retry: 1,
     queryFn: () => fetchLyrics(track),
   });

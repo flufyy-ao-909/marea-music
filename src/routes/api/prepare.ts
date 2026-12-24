@@ -63,25 +63,36 @@ export const Route = createFileRoute("/api/prepare")({
                 return;
               }
 
-              // The home fetcher answers in seconds and costs no browser time,
-              // so it goes before Browser Run (free plan: 10 minutes a day).
-              const fromHome = await brokerStream(videoId).catch(() => null);
-              if (fromHome) {
-                send({ status: "ready", stream: fromHome });
-                finish();
-                return;
-              }
-
-              let settled: boolean | null = null;
-              const task = prepareStoredAudio(videoId);
-              void task.then(
-                (ok) => {
-                  settled = ok;
+              // The home fetcher costs no browser time and uploads the audio
+              // part by part, so playback can start before its download ends.
+              // Browser Run (free plan: 10 minutes a day) only runs when home
+              // does not answer.
+              const home = brokerStream(videoId).catch(() => null);
+              let homeSettled = false;
+              void home.then(
+                () => {
+                  homeSettled = true;
                 },
                 () => {
-                  settled = false;
+                  homeSettled = true;
                 },
               );
+
+              let settled: boolean | null = null;
+              let browserStarted = false;
+              const startBrowser = () => {
+                if (browserStarted) return;
+                browserStarted = true;
+                const task = prepareStoredAudio(videoId);
+                void task.then(
+                  (ok) => {
+                    settled = ok;
+                  },
+                  () => {
+                    settled = false;
+                  },
+                );
+              };
 
               let sent = false;
               const deadline = started + 240_000;
@@ -95,6 +106,15 @@ export const Route = createFileRoute("/api/prepare")({
                   sent = true;
                   break;
                 }
+                if (homeSettled && !browserStarted) {
+                  const fromHome = await home;
+                  if (fromHome) {
+                    send({ status: "ready", stream: fromHome });
+                    sent = true;
+                    break;
+                  }
+                  startBrowser();
+                }
                 if (settled === false) break;
                 if (settled === true && Date.now() - started > 30_000) break;
                 if (Date.now() > deadline) break;
@@ -107,7 +127,7 @@ export const Route = createFileRoute("/api/prepare")({
                 return;
               }
 
-              while (!settled && Date.now() < deadline) {
+              while (browserStarted && !settled && Date.now() < deadline) {
                 await sleep(1000);
               }
               finish();

@@ -54,6 +54,112 @@ export function syncOfLrc(content: string): LyricsSync {
   return /\[\d+:\d+(?:\.\d+)?\]/.test(content) ? "line" : "plain";
 }
 
+// A provider matching by name alone can return a cover, a live take or a song
+// that only shares the title. Names are compared after removing accents, case,
+// punctuation and edition words so "Song (feat. X) - Remastered" still matches
+// "Song", while a different artist is rejected.
+const NAME_NOISE = new Set(["the", "a", "an", "and", "y", "de", "del", "la", "el", "los", "las"]);
+const EDITION_NOISE = new Set([
+  "feat",
+  "ft",
+  "featuring",
+  "with",
+  "version",
+  "edit",
+  "radio",
+  "remaster",
+  "remastered",
+  "live",
+  "mix",
+  "remix",
+  "explicit",
+  "clean",
+  "bonus",
+  "track",
+  "from",
+  "soundtrack",
+]);
+
+export function normalizeName(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/&/g, " and ")
+    .replace(/[\u2019'`]/g, "")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+}
+
+function nameTokens(value: string, noise: Set<string>): string[] {
+  return normalizeName(value)
+    .split(" ")
+    .filter((token) => token && !noise.has(token));
+}
+
+function artistParts(value: string): string[] {
+  return value
+    .split(
+      /\s*(?:,|;|\/|&|\+|\bfeat\.?\b|\bft\.?\b|\bfeaturing\b|\bwith\b|\s+x\s+|\s+y\s+|\band\b)\s*/i,
+    )
+    .map((part) => part.trim())
+    .filter(Boolean);
+}
+
+// Share of the query artist's words that appear in one of the candidate's
+// artists. "Queen" matches "Queen, The Muppets"; "Tame Impala" does not match
+// a different "Tame" or a tribute band with many extra words.
+export function artistMatchScore(query: string, candidate: string): number {
+  const qNorm = normalizeName(query);
+  const cNorm = normalizeName(candidate);
+  if (!qNorm || !cNorm) return 0;
+  if (qNorm === cNorm) return 1;
+  const candidateSets = artistParts(candidate)
+    .map((part) => new Set(nameTokens(part, NAME_NOISE)))
+    .filter((set) => set.size > 0);
+  if (!candidateSets.length) return 0;
+  let best = 0;
+  for (const part of artistParts(query)) {
+    const tokens = new Set(nameTokens(part, NAME_NOISE));
+    if (!tokens.size) continue;
+    for (const set of candidateSets) {
+      let common = 0;
+      for (const token of tokens) if (set.has(token)) common += 1;
+      const score = common / tokens.size;
+      if (score > best) best = score;
+    }
+  }
+  return best;
+}
+
+function coreTitle(value: string): string {
+  return normalizeName(
+    value.replace(/[([][^)\]]*[)\]]/g, " ").replace(/\s+[-\u2013\u2014]\s+.*$/, " "),
+  );
+}
+
+// 1 = same title, 0.95 = same title without edition text, 0.9/0.7 = most words
+// in common, 0 = different title.
+export function titleMatchScore(query: string, candidate: string): number {
+  const qNorm = normalizeName(query);
+  const cNorm = normalizeName(candidate);
+  if (!qNorm || !cNorm) return 0;
+  if (qNorm === cNorm) return 1;
+  const qCore = coreTitle(query);
+  const cCore = coreTitle(candidate);
+  if (qCore && cCore && qCore === cCore) return 0.95;
+  const qTokens = new Set(nameTokens(query, EDITION_NOISE));
+  const cTokens = new Set(nameTokens(candidate, EDITION_NOISE));
+  if (!qTokens.size || !cTokens.size) return 0;
+  let common = 0;
+  for (const token of qTokens) if (cTokens.has(token)) common += 1;
+  const union = qTokens.size + cTokens.size - common;
+  const jaccard = common / union;
+  if (jaccard >= 0.75) return 0.9;
+  if (jaccard >= 0.6) return 0.7;
+  return 0;
+}
+
 const PROVIDER_ORDER: Record<LyricsProvider, number> = {
   lrclib: 0,
   lrcmux: 1,

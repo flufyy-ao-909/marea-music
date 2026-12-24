@@ -84,44 +84,16 @@ async function fetchChunk(url, range) {
   throw new Error("googlevideo unreachable");
 }
 
-async function download(url) {
-  const parts = [];
-  let total = 0;
-  let offset = 0;
-  for (let round = 0; round < 100; round += 1) {
-    const end = total > 0 ? Math.min(offset + CHUNK - 1, total - 1) : offset + CHUNK - 1;
-    const response = await fetchChunk(url, `bytes=${offset}-${end}`);
-    const contentRange = response.headers.get("content-range");
-    // Content-Range is `bytes start-end/total`; without the total the loop
-    // kept asking past the end of the file.
-    const size = contentRange ? /\/(\d+)$/.exec(contentRange)?.[1] : undefined;
-    if (size) total = Number(size) || total;
-    const chunk = new Uint8Array(await response.arrayBuffer());
-    if (!chunk.byteLength) break;
-    if (response.status === 200) {
-      // googlevideo ignored the Range and sent the whole file: it replaces the
-      // chunks already read instead of being appended after them.
-      parts.length = 0;
-      parts.push(chunk);
-      offset = chunk.byteLength;
-      total = offset;
-      break;
-    }
-    parts.push(chunk);
-    offset += chunk.byteLength;
-    if (offset > MAX_BYTES) throw new Error("audio too large");
-    if (total > 0 && offset >= total) break;
-    if (total === 0 && chunk.byteLength < CHUNK) break;
-  }
-  if (!offset) throw new Error("empty audio");
-  if (total > 0 && offset < total) throw new Error(`incomplete audio (${offset}/${total})`);
-  const bytes = new Uint8Array(offset);
+const PART_SIZE = 512 * 1024;
+
+function concat(chunks, length) {
+  const out = new Uint8Array(length);
   let at = 0;
-  for (const part of parts) {
-    bytes.set(part, at);
-    at += part.byteLength;
+  for (const chunk of chunks) {
+    out.set(chunk, at);
+    at += chunk.byteLength;
   }
-  return bytes;
+  return out;
 }
 
 async function upload(videoId, bytes) {
@@ -137,14 +109,127 @@ async function upload(videoId, bytes) {
   }
 }
 
+async function uploadPart(videoId, index, total, bytes) {
+  const url = `${WORKER_URL}/api/ingest?id=${encodeURIComponent(videoId)}&part=${index}&total=${total}`;
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    try {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "content-type": "application/octet-stream", "x-marea-token": INGEST_TOKEN },
+        body: bytes,
+        signal: AbortSignal.timeout(20_000),
+      });
+      if (response.ok) return true;
+      await response.arrayBuffer().catch(() => undefined);
+    } catch {
+      // Network hiccup while sending a part: try again.
+    }
+    await sleep(250 * (attempt + 1));
+  }
+  return false;
+}
+
+// Downloads the audio and uploads it in 512 KiB parts as they arrive. The
+// Worker can then serve the first part while the rest is still downloading,
+// so a new song starts playing in seconds instead of after the whole file.
+// If a part upload keeps failing, the complete file is sent at the end.
+async function downloadAndStore(videoId, url) {
+  const chunks = [];
+  let collected = 0;
+  let total = 0;
+  let offset = 0;
+  let queue = [];
+  let queued = 0;
+  let partIndex = 0;
+  let partsOk = true;
+
+  const enqueue = (chunk) => {
+    queue.push(chunk);
+    queued += chunk.byteLength;
+  };
+  const take = (size) => {
+    const out = new Uint8Array(size);
+    let at = 0;
+    while (at < size) {
+      const head = queue[0];
+      const need = size - at;
+      if (head.byteLength <= need) {
+        out.set(head, at);
+        at += head.byteLength;
+        queue.shift();
+      } else {
+        out.set(head.subarray(0, need), at);
+        queue[0] = head.subarray(need);
+        at += need;
+      }
+    }
+    queued -= size;
+    return out;
+  };
+
+  for (let round = 0; round < 100; round += 1) {
+    const end = total > 0 ? Math.min(offset + CHUNK - 1, total - 1) : offset + CHUNK - 1;
+    const response = await fetchChunk(url, `bytes=${offset}-${end}`);
+    const contentRange = response.headers.get("content-range");
+    // Content-Range is `bytes start-end/total`; without the total the loop
+    // kept asking past the end of the file.
+    const size = contentRange ? /\/(\d+)$/.exec(contentRange)?.[1] : undefined;
+    if (size) total = Number(size) || total;
+    const chunk = new Uint8Array(await response.arrayBuffer());
+    if (!chunk.byteLength) break;
+    if (response.status === 200) {
+      // googlevideo ignored the Range and sent the whole file: it replaces the
+      // chunks already read instead of being appended after them.
+      chunks.length = 0;
+      chunks.push(chunk);
+      collected = chunk.byteLength;
+      offset = chunk.byteLength;
+      total = offset;
+      queue = [];
+      queued = 0;
+      partIndex = 0;
+      partsOk = false;
+      break;
+    }
+    chunks.push(chunk);
+    collected += chunk.byteLength;
+    offset += chunk.byteLength;
+    if (offset > MAX_BYTES) throw new Error("audio too large");
+    enqueue(chunk);
+    if (total > 0 && partsOk && queued >= PART_SIZE) {
+      while (queued >= PART_SIZE) {
+        const piece = take(PART_SIZE);
+        const ok = await uploadPart(videoId, partIndex, total, piece);
+        if (!ok) {
+          partsOk = false;
+          break;
+        }
+        partIndex += 1;
+      }
+    }
+    if (total > 0 && offset >= total) break;
+    if (total === 0 && chunk.byteLength < CHUNK) break;
+  }
+  if (!offset) throw new Error("empty audio");
+  if (total > 0 && offset < total) throw new Error(`incomplete audio (${offset}/${total})`);
+
+  if (partsOk && total > 0 && queued > 0) {
+    const tail = take(queued);
+    if (!(await uploadPart(videoId, partIndex, total, tail))) partsOk = false;
+  }
+  if (!partsOk) {
+    await upload(videoId, concat(chunks, collected));
+  }
+  return collected;
+}
+
 async function processJob(job) {
   const videoId = String(job?.id ?? "");
   if (!ID.test(videoId)) throw new Error("invalid job id");
   const started = Date.now();
   const url = await resolveUrl(videoId);
-  const bytes = await download(url);
-  await upload(videoId, bytes);
-  log("stored", videoId, bytes.byteLength, `${Date.now() - started}ms`);
+  const bytes = await downloadAndStore(videoId, url);
+  log("stored", videoId, bytes, `${Date.now() - started}ms`);
 }
 
 async function reportDone(videoId, ok) {

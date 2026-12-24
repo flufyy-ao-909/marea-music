@@ -1,4 +1,11 @@
-import { pickBestCandidate, syncOfLrc, type LyricsCandidate, type LyricsSync } from "./chain";
+import {
+  artistMatchScore,
+  pickBestCandidate,
+  syncOfLrc,
+  titleMatchScore,
+  type LyricsCandidate,
+  type LyricsSync,
+} from "./chain";
 
 export interface LyricsQuery {
   title: string;
@@ -15,6 +22,28 @@ export interface LyricsFetch {
 }
 
 const USER_AGENT = "Marea/1.0 (+https://marea.flufyy.workers.dev)";
+
+// LRCMux labels the matched file as `Artist - Title.lrc` in the response, which
+// tells us whether the match really belongs to the track we asked for.
+function lrcmuxMatches(data: LyricsQuery, disposition: string | null): boolean {
+  if (!disposition) return true;
+  const raw = /filename\*?=(?:UTF-8''|"?)([^";]+)/i.exec(disposition)?.[1];
+  if (!raw) return true;
+  let filename = raw;
+  try {
+    filename = decodeURIComponent(raw);
+  } catch {
+    // Keep the raw filename when it is not URL encoded.
+  }
+  const base = filename.replace(/\.[a-z0-9]+$/i, "").trim();
+  const cut = base.indexOf(" - ");
+  if (cut <= 0) return true;
+  const artist = base.slice(0, cut).trim();
+  const title = base.slice(cut + 3).trim();
+  if (data.artist && artistMatchScore(data.artist, artist) < 0.6) return false;
+  if (titleMatchScore(data.title, title) < 0.6) return false;
+  return true;
+}
 
 // LRCMux aggregates Deezer, KuGou and YouTube Music and answers with enhanced
 // LRC, so a single request can carry word timings instead of line timings.
@@ -34,6 +63,10 @@ async function fromLrcmux(data: LyricsQuery): Promise<LyricsCandidate | null> {
       signal: AbortSignal.timeout(9_000),
     });
     if (!response.ok) return null;
+    if (!lrcmuxMatches(data, response.headers.get("content-disposition"))) {
+      void response.body?.cancel().catch(() => undefined);
+      return null;
+    }
     const content = (await response.text()).trim();
     if (!content) return null;
     return { provider: "lrcmux", sync: syncOfLrc(content), content };
@@ -42,35 +75,94 @@ async function fromLrcmux(data: LyricsQuery): Promise<LyricsCandidate | null> {
   }
 }
 
-// LRCLIB is a community index with curated LRC. Its duration check is strict
-// (±2 s), which is why the caller retries without a duration.
+interface LrclibRecord {
+  trackName?: unknown;
+  artistName?: unknown;
+  duration?: unknown;
+  syncedLyrics?: unknown;
+  plainLyrics?: unknown;
+  instrumental?: unknown;
+}
+
+// A candidate only counts when its title and artist match the track; duration
+// separates the album version from a live take or a remix. Returns null when
+// the record belongs to another song.
+function lrclibMatch(record: LrclibRecord, data: LyricsQuery): number | null {
+  const title = titleMatchScore(data.title, String(record.trackName ?? ""));
+  if (title < 0.6) return null;
+  const duration = Number(record.duration);
+  const hasDuration = Number.isFinite(duration) && duration > 0;
+  let artist = 0;
+  if (data.artist) {
+    artist = artistMatchScore(data.artist, String(record.artistName ?? ""));
+    if (artist < 0.6) return null;
+  } else if (
+    !data.durationMs ||
+    !hasDuration ||
+    Math.abs(duration * 1000 - data.durationMs) > 4_000
+  ) {
+    // Matching by title alone brings in any song with the same name.
+    return null;
+  }
+  let durationScore = 0.6;
+  if (data.durationMs && hasDuration) {
+    const diff = Math.abs(duration * 1000 - data.durationMs);
+    if (diff > 25_000) return null;
+    durationScore =
+      diff <= 2_000
+        ? 1
+        : diff <= 5_000
+          ? 0.85
+          : diff <= 10_000
+            ? 0.6
+            : diff <= 18_000
+              ? 0.35
+              : 0.15;
+  }
+  const score = data.artist
+    ? title * 40 + artist * 35 + durationScore * 25
+    : title * 50 + durationScore * 50;
+  return Math.round(score);
+}
+
+function pickLrclibRecord(records: unknown, data: LyricsQuery): LyricsCandidate | null {
+  if (!Array.isArray(records)) return null;
+  let best: LyricsCandidate | null = null;
+  let bestRank = -1;
+  for (const value of records) {
+    if (!value || typeof value !== "object") continue;
+    const record = value as LrclibRecord;
+    if (record.instrumental === true) continue;
+    const synced = typeof record.syncedLyrics === "string" ? record.syncedLyrics.trim() : "";
+    const plain = typeof record.plainLyrics === "string" ? record.plainLyrics.trim() : "";
+    const content = synced || plain;
+    if (!content) continue;
+    const match = lrclibMatch(record, data);
+    if (match === null) continue;
+    const rank = match + (synced ? 8 : 0);
+    if (rank <= bestRank) continue;
+    bestRank = rank;
+    best = {
+      provider: "lrclib",
+      sync: synced ? syncOfLrc(synced) : "plain",
+      content,
+    };
+  }
+  return best;
+}
+
+// LRCLIB is a community index with curated LRC. Search returns every version of
+// the title; the track's title, artist and duration choose the right one.
 async function fromLrclib(data: LyricsQuery): Promise<LyricsCandidate | null> {
   const params = new URLSearchParams({ track_name: data.title });
   if (data.artist) params.set("artist_name", data.artist);
-  if (data.album) params.set("album_name", data.album);
-  if (data.durationMs) params.set("duration", String(Math.round(data.durationMs / 1000)));
-  // `get` needs both title and artist; without an artist, search is the only path.
-  const endpoint = data.artist ? "get" : "search";
   try {
-    const response = await fetch(`https://lrclib.net/api/${endpoint}?${params.toString()}`, {
+    const response = await fetch(`https://lrclib.net/api/search?${params.toString()}`, {
       headers: { Accept: "application/json", "User-Agent": USER_AGENT },
       signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok) return null;
-    const body = (await response.json()) as unknown;
-    const record = Array.isArray(body) ? body[0] : body;
-    if (!record || typeof record !== "object") return null;
-    const { syncedLyrics, plainLyrics, instrumental } = record as {
-      syncedLyrics?: unknown;
-      plainLyrics?: unknown;
-      instrumental?: unknown;
-    };
-    if (instrumental === true) return null;
-    const synced = typeof syncedLyrics === "string" ? syncedLyrics.trim() : "";
-    if (synced) return { provider: "lrclib", sync: syncOfLrc(synced), content: synced };
-    const plain = typeof plainLyrics === "string" ? plainLyrics.trim() : "";
-    if (plain) return { provider: "lrclib", sync: "plain", content: plain };
-    return null;
+    return pickLrclibRecord(await response.json(), data);
   } catch {
     return null;
   }

@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { LyricLine } from "@/lib/player/lyrics";
 import {
+  artistMatchScore,
   betterLyrics,
   hasWordSync,
   makeLyricsResult,
   pickBestCandidate,
   scoreLyrics,
   syncOfLrc,
+  titleMatchScore,
 } from "./chain";
 
 function synced(from: number, to: number, step: number, words = false): LyricLine[] {
@@ -121,6 +123,23 @@ describe("lyrics provider chain", () => {
       trackDurationMs: TRACK,
     });
     expect(stub).toBeLessThan(dense);
+  });
+
+  it("accepts an artist that adds collaborators and rejects a different act", () => {
+    expect(artistMatchScore("Queen", "Queen, The Muppets")).toBeGreaterThanOrEqual(0.6);
+    expect(artistMatchScore("Tame Impala", "Tame Impala")).toBe(1);
+    expect(artistMatchScore("STELLA LEFTY", "Stella lefty")).toBe(1);
+    expect(artistMatchScore("Queen at The Opera Original Cast", "Queen")).toBeLessThan(0.6);
+    expect(artistMatchScore("Augustana", "Kenny Chesney")).toBeLessThan(0.6);
+  });
+
+  it("matches titles with edition text but not a longer different title", () => {
+    expect(titleMatchScore("Dracula (feat. JENNIE)", "Dracula")).toBeGreaterThanOrEqual(0.6);
+    expect(
+      titleMatchScore("Bohemian Rhapsody", "Bohemian Rhapsody - Live at Wembley"),
+    ).toBeGreaterThanOrEqual(0.6);
+    expect(titleMatchScore("Hello", "Hello Goodbye")).toBe(0);
+    expect(titleMatchScore("Boston", "Boston")).toBe(1);
   });
 
   it("keeps the higher scoring result between attempts", () => {

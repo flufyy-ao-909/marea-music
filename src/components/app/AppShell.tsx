@@ -19,7 +19,8 @@ import { lastOAuthProvider } from "@/lib/auth/actions";
 import { discordIdentity, userFromSupabase } from "@/lib/auth/user";
 import { joinDiscord } from "@/lib/community/community";
 import { setActiveLibraryUser } from "@/lib/library/store";
-import { loadPlayerPrefs } from "@/lib/player/store";
+import { currentTrack, loadPlayerPrefs, usePlayer } from "@/lib/player/store";
+import { fetchLyrics, LYRICS_STALE_MS, lyricsQueryKey } from "@/lib/lyrics/client";
 import { useTaste } from "@/lib/library/queries";
 import { setUi, useUi } from "@/lib/ui-state";
 import { loadLocale } from "@/lib/i18n";
@@ -51,7 +52,23 @@ export function AppShell({ children }: { children: ReactNode }) {
   const profile = useMyProfile();
   const socialReady = Boolean(profile.data?.age_verified_at);
   const [usernameDone, setUsernameDone] = useState(false);
+  const playingTrack = usePlayer((s) => currentTrack(s));
   useCloudSync();
+
+  // Warm the lyrics of the current song while it plays so the lyrics panel
+  // opens with the sheet already there. The delay keeps it from competing with
+  // the audio request that starts the track.
+  useEffect(() => {
+    if (!session || !playingTrack) return;
+    const timer = window.setTimeout(() => {
+      void qc.prefetchQuery({
+        queryKey: lyricsQueryKey(playingTrack),
+        queryFn: () => fetchLyrics(playingTrack),
+        staleTime: LYRICS_STALE_MS,
+      });
+    }, 1500);
+    return () => window.clearTimeout(timer);
+  }, [qc, session, playingTrack]);
 
   useEffect(() => {
     setUsernameDone(user?.id ? usernameGateDone(user.id) : false);
