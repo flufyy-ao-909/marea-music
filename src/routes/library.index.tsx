@@ -50,15 +50,15 @@ function Library() {
 
   return (
     <div className="pb-6">
-      <div className="px-5 pt-6 md:px-8 md:pt-9">
-        <h1 className="font-display text-[34px] font-bold tracking-[-0.045em] md:text-[46px]">
+      <div className="px-5 pt-5 md:px-7 md:pt-6">
+        <h1 className="font-display text-[24px] font-semibold tracking-[-0.025em] md:text-[30px]">
           {t("library.title")}
         </h1>
-        <p className="mt-1 text-[13px] text-white/45 md:text-[14px]">{t("library.subtitle")}</p>
+        <p className="mt-0.5 text-[12px] text-white/42">{t("library.subtitle")}</p>
       </div>
 
-      <div className="no-scrollbar flex gap-1 overflow-x-auto px-5 pt-5 md:px-8">
-        <div className="inline-flex items-center gap-1 rounded-[10px] bg-white/[0.045] p-1">
+      <div className="no-scrollbar flex gap-1 overflow-x-auto px-5 pt-4 md:px-7">
+        <div className="inline-flex items-center gap-1 rounded-[8px] bg-white/[0.03] p-1">
           {TABS.map((item) => (
             <button
               key={item.id}
@@ -66,9 +66,9 @@ function Library() {
               onClick={() => setTab(item.id)}
               aria-pressed={tab === item.id}
               className={cn(
-                "h-8 rounded-[9px] px-4 text-[13px] font-semibold transition-colors",
+                "h-7 rounded-[6px] px-3 text-[12px] font-medium transition-colors",
                 tab === item.id
-                  ? "bg-headline text-[#111308] shadow-sm"
+                  ? "bg-white/[0.09] text-white ring-1 ring-inset ring-white/10"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
@@ -78,44 +78,44 @@ function Library() {
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-2 px-5 pt-4 md:px-8">
+      <div className="flex flex-wrap gap-2 px-5 pt-3 md:px-7">
         <Link
           to="/radio"
-          className="inline-flex h-9 items-center gap-2 rounded-[10px] bg-white/[0.05] px-3.5 text-[12.5px] font-semibold text-white/75 transition-colors hover:bg-white/[0.09] hover:text-white"
+          className="inline-flex h-8 items-center gap-1.5 rounded-[6px] bg-white/[0.045] px-3 text-[11.5px] font-medium text-white/65 transition-colors hover:bg-white/[0.08] hover:text-white"
         >
-          <RadioIcon className="size-4" /> Radios
+          <RadioIcon className="size-3.5" /> Radios
         </Link>
         <Link
           to="/uploads"
-          className="inline-flex h-9 items-center gap-2 rounded-[10px] bg-white/[0.05] px-3.5 text-[12.5px] font-semibold text-white/75 transition-colors hover:bg-white/[0.09] hover:text-white"
+          className="inline-flex h-8 items-center gap-1.5 rounded-[6px] bg-white/[0.045] px-3 text-[11.5px] font-medium text-white/65 transition-colors hover:bg-white/[0.08] hover:text-white"
         >
-          <Upload className="size-4" /> Subidas de la comunidad
+          <Upload className="size-3.5" /> Subidas de la comunidad
         </Link>
       </div>
 
       {tab === "playlists" && (
         <>
           <form
-            className="mx-5 mt-5 flex max-w-xl items-center gap-2 rounded-[10px] bg-white/[0.04] p-1.5 md:mx-8"
+            className="mx-5 mt-4 flex max-w-xl items-center gap-2 rounded-[8px] bg-white/[0.035] p-1 md:mx-7"
             onSubmit={(event) => {
               event.preventDefault();
               if (title.trim()) create.mutate(title.trim(), { onSuccess: () => setTitle("") });
             }}
           >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-[9px] bg-white/[0.05] text-muted-foreground">
-              <Plus className="size-4" />
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-[6px] bg-white/[0.05] text-muted-foreground">
+              <Plus className="size-3.5" />
             </span>
             <input
               value={title}
               onChange={(event) => setTitle(event.target.value)}
               maxLength={100}
               placeholder={t("library.newPlaylist")}
-              className="h-10 min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-muted-foreground/60"
+              className="h-9 min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-muted-foreground/60 md:text-[13px]"
             />
             <button
               type="submit"
               disabled={!title.trim() || create.isPending}
-              className="inline-flex h-9 items-center gap-1.5 rounded-[8px] bg-headline px-4 text-[13px] font-semibold text-[#111308] transition-transform active:scale-[0.97] disabled:opacity-40"
+              className="inline-flex h-8 items-center gap-1.5 rounded-[6px] bg-headline px-3.5 text-[12px] font-semibold text-[#0f120a] transition duration-200 active:scale-[0.97] disabled:opacity-40"
             >
               {create.isPending ? <Loader2 className="size-4 animate-spin" /> : t("library.create")}
             </button>
@@ -163,7 +163,7 @@ function Library() {
       {tab === "shared" && (
         <SocialAgeGate>
           <form
-            className="mx-5 mt-5 flex max-w-xl items-center gap-2 rounded-[10px] bg-white/[0.04] p-1.5 md:mx-8"
+            className="mx-5 mt-4 flex max-w-xl items-center gap-2 rounded-[8px] bg-white/[0.035] p-1 md:mx-7"
             onSubmit={(event) => {
               event.preventDefault();
               if (!sharedTitle.trim()) return;
@@ -173,20 +173,20 @@ function Library() {
               );
             }}
           >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-[9px] bg-white/[0.05] text-muted-foreground">
-              <Users className="size-4" />
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-[6px] bg-white/[0.05] text-muted-foreground">
+              <Users className="size-3.5" />
             </span>
             <input
               value={sharedTitle}
               onChange={(event) => setSharedTitle(event.target.value)}
               maxLength={100}
               placeholder={t("library.newShared")}
-              className="h-10 min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-muted-foreground/60"
+              className="h-9 min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-muted-foreground/60 md:text-[13px]"
             />
             <button
               type="submit"
               disabled={!sharedTitle.trim() || createShared.isPending}
-              className="inline-flex h-9 items-center gap-1.5 rounded-[8px] bg-headline px-4 text-[13px] font-semibold text-[#111308] transition-transform active:scale-[0.97] disabled:opacity-40"
+              className="inline-flex h-8 items-center gap-1.5 rounded-[6px] bg-headline px-3.5 text-[12px] font-semibold text-[#0f120a] transition duration-200 active:scale-[0.97] disabled:opacity-40"
             >
               {createShared.isPending ? (
                 <Loader2 className="size-4 animate-spin" />
@@ -221,7 +221,7 @@ function Library() {
 
           <Link
             to="/people"
-            className="mx-5 mt-4 inline-flex items-center gap-1.5 text-[12.5px] text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline md:mx-8"
+            className="mx-5 mt-4 inline-flex items-center gap-1.5 text-[11.5px] text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline md:mx-7"
           >
             <Users className="size-3.5" /> {t("library.seePeople")}
           </Link>
@@ -286,12 +286,12 @@ function Library() {
 
 function Empty({ icon, title, text }: { icon: ReactNode; title: string; text: string }) {
   return (
-    <div className="mx-5 mt-7 flex flex-col items-center rounded-[14px] bg-white/[0.025] px-6 py-10 text-center md:mx-8">
-      <span className="flex size-11 items-center justify-center rounded-full bg-fill text-muted-foreground">
+    <div className="mx-5 mt-6 flex flex-col items-center rounded-[8px] bg-white/[0.025] px-6 py-9 text-center md:mx-7">
+      <span className="flex size-10 items-center justify-center rounded-full bg-fill text-muted-foreground">
         {icon}
       </span>
-      <p className="mt-3 text-[15px] font-semibold">{title}</p>
-      <p className="mt-1 max-w-sm text-[13px] leading-relaxed text-muted-foreground">{text}</p>
+      <p className="mt-3 text-[13.5px] font-semibold">{title}</p>
+      <p className="mt-1 max-w-sm text-[12px] leading-relaxed text-muted-foreground">{text}</p>
     </div>
   );
 }

@@ -50,6 +50,7 @@ export const de: Record<MessageKey, string> = {
   "home.mixSubtitle": "Mixes, die sich mit dir verändern – jeden Tag.",
   "home.change": "Neu mischen",
   "home.changeHint": "Andere Mixes erzeugen",
+  "home.configure": "Neu! Zum Konfigurieren klicken",
   "home.listening": "Läuft jetzt",
   "home.yourArtists": "Deine Künstler",
   "home.recent": "Zuletzt gehört",

@@ -48,6 +48,7 @@ export const ko: Record<MessageKey, string> = {
   "home.mixSubtitle": "매일 당신과 함께 변화하는 블렌드.",
   "home.change": "변경",
   "home.changeHint": "다른 믹스 생성",
+  "home.configure": "새 기능! 클릭하여 설정",
   "home.listening": "지금 듣고 있어요",
   "home.yourArtists": "당신의 아티스트",
   "home.recent": "최근에 들었어",

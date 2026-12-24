@@ -38,13 +38,13 @@ export function Scrubber({
     >
       <SliderPrimitive.Track
         className={cn(
-          "relative w-full grow overflow-hidden rounded-full bg-white/[0.16] transition-[height]",
-          thick ? "h-1.5" : "h-[3px] group-hover:h-1.5",
+          "relative w-full grow overflow-hidden rounded-full bg-white/[0.12] transition-[height]",
+          thick ? "h-1" : "h-[3px] group-hover:h-1",
         )}
       >
         <SliderPrimitive.Range className="absolute h-full rounded-full bg-headline" />
       </SliderPrimitive.Track>
-      <SliderPrimitive.Thumb className="block size-3 rounded-full bg-white opacity-100 shadow outline-none transition-opacity focus-visible:opacity-100 md:opacity-0 md:group-hover:opacity-100" />
+      <SliderPrimitive.Thumb className="block size-2.5 rounded-full bg-white opacity-100 shadow outline-none transition-opacity focus-visible:opacity-100 md:opacity-0 md:group-hover:opacity-100" />
     </SliderPrimitive.Root>
   );
 }

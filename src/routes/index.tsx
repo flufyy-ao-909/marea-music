@@ -45,43 +45,47 @@ function Home() {
 
   return (
     <div className="pb-8">
-      <section className="relative overflow-hidden px-5 pb-2 pt-7 md:px-8 md:pb-1 md:pt-10">
+      <section className="relative px-5 pb-2 pt-6 md:px-7 md:pb-1 md:pt-7">
         <div
           aria-hidden
-          className="pointer-events-none absolute -top-52 left-1/2 h-[560px] w-[900px] -translate-x-1/2 rounded-full opacity-60 blur-[130px]"
+          className="pointer-events-none absolute -top-44 left-1/2 h-[420px] w-[760px] -translate-x-1/2 rounded-full opacity-45 blur-[110px]"
           style={{
             background:
-              "radial-gradient(closest-side, color-mix(in oklab, var(--ambient-a, #dcefa6) 24%, transparent), transparent)",
+              "radial-gradient(closest-side, color-mix(in oklab, var(--ambient-a, #dcefa6) 16%, transparent), transparent)",
           }}
         />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute right-0 top-0 hidden h-[330px] w-[380px] md:block"
-        >
+        <div className="pointer-events-none absolute right-0 top-0 hidden w-[300px] flex-col items-center pt-1 md:flex">
           <HalftoneCover
             src={heroCover}
             background={false}
-            className="absolute right-2 top-0 size-[320px] opacity-95 [mask-image:radial-gradient(circle_at_50%_50%,black_28%,rgba(0,0,0,0.6)_57%,transparent_73%)]"
+            className="size-[200px] opacity-90 [mask-image:radial-gradient(circle_at_50%_50%,black_30%,rgba(0,0,0,0.55)_58%,transparent_73%)]"
           />
+          <button
+            type="button"
+            onClick={() => setUi({ tasteOpen: true })}
+            className="pointer-events-auto -mt-1 rounded-full bg-white/[0.06] px-2.5 py-1 text-[10px] font-medium text-white/65 backdrop-blur-sm transition-colors hover:bg-white/[0.1] hover:text-white"
+          >
+            {t("home.configure")}
+          </button>
         </div>
 
         <div className="relative z-10">
-          <h1 className="font-display font-extrabold leading-[0.74] tracking-[-0.075em]">
-            <span className="block text-[clamp(50px,6.4vw,80px)] text-[#f3f4ee]">
+          <h1 className="font-display font-semibold leading-[0.94] tracking-[-0.05em]">
+            <span className="block text-[clamp(32px,3.4vw,44px)] text-[#f0f1ea]">
               {t("home.waveFirst")}
             </span>
-            <span className="block bg-[linear-gradient(180deg,#f7fdea_0%,#e6f8b8_56%,#d3eb90_100%)] bg-clip-text text-[clamp(76px,10.6vw,132px)] text-transparent">
+            <span className="block bg-[linear-gradient(180deg,#f2fae0_0%,#e4f5bd_55%,#cfe88e_100%)] bg-clip-text text-[clamp(50px,5.8vw,76px)] text-transparent">
               {t("home.waveSecond")}
             </span>
           </h1>
-          <div className="mt-4 flex items-center gap-2.5">
+          <div className="mt-3 flex items-center gap-2">
             <button
               type="button"
               disabled={!quickTracks.length}
               onClick={play}
-              className="inline-flex h-9 min-w-[124px] items-center justify-center gap-2 rounded-[10px] bg-headline px-4 text-[13px] font-semibold text-[#111308] transition-transform active:scale-[0.97] disabled:opacity-40"
+              className="inline-flex h-8 min-w-[84px] items-center justify-center gap-1.5 rounded-[6px] bg-headline px-3.5 text-[12px] font-semibold text-[#0f120a] transition duration-200 active:scale-[0.97] disabled:opacity-40"
             >
-              <Play className="size-3.5 fill-current" />
+              <Play className="size-3 fill-current" />
               {t("home.play")}
             </button>
             <button
@@ -89,9 +93,9 @@ function Home() {
               aria-label={t("settings.taste")}
               title={t("settings.taste")}
               onClick={() => setUi({ tasteOpen: true })}
-              className="flex size-9 items-center justify-center rounded-[10px] bg-white/[0.08] text-white/80 transition-colors hover:bg-white/[0.14] hover:text-white"
+              className="flex size-8 items-center justify-center rounded-[6px] bg-white/[0.07] text-white/70 transition-colors hover:bg-white/[0.11] hover:text-white"
             >
-              <SlidersHorizontal className="size-[17px]" />
+              <SlidersHorizontal className="size-[15px]" />
             </button>
           </div>
         </div>
@@ -109,9 +113,9 @@ function Home() {
               type="button"
               onClick={rotate}
               title={t("home.changeHint")}
-              className="inline-flex items-center gap-1.5 rounded-[8px] px-2.5 py-1.5 text-[12px] font-medium text-white/50 transition-colors hover:bg-white/[0.07] hover:text-white"
+              className="inline-flex items-center gap-1.5 rounded-[6px] px-2.5 py-1 text-[11.5px] font-medium text-white/45 transition-colors hover:bg-white/[0.07] hover:text-white"
             >
-              <RefreshCw className="size-3.5" />
+              <RefreshCw className="size-3" />
               {t("home.change")}
             </button>
           }
@@ -125,13 +129,13 @@ function Home() {
       )}
 
       {listening.length > 0 && (
-        <Section title={t("home.listening")} tone="lime" className="mt-9">
+        <Section title={t("home.listening")} className="mt-8">
           <ListeningNow tracks={listening} context="home:listening" />
         </Section>
       )}
 
       {!!artists.data?.length && (
-        <Section title={t("home.yourArtists")} className="mt-10">
+        <Section title={t("home.yourArtists")} className="mt-8">
           <Shelf>
             {artists.data.map((artist) => (
               <MediaCard
@@ -148,16 +152,16 @@ function Home() {
       )}
 
       {recent.tracks.length > 0 && (
-        <Section title={t("home.recent")} className="mt-10">
-          <div className="px-3 md:px-6">
+        <Section title={t("home.recent")} className="mt-8">
+          <div className="px-2 md:px-5">
             <TrackList tracks={recent.tracks.slice(0, 7)} context="recent" showAlbum={false} />
           </div>
         </Section>
       )}
 
       {!!popular.data?.length && (
-        <Section title={t("home.discovery")} className="mt-10">
-          <div className="px-3 md:px-6">
+        <Section title={t("home.discovery")} className="mt-8">
+          <div className="px-2 md:px-5">
             <TrackList
               tracks={popular.data.slice(0, 8)}
               context="discovery"
@@ -169,7 +173,7 @@ function Home() {
       )}
 
       {!!albums.data?.length && (
-        <Section title={t("home.albums")} className="mt-10">
+        <Section title={t("home.albums")} className="mt-8">
           <Shelf>
             {albums.data.map((album) => (
               <MediaCard

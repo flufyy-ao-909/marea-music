@@ -49,6 +49,7 @@ export const es = {
   "home.mixSubtitle": "Mezclas que cambian contigo, todos los días.",
   "home.change": "Cambiar",
   "home.changeHint": "Generar otros mixes",
+  "home.configure": "Nuevo · Clic para configurar",
   "home.listening": "Escuchando ahora",
   "home.yourArtists": "Tus artistas",
   "home.recent": "Escuchado hace poco",

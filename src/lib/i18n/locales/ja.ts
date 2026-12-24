@@ -48,6 +48,7 @@ export const ja: Record<MessageKey, string> = {
   "home.mixSubtitle": "毎日、あなたとともに変化するブレンド。",
   "home.change": "変更",
   "home.changeHint": "他のミックスを生成する",
+  "home.configure": "新着！クリックして設定",
   "home.listening": "今聞いています",
   "home.yourArtists": "あなたのアーティスト",
   "home.recent": "最近聞いた",

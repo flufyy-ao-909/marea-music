@@ -51,6 +51,7 @@ export const pt: Record<MessageKey, string> = {
   "home.mixSubtitle": "Misturas que mudam contigo, todos os dias.",
   "home.change": "Mudar",
   "home.changeHint": "Gerar outras misturas",
+  "home.configure": "Novo! Clica para configurar",
   "home.listening": "A ouvir agora",
   "home.yourArtists": "Os teus artistas",
   "home.recent": "Ouvido há pouco",

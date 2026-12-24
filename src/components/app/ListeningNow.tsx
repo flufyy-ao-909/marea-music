@@ -15,13 +15,13 @@ export function ListeningNow({ tracks, context }: { tracks: Track[]; context: st
   if (!tracks.length) return null;
 
   return (
-    <div className="grid gap-x-6 gap-y-0.5 px-3 md:grid-cols-3 md:px-6">
+    <div className="grid gap-x-8 px-2 md:grid-cols-3 md:px-5">
       {tracks.map((track, index) => {
         const active = playing.id === track.id && playing.context === context;
         return (
           <div
             key={`${track.id}-${index}`}
-            className="group flex min-w-0 items-center gap-3 rounded-[9px] px-2 py-1.5 transition-colors hover:bg-white/[0.045]"
+            className="group flex min-w-0 items-center gap-2.5 rounded-[6px] px-2 py-1 transition-colors hover:bg-white/[0.04]"
           >
             <button
               type="button"
@@ -31,37 +31,37 @@ export function ListeningNow({ tracks, context }: { tracks: Track[]; context: st
               aria-label={
                 active && playing.isPlaying ? `Pausar ${track.title}` : `Reproducir ${track.title}`
               }
-              className="relative size-11 shrink-0 overflow-hidden rounded-[6px] outline-none focus-visible:ring-2 focus-visible:ring-headline"
+              className="relative size-9 shrink-0 overflow-hidden rounded-[3px] outline-none focus-visible:ring-2 focus-visible:ring-headline"
             >
-              <Cover src={track.coverUrl} alt={track.title} className="size-full rounded-[6px]" />
+              <Cover src={track.coverUrl} alt={track.title} className="size-full rounded-[3px]" />
               <span
                 className={cn(
-                  "absolute inset-0 flex items-center justify-center rounded-[6px] bg-black/45 text-white opacity-0 transition-opacity group-hover:opacity-100",
+                  "absolute inset-0 flex items-center justify-center rounded-[3px] bg-black/45 text-white opacity-0 transition-opacity group-hover:opacity-100",
                   active && "opacity-100",
                 )}
               >
                 {active && playing.isPlaying ? (
-                  <Pause className="size-4 fill-current" />
+                  <Pause className="size-3.5 fill-current" />
                 ) : (
-                  <Play className="size-4 translate-x-px fill-current" />
+                  <Play className="size-3.5 translate-x-px fill-current" />
                 )}
               </span>
             </button>
             <div className="min-w-0 flex-1">
               <p
                 className={cn(
-                  "truncate text-[13.5px] font-semibold tracking-[-0.01em]",
+                  "truncate text-[12.5px] font-medium tracking-[-0.005em]",
                   active && "text-headline",
                 )}
               >
                 {track.title}
               </p>
-              <p className="mt-0.5 truncate text-[12px] text-white/45">{track.artists}</p>
+              <p className="truncate text-[11px] text-white/42">{track.artists}</p>
             </div>
-            <span className="shrink-0 text-[11.5px] tabular-nums text-white/40">
+            <span className="shrink-0 text-[10.5px] tabular-nums text-white/38">
               {formatTime(track.durationMs)}
             </span>
-            <TrackMenu track={track} className="size-8 shrink-0 text-white/40" />
+            <TrackMenu track={track} className="size-7 shrink-0 text-white/38" />
           </div>
         );
       })}

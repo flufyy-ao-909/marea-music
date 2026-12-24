@@ -48,6 +48,7 @@ export const ru: Record<MessageKey, string> = {
   "home.mixSubtitle": "Сочетает в себе то, что меняется вместе с вами каждый день.",
   "home.change": "Изменить",
   "home.changeHint": "Создание других миксов",
+  "home.configure": "Новое! Нажмите, чтобы настроить",
   "home.listening": "слушаю сейчас",
   "home.yourArtists": "Ваши артисты",
   "home.recent": "слышал недавно",

@@ -71,14 +71,14 @@ export function AmbientStage({
         className={cn(
           "ambient-orb ambient-orb-a",
           animated && "animate-float-a",
-          stage ? "opacity-45" : "opacity-20",
+          stage ? "opacity-36" : "opacity-12",
         )}
       />
       <div
         className={cn(
           "ambient-orb ambient-orb-b",
           animated && "animate-float-b",
-          stage ? "opacity-40" : "opacity-15",
+          stage ? "opacity-32" : "opacity-10",
         )}
       />
       <div className="ambient-grain" />

@@ -49,21 +49,21 @@ export function Sidebar() {
   const saves = playlists?.slice(0, 4) ?? [];
 
   return (
-    <aside className="relative z-20 hidden w-[54px] shrink-0 flex-col items-center border-r border-white/[0.055] bg-[#080908]/50 py-4 backdrop-blur-xl md:flex">
+    <aside className="relative z-20 hidden w-[48px] shrink-0 flex-col items-center border-r border-white/[0.05] bg-[#0a0c0a]/60 py-3 backdrop-blur-xl md:flex">
       <Link
         to="/"
         aria-label={t("nav.home")}
-        className="group relative mb-5 flex size-9 items-center justify-center rounded-[9px] outline-none focus-visible:ring-2 focus-visible:ring-headline"
+        className="group relative mb-4 flex size-8 items-center justify-center rounded-[7px] outline-none focus-visible:ring-2 focus-visible:ring-headline"
       >
         <img
           src="/marea-icon.png"
           alt=""
-          className="size-10 rounded-[10px] transition-transform duration-200 group-hover:scale-105"
+          className="size-8 rounded-[8px] transition-transform duration-200 group-hover:scale-105"
         />
         <RailTip>Marea</RailTip>
       </Link>
 
-      <nav className="flex flex-col items-center gap-1" aria-label={t("nav.main")}>
+      <nav className="flex flex-col items-center gap-0.5" aria-label={t("nav.main")}>
         {NAV.map(({ to, label, Icon, exact }) => {
           const name = t(label);
           return (
@@ -74,29 +74,28 @@ export function Sidebar() {
               aria-label={name}
               className="group rail-button outline-none focus-visible:ring-2 focus-visible:ring-headline"
               activeProps={{
-                className:
-                  "!bg-white/[0.09] !text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]",
+                className: "!bg-white/[0.08] !text-white",
               }}
             >
-              <Icon className="size-[18px]" />
+              <Icon className="size-[17px]" />
               <RailTip>{name}</RailTip>
             </Link>
           );
         })}
       </nav>
 
-      <div className="my-3.5 h-px w-7 bg-white/[0.08]" />
+      <div className="my-3 h-px w-6 bg-white/[0.06]" />
 
-      <div className="mb-3 flex flex-col items-center gap-1">
+      <div className="mb-2.5 flex flex-col items-center gap-0.5">
         <Link
           to="/radio"
           aria-label="Radios"
           className="group rail-button outline-none focus-visible:ring-2 focus-visible:ring-headline"
           activeProps={{
-            className: "!bg-white/[0.09] !text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]",
+            className: "!bg-white/[0.08] !text-white",
           }}
         >
-          <Radio className="size-[18px]" />
+          <Radio className="size-[17px]" />
           <RailTip>Radios</RailTip>
         </Link>
         <Link
@@ -104,21 +103,21 @@ export function Sidebar() {
           aria-label="Subidas"
           className="group rail-button outline-none focus-visible:ring-2 focus-visible:ring-headline"
           activeProps={{
-            className: "!bg-white/[0.09] !text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]",
+            className: "!bg-white/[0.08] !text-white",
           }}
         >
-          <Upload className="size-[18px]" />
+          <Upload className="size-[17px]" />
           <RailTip>Subidas</RailTip>
         </Link>
       </div>
 
-      <div className="flex flex-col items-center gap-1">
+      <div className="flex flex-col items-center gap-0.5">
         <Link
           to="/library/liked"
           aria-label={t("nav.liked")}
-          className="group relative flex size-9 items-center justify-center overflow-hidden rounded-[8px] bg-[linear-gradient(145deg,#9a8cf0,#5c4bb5_55%,#3d2f84)] text-white shadow-[0_8px_20px_-10px_rgba(0,0,0,0.9)] outline-none transition-transform hover:scale-[1.04] focus-visible:ring-2 focus-visible:ring-headline"
+          className="group relative flex size-8 items-center justify-center overflow-hidden rounded-[7px] bg-[linear-gradient(145deg,#8f83e8,#5b4ea8_58%,#3f3478)] text-white shadow-[0_6px_14px_-8px_rgba(0,0,0,0.8)] outline-none transition-transform hover:scale-[1.03] focus-visible:ring-2 focus-visible:ring-headline"
         >
-          <Heart className="size-4 fill-current" />
+          <Heart className="size-3.5 fill-current" />
           <RailTip>{t("nav.liked")}</RailTip>
         </Link>
 
@@ -130,17 +129,17 @@ export function Sidebar() {
                 to="/playlist/$id"
                 params={{ id: playlist.id }}
                 aria-label={playlist.title}
-                className="group relative -mt-1.5 block rounded-[6px] ring-2 ring-[#0a0b09] transition-transform first:mt-0 hover:z-10 hover:-translate-y-0.5"
+                className="group relative -mt-1 block rounded-[4px] ring-2 ring-[#0a0c0a] transition-transform first:mt-0 hover:z-10 hover:-translate-y-0.5"
               >
                 {playlist.coverUrls?.[0] ? (
                   <Cover
                     src={mediaUrl(playlist.coverUrls[0])}
                     alt={playlist.title}
-                    className="size-[27px] rounded-[5px]"
+                    className="size-[25px] rounded-[4px]"
                   />
                 ) : (
-                  <span className="flex size-[27px] items-center justify-center rounded-[5px] bg-[#1a1c17]">
-                    <ListMusic className="size-3.5 text-white/55" />
+                  <span className="flex size-[25px] items-center justify-center rounded-[4px] bg-[#1a1c17]">
+                    <ListMusic className="size-3 text-white/55" />
                   </span>
                 )}
                 <RailTip>{playlist.title}</RailTip>
@@ -155,9 +154,9 @@ export function Sidebar() {
           to="/archivo"
           aria-label="El archivo"
           className="group rail-button opacity-40 outline-none transition-opacity hover:opacity-100 focus-visible:opacity-100"
-          activeProps={{ className: "!opacity-100 !bg-white/[0.09] !text-white" }}
+          activeProps={{ className: "!opacity-100 !bg-white/[0.08] !text-white" }}
         >
-          <Compass className="size-[17px]" />
+          <Compass className="size-[16px]" />
           <RailTip>El archivo</RailTip>
         </Link>
       </div>
@@ -169,7 +168,7 @@ export function BottomNav() {
   const t = useT();
   return (
     <div
-      className="relative z-20 shrink-0 border-t border-white/[0.06] bg-[#080908] md:hidden"
+      className="relative z-20 shrink-0 border-t border-white/[0.055] bg-[#090b09] md:hidden"
       style={{ paddingBottom: "max(env(safe-area-inset-bottom), 6px)" }}
     >
       <nav
@@ -181,7 +180,7 @@ export function BottomNav() {
             key={to}
             to={to}
             activeOptions={{ exact }}
-            className="group flex flex-1 flex-col items-center gap-1 rounded-[10px] py-1 text-[9.5px] font-medium text-white/40 outline-none transition-colors active:scale-[0.97]"
+            className="group flex flex-1 flex-col items-center gap-1 rounded-[7px] py-1 text-[9px] font-medium text-white/38 outline-none transition-colors active:scale-[0.97]"
             activeProps={{ className: "!text-headline [&_svg]:text-headline" }}
           >
             <Icon className="size-[20px]" />

@@ -48,6 +48,7 @@ export const zh: Record<MessageKey, string> = {
   "home.mixSubtitle": "每天都会随着您的变化而变化。",
   "home.change": "改变",
   "home.changeHint": "生成其他混音",
+  "home.configure": "新功能！点击进行配置",
   "home.listening": "现在听",
   "home.yourArtists": "你的艺术家",
   "home.recent": "最近听说",

@@ -34,51 +34,52 @@ export function EntityHero({
     player().playTracks(tracks, shuffle ? Math.floor(Math.random() * tracks.length) : 0, context);
   };
   return (
-    <header className="relative flex flex-col items-center gap-6 px-5 pb-7 pt-7 text-center md:flex-row md:items-end md:gap-8 md:px-8 md:pb-9 md:pt-10 md:text-left">
+    <header className="relative flex flex-col items-center gap-5 px-5 pb-6 pt-6 text-center md:flex-row md:items-end md:gap-6 md:px-7 md:pb-7 md:pt-7 md:text-left">
       <div className="relative shrink-0">
-        <div aria-hidden className="absolute -inset-6 -z-10 rounded-full bg-accent/10 blur-3xl" />
         <Cover
           src={cover}
           round={round}
           className={cn(
-            "size-[180px] shadow-[0_30px_80px_-30px_rgba(0,0,0,0.95)] md:size-[176px]",
-            !round && "rounded-[10px]",
+            "size-[136px] shadow-[0_16px_36px_-24px_rgba(0,0,0,0.9)] md:size-[140px]",
+            !round && "rounded-[6px]",
           )}
         />
       </div>
       <div className="min-w-0 flex-1">
         {kicker && (
-          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground/70">
+          <p className="text-[9.5px] font-semibold uppercase tracking-[0.16em] text-muted-foreground/70">
             {kicker}
           </p>
         )}
-        <h1 className="mt-2 font-display text-[32px] font-bold leading-[1.02] tracking-[-0.045em] md:text-[46px]">
+        <h1 className="mt-1.5 font-display text-[26px] font-semibold leading-[1.05] tracking-[-0.03em] md:text-[34px]">
           {title}
         </h1>
         {subtitle && (
-          <div className="mt-2 text-[15px] text-muted-foreground md:text-[16px]">{subtitle}</div>
+          <div className="mt-1.5 text-[12.5px] text-muted-foreground md:text-[13px]">
+            {subtitle}
+          </div>
         )}
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-2 md:justify-start">
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-1.5 md:justify-start">
           <button
             type="button"
             disabled={!tracks.length}
             onClick={() => playAll(false)}
-            className="inline-flex h-10 items-center gap-2 rounded-[9px] bg-headline px-4 text-[13px] font-semibold text-[#111308] shadow-lg transition-transform active:scale-[0.97] disabled:opacity-40"
+            className="inline-flex h-8 items-center gap-1.5 rounded-[6px] bg-headline px-3.5 text-[12px] font-semibold text-[#0f120a] transition duration-200 active:scale-[0.97] disabled:opacity-40"
           >
-            <Play className="size-4 fill-current" /> {t("common.play")}
+            <Play className="size-3.5 fill-current" /> {t("common.play")}
           </button>
           <button
             type="button"
             aria-label={t("common.shuffle")}
             disabled={!tracks.length}
             onClick={() => playAll(true)}
-            className="inline-flex size-10 items-center justify-center rounded-[9px] bg-white/[0.08] text-foreground transition-colors hover:bg-white/[0.12] disabled:opacity-40"
+            className="inline-flex size-8 items-center justify-center rounded-[6px] bg-white/[0.07] text-foreground transition-colors hover:bg-white/[0.11] disabled:opacity-40"
           >
-            <Shuffle className="size-[18px]" />
+            <Shuffle className="size-4" />
           </button>
           {actions}
           {meta && (
-            <span className="rounded-full bg-white/[0.04] px-3 py-1.5 text-[12px] text-muted-foreground">
+            <span className="rounded-[5px] bg-white/[0.04] px-2.5 py-1 text-[11px] text-muted-foreground">
               {meta}
             </span>
           )}
@@ -106,7 +107,7 @@ export function HeroIconButton({
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "inline-flex size-10 items-center justify-center rounded-[9px] bg-white/[0.08] transition-colors hover:bg-white/[0.12]",
+        "inline-flex size-8 items-center justify-center rounded-[6px] bg-white/[0.07] transition-colors hover:bg-white/[0.11]",
         active ? "text-headline" : "text-foreground",
       )}
     >

@@ -21,7 +21,7 @@ import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 const iconButton =
-  "flex size-8 items-center justify-center rounded-[7px] text-white/45 transition-colors hover:bg-white/[0.06] hover:text-white";
+  "flex size-7 items-center justify-center rounded-[6px] text-white/40 transition-colors hover:bg-white/[0.06] hover:text-white";
 
 export function MiniPlayer() {
   const track = usePlayer((state) => currentTrack(state));
@@ -45,7 +45,7 @@ export function MiniPlayer() {
   const progress = dur > 0 ? Math.min(100, (pos / dur) * 100) : 0;
 
   return (
-    <div className="pointer-events-auto border-t border-white/[0.07] bg-[#080908]/95 backdrop-blur-2xl">
+    <div className="pointer-events-auto border-t border-white/[0.06] bg-[#090b09]/95 backdrop-blur-2xl">
       <div className="relative h-[2px] w-full bg-white/[0.055] md:hidden">
         <div
           className="h-full bg-headline transition-[width] duration-500"
@@ -64,13 +64,13 @@ export function MiniPlayer() {
           const end = event.changedTouches[0]?.clientY ?? start;
           if (start - end > 45) open();
         }}
-        className="grid h-[64px] grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-3 md:h-[78px] md:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)_minmax(0,1fr)] md:px-4"
+        className="grid h-[58px] grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-3 md:h-[68px] md:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)_minmax(0,1fr)] md:px-4"
       >
         <div className="flex min-w-0 items-center gap-3">
           <Link
             to="/settings"
             aria-label={t("nav.settings")}
-            className="hidden size-9 shrink-0 overflow-hidden rounded-[8px] bg-[#e7eae1] text-[#0c0e09] shadow-[0_6px_18px_-8px_rgba(0,0,0,0.9)] outline-none ring-offset-2 ring-offset-[#080908] focus-visible:ring-2 focus-visible:ring-headline md:block"
+            className="hidden size-8 shrink-0 overflow-hidden rounded-[6px] bg-[#e7eae1] text-[#0c0e09] shadow-[0_4px_12px_-8px_rgba(0,0,0,0.8)] outline-none ring-offset-2 ring-offset-[#090b09] focus-visible:ring-2 focus-visible:ring-headline md:block"
           >
             {avatar ? (
               <Cover src={avatar} alt="" className="size-full" />
@@ -84,43 +84,40 @@ export function MiniPlayer() {
             type="button"
             onClick={open}
             aria-label={t("common.openPlayer")}
-            className="relative size-[42px] shrink-0 overflow-hidden rounded-[6px] outline-none focus-visible:ring-2 focus-visible:ring-headline md:size-[46px]"
+            className="relative size-[36px] shrink-0 overflow-hidden rounded-[4px] outline-none focus-visible:ring-2 focus-visible:ring-headline md:size-[38px]"
           >
-            <Cover src={track.coverUrl} alt={track.title} className="size-full rounded-[6px]" />
+            <Cover src={track.coverUrl} alt={track.title} className="size-full rounded-[4px]" />
           </button>
           <div className="min-w-0">
             <button
               type="button"
               onClick={open}
-              className="block max-w-full truncate text-left text-[13px] font-medium leading-[1.35] text-white/90 outline-none hover:underline md:text-[13.5px]"
+              className="block max-w-full truncate text-left text-[12.5px] font-medium leading-[1.35] text-white/90 outline-none hover:underline md:text-[13px]"
             >
               {track.title}
             </button>
             {error ? (
-              <p className="truncate text-[11.5px] text-destructive">{error}</p>
+              <p className="truncate text-[11px] text-destructive">{error}</p>
             ) : (
-              <ArtistLinks
-                track={track}
-                className="mt-0.5 block truncate text-[11.5px] text-white/45"
-              />
+              <ArtistLinks track={track} className="block truncate text-[11px] text-white/42" />
             )}
           </div>
           <LikeButton
             track={track}
-            className="ml-0.5 hidden size-8 shrink-0 md:flex"
-            size="size-[17px]"
+            className="ml-0.5 hidden size-7 shrink-0 md:flex"
+            size="size-4"
           />
         </div>
 
-        <div className="hidden flex-col items-center gap-1.5 md:flex">
-          <div className="flex items-center gap-1">
-            <ShuffleButton className="size-8" />
-            <SkipButton dir="prev" className="size-8" iconClass="size-[17px]" />
-            <PlayPauseButton className="size-9" iconClass="size-4" />
-            <SkipButton dir="next" className="size-8" iconClass="size-[17px]" />
-            <RepeatButton className="size-8" />
+        <div className="hidden flex-col items-center gap-1 md:flex">
+          <div className="flex items-center gap-0.5">
+            <ShuffleButton className="size-7" />
+            <SkipButton dir="prev" className="size-7" iconClass="size-4" />
+            <PlayPauseButton className="size-8" iconClass="size-3.5" />
+            <SkipButton dir="next" className="size-7" iconClass="size-4" />
+            <RepeatButton className="size-7" />
           </div>
-          <Timeline className="w-full max-w-[460px]" />
+          <Timeline className="w-full max-w-[440px]" />
         </div>
 
         <div className="hidden items-center justify-end gap-0.5 md:flex">
@@ -130,7 +127,7 @@ export function MiniPlayer() {
             onClick={() => setUi({ equalizerOpen: true })}
             className={iconButton}
           >
-            <SlidersHorizontal className="size-[17px]" />
+            <SlidersHorizontal className="size-4" />
           </button>
           <button
             type="button"
@@ -138,7 +135,7 @@ export function MiniPlayer() {
             onClick={openLyrics}
             className={iconButton}
           >
-            <MicVocal className="size-[17px]" />
+            <MicVocal className="size-4" />
           </button>
           <VolumeControl className="hidden lg:flex" />
           <button
@@ -147,7 +144,7 @@ export function MiniPlayer() {
             onClick={() => setPlayerState({ fullscreen: true, panel: "queue" })}
             className={iconButton}
           >
-            <ListMusic className="size-[17px]" />
+            <ListMusic className="size-4" />
           </button>
           <button
             type="button"
@@ -155,14 +152,14 @@ export function MiniPlayer() {
             onClick={open}
             className={iconButton}
           >
-            <Maximize2 className="size-[16px]" />
+            <Maximize2 className="size-[15px]" />
           </button>
         </div>
 
         <div className="flex items-center gap-0.5 md:hidden">
-          <LikeButton track={track} className="size-8" size="size-[17px]" />
-          <PlayPauseButton className="size-9" iconClass="size-4" />
-          <SkipButton dir="next" className="size-9" iconClass="size-[17px]" />
+          <LikeButton track={track} className="size-8" size="size-4" />
+          <PlayPauseButton className="size-8" iconClass="size-3.5" />
+          <SkipButton dir="next" className="size-8" iconClass="size-4" />
         </div>
       </div>
     </div>

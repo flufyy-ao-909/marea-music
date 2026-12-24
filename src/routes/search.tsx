@@ -66,12 +66,12 @@ function Search() {
 
   return (
     <div className="pb-6">
-      <div className="sticky top-0 z-10 border-b border-white/[0.04] bg-[#090a08]/85 px-5 pb-3 pt-5 backdrop-blur-xl md:px-8 md:pt-8">
-        <h1 className="font-display text-[32px] font-bold tracking-[-0.045em] md:text-[40px]">
+      <div className="sticky top-0 z-10 border-b border-white/[0.05] bg-background/85 px-5 pb-3 pt-5 backdrop-blur-xl md:px-7 md:pt-6">
+        <h1 className="font-display text-[24px] font-semibold tracking-[-0.025em] md:text-[28px]">
           {t("search.title")}
         </h1>
-        <label className="mt-3 flex h-11 max-w-2xl items-center gap-3 rounded-[9px] bg-white/[0.055] px-3.5 transition-colors focus-within:bg-white/[0.08]">
-          <SearchIcon className="size-5 shrink-0 text-muted-foreground" />
+        <label className="mt-2.5 flex h-9 max-w-2xl items-center gap-2.5 rounded-[6px] bg-white/[0.05] px-3 transition-colors focus-within:bg-white/[0.075]">
+          <SearchIcon className="size-4 shrink-0 text-muted-foreground" />
           <input
             type="search"
             value={q}
@@ -79,20 +79,20 @@ function Search() {
             placeholder={t("search.placeholder")}
             enterKeyHint="search"
             autoComplete="off"
-            className="min-w-0 flex-1 appearance-none bg-transparent text-[16px] outline-none placeholder:text-muted-foreground/70 [&::-webkit-search-cancel-button]:hidden"
+            className="min-w-0 flex-1 appearance-none bg-transparent text-[16px] outline-none placeholder:text-muted-foreground/70 [&::-webkit-search-cancel-button]:hidden md:text-[13.5px]"
           />
           {q && (
             <button
               type="button"
               onClick={() => setQ("")}
               aria-label={t("search.clear")}
-              className="flex size-7 items-center justify-center rounded-full bg-white/10 text-muted-foreground transition-colors hover:text-foreground"
+              className="flex size-6 items-center justify-center rounded-full bg-white/10 text-muted-foreground transition-colors hover:text-foreground"
             >
-              <X className="size-3.5" />
+              <X className="size-3" />
             </button>
           )}
         </label>
-        <div className="no-scrollbar -mx-1 mt-3 flex gap-1.5 overflow-x-auto px-1">
+        <div className="no-scrollbar -mx-1 mt-2.5 flex gap-1.5 overflow-x-auto px-1">
           {FILTERS.map((item) => (
             <button
               key={item.id}
@@ -100,10 +100,10 @@ function Search() {
               onClick={() => setFilter(item.id)}
               aria-pressed={filter === item.id}
               className={cn(
-                "h-8 shrink-0 rounded-full px-3.5 text-[12.5px] font-semibold transition-colors",
+                "h-7 shrink-0 rounded-[6px] px-3 text-[11.5px] font-medium transition-colors",
                 filter === item.id
-                  ? "bg-headline text-[#111308]"
-                  : "bg-white/[0.05] text-muted-foreground hover:bg-white/[0.08] hover:text-foreground",
+                  ? "bg-white/[0.09] text-white ring-1 ring-inset ring-white/10"
+                  : "bg-white/[0.045] text-muted-foreground hover:bg-white/[0.075] hover:text-foreground",
               )}
             >
               {t(item.label)}
@@ -113,26 +113,26 @@ function Search() {
       </div>
 
       {!debounced && (
-        <div className="px-5 pt-8 md:px-8">
-          <div className="flex items-center gap-2 text-[13px] font-medium text-muted-foreground">
-            <SearchIcon className="size-4" /> {t("search.tryWith")}
+        <div className="px-5 pt-6 md:px-7">
+          <div className="flex items-center gap-2 text-[11.5px] font-medium text-muted-foreground">
+            <SearchIcon className="size-3.5" /> {t("search.tryWith")}
           </div>
-          <div className="mt-3 flex flex-wrap gap-2">
+          <div className="mt-2.5 flex flex-wrap gap-1.5">
             {SUGGESTIONS.map((suggestion) => (
               <button
                 key={suggestion}
                 type="button"
                 onClick={() => setQ(suggestion)}
-                className="h-9 rounded-full bg-white/[0.05] px-4 text-[13px] text-muted-foreground transition-colors hover:bg-white/[0.08] hover:text-foreground"
+                className="h-8 rounded-[6px] bg-white/[0.05] px-3 text-[12px] text-muted-foreground transition-colors hover:bg-white/[0.08] hover:text-foreground"
               >
                 {suggestion}
               </button>
             ))}
           </div>
-          <div className="mt-10 rounded-[14px] bg-white/[0.025] px-6 py-10 text-center">
-            <SearchIcon className="mx-auto size-6 text-muted-foreground/60" />
-            <p className="mt-3 text-[15px] font-medium">{t("search.emptyTitle")}</p>
-            <p className="mx-auto mt-1 max-w-sm text-[13px] leading-relaxed text-muted-foreground">
+          <div className="mt-7 rounded-[8px] bg-white/[0.025] px-6 py-9 text-center">
+            <SearchIcon className="mx-auto size-5 text-muted-foreground/60" />
+            <p className="mt-2.5 text-[13.5px] font-medium">{t("search.emptyTitle")}</p>
+            <p className="mx-auto mt-1 max-w-sm text-[12px] leading-relaxed text-muted-foreground">
               {t("search.emptyText")}
             </p>
           </div>
@@ -142,12 +142,12 @@ function Search() {
       {link && <LinkImport url={debounced} />}
       {!link && debounced && res.isLoading && <Loading />}
       {!link && debounced && res.isError && (
-        <div className="px-5 pt-8 md:px-8">
-          <p className="text-muted-foreground">{t("search.failed")}</p>
+        <div className="px-5 pt-6 md:px-7">
+          <p className="text-[13px] text-muted-foreground">{t("search.failed")}</p>
           <button
             type="button"
             onClick={() => void res.refetch()}
-            className="mt-4 h-10 rounded-[10px] bg-fill px-4 text-[14px] font-semibold hover:bg-fill-hover"
+            className="mt-3 h-8 rounded-[6px] bg-fill px-3.5 text-[12px] font-semibold hover:bg-fill-hover"
           >
             {t("common.retry")}
           </button>

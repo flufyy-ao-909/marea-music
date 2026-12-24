@@ -38,7 +38,7 @@ export function Cover({
     <div
       className={cn(
         "relative shrink-0 overflow-hidden bg-fill",
-        round ? "rounded-full" : "rounded-[10px]",
+        round ? "rounded-full" : "rounded-[6px]",
         className,
       )}
       style={!available ? { backgroundImage: coverGradient(alt || src || "marea") } : undefined}
@@ -78,7 +78,7 @@ export function Cover({
       )}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/16 via-transparent to-white/[0.035]"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/12 via-transparent to-white/[0.02]"
       />
     </div>
   );
