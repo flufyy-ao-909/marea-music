@@ -1,3 +1,4 @@
+delete process.env.NODE_OPTIONS;
 const { app, BrowserWindow, Menu } = require('electron');
 const path = require('path');
 const { spawn } = require('child_process');
@@ -35,7 +36,7 @@ function startServer() {
   const entry = serverEntry();
   serverProcess = spawn(process.execPath, [entry], {
     env: {
-      ...process.env,
+      ...Object.fromEntries(Object.entries(process.env).filter(([k]) => k !== 'NODE_OPTIONS')),
       ELECTRON_RUN_AS_NODE: '1',
       PORT: String(PORT),
       HOST,
@@ -57,6 +58,7 @@ function createWindow() {
     height: 800,
     minWidth: 900,
     minHeight: 600,
+    center: true,
     title: 'Marea',
     icon: path.join(__dirname, 'icon.ico'),
     backgroundColor: '#0b0b0f',
