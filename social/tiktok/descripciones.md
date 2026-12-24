@@ -1,6 +1,6 @@
 # Videos de TikTok de Marea
 
-Todos los videos van en MP4 H.264 y **sin audio**: añade un sonido en tendencia dentro de TikTok al publicarlos. Usa las portadas `*-cover.jpg` si quieres fijar la miniatura. Los videos 01–03 son verticales 1080×1920 a 30 fps; el 04 es horizontal 1920×1080 a 30 fps; los reels 05–07 son verticales 1080×1920 a 60 fps, duran 10–11 s y van con cortes y rótulos rápidos (estilo kernl / liner / tryrain).
+Todos los videos van en MP4 H.264 y **sin audio**: añade un sonido en tendencia dentro de TikTok al publicarlos. Usa las portadas `*-cover.jpg` si quieres fijar la miniatura. Los videos 01–03 son verticales 1080×1920 a 30 fps; el 04 es horizontal 1920×1080 a 30 fps; los reels 05–07 son verticales 1080×1920 a 60 fps, duran 10–11 s y van con cortes y rótulos rápidos (estilo kernl / liner / tryrain); los reels 08–09 también son verticales 1080×1920 a 60 fps y usan capturas nuevas de la interfaz (`docs/assets/screenshots/v2/`).
 
 ## 1. `marea-tiktok-01-musica-gratis.mp4` (18,8 s)
 
@@ -90,6 +90,32 @@ Todos los videos van en MP4 H.264 y **sin audio**: añade un sonido en tendencia
 > Pruébala en marea.flufyy.workers.dev
 > #marea #musica #appdemusica #musicagratis #navegador #sinanuncios #sinsuscripcion #apps #tiktokmusic
 
+## 8. `marea-tiktok-08-abre-esta-web.mp4` (11,4 s, vertical 1080×1920, 60 fps)
+
+**Estilo:** gancho con una ventana de navegador: se escribe la dirección, un cursor pulsa «Reproducir» y la página carga la interfaz nueva de Marea → splash → recorrido por búsqueda, letras y reproductor con las capturas nuevas (`docs/assets/screenshots/v2/`) → cierre. Variantes en inglés (`-en`), francés (`-fr`) y ruso (`-ru`).
+
+**Texto en pantalla:** No instales nada. → Abre esta web. → Tu música, en el navegador. → Busca cualquier canción. → Letra sincronizada, palabra a palabra. → Dale play donde estés. → Marea · marea.flufyy.workers.dev · Gratis · Sin anuncios · Sin suscripción.
+
+**Descripción:**
+
+> Tu música vive en una pestaña: abre marea.flufyy.workers.dev y dale play 🎧
+> Sin instalar nada. En el navegador o como app.
+> Gratis, sin anuncios y sin suscripción.
+> #marea #musica #appdemusica #musicagratis #navegador #sininstalar #letras #sinanuncios #apps #tiktokmusic
+
+## 9. `marea-tiktok-09-interfaz-nueva.mp4` (10,2 s, vertical 1080×1920, 60 fps)
+
+**Estilo:** gancho «antes / ahora» con la captura antigua y la nueva de inicio; la antigua sale y queda la interfaz nueva → recorrido por inicio, biblioteca, letras y reproductor con las capturas nuevas (`docs/assets/screenshots/v2/`) → cierre. Variantes en inglés (`-en`), francés (`-fr`) y ruso (`-ru`).
+
+**Texto en pantalla:** Marea tiene interfaz nueva. → [Antes / Ahora] → Más limpia. Más suave. → Tu biblioteca, ordenada. → Letras palabra a palabra. → Y el reproductor, más cerca. → Marea · marea.flufyy.workers.dev · Gratis · Sin anuncios · Sin suscripción.
+
+**Descripción:**
+
+> Marea tiene interfaz nueva: más limpia, más suave y más cerca de lo que buscas ✨
+> Inicio, biblioteca, letras y reproductor renovados. Y sigue siendo gratis.
+> Pruébala en marea.flufyy.workers.dev
+> #marea #interfaz #appdemusica #musica #musicagratis #letras #sinanuncios #sinsuscripcion #apps #tiktokmusic
+
 ## Volver a renderizar
 
 Los videos salen de `promo/tiktok/` (la grabación simulada de la app está en `promo/screen-recording/`).
@@ -116,3 +142,14 @@ python promo/tiktok/encode.py /ruta/temporal/fotogramas social/tiktok/marea-tikt
 ```
 
 Cambia `05` por `06` o `07` para los otros reels. Para vistas previas sueltas: `PREVIEW_TIMES="600,2950" node promo/reels/render.mjs 06 /ruta/temporal/previa`.
+
+Los reels 08–09 salen de `promo/reels/` y usan sus propias capturas nuevas en `docs/assets/screenshots/v2/` (`promo/reels/reel-v2.js`). El idioma se elige con `MAREA_LANG` (`en`, `fr`, `ru`; vacío para español):
+
+```bash
+node promo/reels/render.mjs 08 /ruta/temporal/fotogramas
+python promo/tiktok/encode.py /ruta/temporal/fotogramas social/tiktok/marea-tiktok-08-abre-esta-web.mp4 60
+MAREA_LANG=en node promo/reels/render.mjs 08 /ruta/temporal/fotogramas
+python promo/tiktok/encode.py /ruta/temporal/fotogramas social/tiktok/marea-tiktok-08-abre-esta-web-en.mp4 60
+```
+
+Cambia `08` por `09` y el sufijo `-en` por `-fr` o `-ru` para el resto.

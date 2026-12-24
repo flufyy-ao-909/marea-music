@@ -953,7 +953,7 @@
   }
 
   // ---------- boot ----------
-  const builders = { "05": build05, "06": build06, "07": build07 };
+  const builders = { "05": build05, "06": build06, "07": build07, ...(window.__V2_BUILDERS || {}) };
   const reel = (builders[video] || build05)();
   palette = reel.palette;
 
