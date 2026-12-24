@@ -23,8 +23,8 @@ export default defineConfig(({ command }) => ({
     ...(command === "build"
       ? [
           nitro({
-            preset: "cloudflare-module",
-            cloudflare: { nodeCompat: true, deployConfig: true },
+            preset: process.env.DESKTOP_BUILD === "1" ? "node-server" : "cloudflare-module",
+            ...(process.env.DESKTOP_BUILD === "1" ? {} : { cloudflare: { nodeCompat: true, deployConfig: true } }),
             output: {
               dir: ".output",
               serverDir: ".output/server",
