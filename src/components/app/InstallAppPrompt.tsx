@@ -1,5 +1,6 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Download, Smartphone, X } from "lucide-react";
+import { registerPopup, requestPopup, releasePopup, subscribePopups, currentPopup } from "@/lib/popups/queue";
 import { toast } from "sonner";
 import {
   installState,
@@ -55,6 +56,17 @@ export function InstallAppPrompt() {
   );
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const requestedRef = useRef(false);
+
+  useEffect(() => {
+    registerPopup("install", 3);
+  }, []);
+
+  const current = useSyncExternalStore(subscribePopups, currentPopup, () => null);
+  useEffect(() => {
+    if (current === "install") setOpen(true);
+    else setOpen(false);
+  }, [current]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -62,21 +74,30 @@ export function InstallAppPrompt() {
     if (hasShown()) return;
     const timer = window.setTimeout(() => {
       if (isAppInstalled()) return;
-      setOpen(true);
+      if (hasShown()) return;
+      if (requestedRef.current) return;
+      requestedRef.current = true;
       markShown();
+      requestPopup("install");
     }, 1200);
     return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {
-    if (isAppInstalled() && open) setOpen(false);
+    if (isAppInstalled() && open) {
+      releasePopup("install");
+      setOpen(false);
+    }
   }, [open, state]);
 
   if (!open || state === "installed") return null;
 
   const copy = COPY[state];
 
-  const close = () => setOpen(false);
+  const close = () => {
+    releasePopup("install");
+    setOpen(false);
+  };
 
   const run = async () => {
     if (state === "available") {

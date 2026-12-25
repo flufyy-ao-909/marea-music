@@ -16,6 +16,7 @@ import { AddToPlaylistDialog } from "./AddToPlaylistDialog";
 import { InstallAppPrompt } from "./InstallAppPrompt";
 import { GitHubStarPrompt } from "./GitHubStarPrompt";
 import { DiscordVerifyPrompt } from "./DiscordVerifyPrompt";
+import { WelcomeThemePopup } from "./WelcomeThemePopup";
 import { PageBackdrop } from "./Backdrop";
 import { useAuth } from "@/lib/auth/use-auth";
 import { lastOAuthProvider } from "@/lib/auth/actions";
@@ -27,6 +28,7 @@ import { fetchLyrics, LYRICS_STALE_MS, lyricsQueryKey } from "@/lib/lyrics/clien
 import { useTaste } from "@/lib/library/queries";
 import { setUi, useUi } from "@/lib/ui-state";
 import { loadLocale } from "@/lib/i18n";
+import { applyTheme, getTheme } from "@/lib/theme";
 import { loadLyricsStyle } from "@/lib/player/lyrics-style";
 import { player } from "@/lib/player/engine";
 import { useCloudSync } from "@/lib/sync";
@@ -73,6 +75,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     }, 1500);
     return () => window.clearTimeout(timer);
   }, [qc, session, playingTrack]);
+
+  useEffect(() => {
+    applyTheme(getTheme());
+  }, []);
 
   useEffect(() => {
     setUsernameDone(user?.id ? usernameGateDone(user.id) : false);
@@ -306,6 +312,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <InstallAppPrompt />
       <GitHubStarPrompt />
       <DiscordVerifyPrompt />
+      <WelcomeThemePopup />
       {(tasteOpen || (needsTaste && !tasteDismissed)) && (
         <TastePicker
           onClose={() => {

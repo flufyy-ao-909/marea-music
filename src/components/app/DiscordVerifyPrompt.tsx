@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { MessageCircle, X } from "lucide-react";
+import { registerPopup, requestPopup, releasePopup, subscribePopups, currentPopup } from "@/lib/popups/queue";
 import { useAuth } from "@/lib/auth/use-auth";
 import { userFromSupabase, discordIdentity } from "@/lib/auth/user";
 import { useMyProfile } from "@/lib/social/feed-queries";
@@ -41,10 +42,21 @@ export function DiscordVerifyPrompt() {
   const discord = discordIdentity(user);
   const [inDiscord, setInDiscord] = useState<boolean>(() => readInDiscord());
   const [open, setOpen] = useState(false);
+  const requestedRef = useRef(false);
 
   const verified = Boolean(
     profile.data?.verified_at || profile.data?.discord_username || discord || inDiscord,
   );
+
+  useEffect(() => {
+    registerPopup("discord-verify", 2);
+  }, []);
+
+  const current = useSyncExternalStore(subscribePopups, currentPopup, () => null);
+  useEffect(() => {
+    if (current === "discord-verify") setOpen(true);
+    else setOpen(false);
+  }, [current]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -54,8 +66,11 @@ export function DiscordVerifyPrompt() {
     if (lastShown() === today()) return;
     const timer = window.setTimeout(() => {
       if (lastShown() === today()) return;
-      setOpen(true);
+      if (verified) return;
+      if (requestedRef.current) return;
+      requestedRef.current = true;
       markShown();
+      requestPopup("discord-verify");
     }, 5000);
     return () => window.clearTimeout(timer);
   }, [session, user, profile.data, verified]);
@@ -77,8 +92,12 @@ export function DiscordVerifyPrompt() {
 
   if (!open) return null;
 
-  const close = () => setOpen(false);
+  const close = () => {
+    releasePopup("discord-verify");
+    setOpen(false);
+  };
   const verify = () => {
+    releasePopup("discord-verify");
     window.location.href = "/api/discord/join";
   };
 

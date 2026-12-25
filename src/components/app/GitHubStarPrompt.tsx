@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Github, Star, X } from "lucide-react";
+import { registerPopup, requestPopup, releasePopup, subscribePopups, currentPopup } from "@/lib/popups/queue";
 import { cn } from "@/lib/utils";
 
 const STORAGE_KEY = "marea:github-star-prompt-date";
@@ -27,21 +28,37 @@ function markShown(): void {
 
 export function GitHubStarPrompt() {
   const [open, setOpen] = useState(false);
+  const requestedRef = useRef(false);
+
+  useEffect(() => {
+    registerPopup("github-star", 1);
+  }, []);
+
+  const current = useSyncExternalStore(subscribePopups, currentPopup, () => null);
+  useEffect(() => {
+    if (current === "github-star") setOpen(true);
+    else setOpen(false);
+  }, [current]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     if (lastShown() === today()) return;
     const timer = window.setTimeout(() => {
       if (lastShown() === today()) return;
-      setOpen(true);
+      if (requestedRef.current) return;
+      requestedRef.current = true;
       markShown();
+      requestPopup("github-star");
     }, 2500);
     return () => window.clearTimeout(timer);
   }, []);
 
   if (!open) return null;
 
-  const close = () => setOpen(false);
+  const close = () => {
+    releasePopup("github-star");
+    setOpen(false);
+  };
   const star = () => {
     window.open(GITHUB_URL, "_blank", "noopener,noreferrer");
     close();

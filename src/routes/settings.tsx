@@ -26,6 +26,7 @@ import { discordIdentity, userFromSupabase } from "@/lib/auth/user";
 import { useMyAvatar } from "@/lib/social/feed-queries";
 import { setPlayerState, usePlayer } from "@/lib/player/store";
 import { setUi } from "@/lib/ui-state";
+import { getTheme, setTheme, type Theme } from "@/lib/theme";
 import { pageHead } from "@/lib/head";
 import { ProfileEditor } from "@/components/settings/ProfileEditor";
 import { ImportFavoritesDialog } from "@/components/settings/ImportFavoritesDialog";
@@ -87,6 +88,9 @@ function Settings() {
   const [importOpen, setImportOpen] = useState(false);
   const [newPassword, setNewPassword] = useState("");
   const [savingPassword, setSavingPassword] = useState(false);
+  const [theme, setThemeState] = useState<Theme>(() =>
+    typeof window === "undefined" ? "dark" : getTheme(),
+  );
   const [inDiscord, setInDiscord] = useState(() => {
     if (typeof window === "undefined") return false;
     try {
@@ -267,6 +271,31 @@ function Settings() {
           </span>
         </div>
       </div>
+
+      <Group title="Apariencia">
+        <div className={row}>
+          <span className="flex min-w-0 items-center gap-3">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-white/[0.06]">
+              <Sparkles className="size-4 text-muted-foreground" />
+            </span>
+            <span>
+              <span className="block text-[14px] font-medium">Tema oscuro</span>
+              <span className="block text-[12px] text-muted-foreground">
+                Alterna entre claro y oscuro.
+              </span>
+            </span>
+          </span>
+          <Switch
+            checked={theme === "dark"}
+            onCheckedChange={(value) => {
+              const next: Theme = value ? "dark" : "light";
+              setThemeState(next);
+              setTheme(next);
+            }}
+            aria-label="Tema oscuro"
+          />
+        </div>
+      </Group>
 
       <Group title={t("settings.language")}>
         <label className={row}>
