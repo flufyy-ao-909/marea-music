@@ -50,7 +50,7 @@ export function Sidebar() {
   const saves = playlists?.slice(0, 4) ?? [];
 
   return (
-    <aside className="relative z-20 hidden w-[48px] shrink-0 flex-col items-center border-r border-sidebar-border bg-sidebar/60 py-3 backdrop-blur-xl md:flex">
+    <aside className="relative z-20 hidden w-[48px] shrink-0 flex-col items-center border-r border-sidebar-border bg-sidebar/95 py-3 backdrop-blur-xl dark:bg-sidebar/60 md:flex">
       <Link
         to="/"
         aria-label={t("nav.home")}
