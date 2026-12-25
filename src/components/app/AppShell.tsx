@@ -13,6 +13,7 @@ import { MiniPlayer } from "./MiniPlayer";
 import { FullscreenPlayer } from "./FullscreenPlayer";
 import { EqualizerDialog } from "./Equalizer";
 import { AddToPlaylistDialog } from "./AddToPlaylistDialog";
+import { InstallAppPrompt } from "./InstallAppPrompt";
 import { PageBackdrop } from "./Backdrop";
 import { useAuth } from "@/lib/auth/use-auth";
 import { lastOAuthProvider } from "@/lib/auth/actions";
@@ -268,6 +269,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="relative w-full max-w-[980px]">
           <LoginCard />
         </div>
+        <InstallAppPrompt />
       </main>
     );
   }
@@ -298,6 +300,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <FullscreenPlayer />
       <EqualizerDialog />
       <AddToPlaylistDialog />
+      <InstallAppPrompt />
       {(tasteOpen || (needsTaste && !tasteDismissed)) && (
         <TastePicker
           onClose={() => {
