@@ -46,7 +46,7 @@ export function MiniPlayer() {
   const progress = dur > 0 ? Math.min(100, (pos / dur) * 100) : 0;
 
   return (
-    <div className="pointer-events-auto marea-liquid rounded-t-[22px]">
+    <div className="pointer-events-auto">
       <div className="relative h-[2px] w-full bg-white/[0.055] md:hidden">
         <div
           className="h-full bg-headline transition-[width] duration-500"

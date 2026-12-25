@@ -110,12 +110,6 @@ function QueueRow({
   );
 }
 
-function sourceLabel(source: string | null, t: ReturnType<typeof useT>) {
-  if (source === "stream") return t("player.sourceStream");
-  if (source === "youtube") return t("player.sourceYoutube");
-  return t("common.loading");
-}
-
 function ControlsDock({
   track,
   panel,
@@ -259,7 +253,6 @@ export function FullscreenPlayer() {
   const t = useT();
   const open = usePlayer((s) => s.fullscreen);
   const panel = usePlayer((s) => s.panel);
-  const source = usePlayer((s) => s.source);
   const error = usePlayer((s) => s.error);
   const track = usePlayer((s) => currentTrack(s));
   const { animatedBackground } = useLyricsStyle();
@@ -309,7 +302,7 @@ export function FullscreenPlayer() {
       <header
         onTouchStart={onTouchStart}
         onTouchEnd={onTouchEnd}
-        style={{ paddingTop: "max(env(safe-area-inset-top), 12px)" }}
+        style={{ paddingTop: "max(calc(env(safe-area-inset-top) + 8px), 20px)" }}
         className="relative z-10 flex shrink-0 items-start justify-between gap-2 px-4 md:px-8 md:pt-5"
       >
         <button
@@ -322,12 +315,14 @@ export function FullscreenPlayer() {
           <ChevronDown className="size-5" />
         </button>
         <div className="pointer-events-none min-w-0 flex-1 text-center">
-          <p className="truncate text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-            {lyricsStage ? "Marea" : sourceLabel(source, t)}
-          </p>
-          <p className="mt-1 truncate text-[11px] text-muted-foreground/55">
-            {lyricsStage ? track.title : "Marea"}
-          </p>
+          {lyricsStage && (
+            <>
+              <p className="truncate text-[11px] font-semibold uppercase tracking-[0.16em] text-foreground/70">
+                Marea
+              </p>
+              <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{track.title}</p>
+            </>
+          )}
         </div>
         <div className="flex shrink-0 items-center gap-2">
           {lyricsStage && <KaraokeButton compact />}
@@ -374,36 +369,38 @@ export function FullscreenPlayer() {
                 panel && "max-md:hidden",
               )}
             >
-              <Cover
-                src={big}
-                priority
-                sizes="(max-width: 768px) 70vw, 390px"
-                className="aspect-square w-full max-w-[min(70vw,34vh)] rounded-[24px] shadow-[0_30px_90px_-25px_rgba(0,0,0,0.85)] ring-1 ring-white/12 md:max-w-[min(390px,42vh)]"
-              />
-              <div className="mt-5 flex w-full max-w-[390px] items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <h2 className="truncate text-[20px] font-bold tracking-[-0.02em] md:text-[23px]">
-                    {track.title}
-                  </h2>
-                  <ArtistLinks
-                    track={track}
-                    className="mt-0.5 block truncate text-[14px] text-muted-foreground md:text-[15px]"
-                  />
-                  <div className="mt-2">
-                    <BackgroundBadge track={track} />
+              <div className="flex w-full max-w-[min(78vw,36vh)] flex-col items-center md:max-w-[min(390px,42vh)]">
+                <Cover
+                  src={big}
+                  priority
+                  sizes="(max-width: 768px) 78vw, 390px"
+                  className="aspect-square w-full rounded-[24px] shadow-[0_30px_90px_-25px_rgba(0,0,0,0.85)] ring-1 ring-white/12"
+                />
+                <div className="mt-5 flex w-full items-center justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <h2 className="truncate text-[20px] font-bold tracking-[-0.02em] md:text-[23px]">
+                      {track.title}
+                    </h2>
+                    <ArtistLinks
+                      track={track}
+                      className="mt-0.5 block truncate text-[14px] text-muted-foreground md:text-[15px]"
+                    />
+                    <div className="mt-2">
+                      <BackgroundBadge track={track} />
+                    </div>
                   </div>
-                </div>
-                <div className="flex shrink-0 items-center gap-1">
-                  <LikeButton
-                    track={track}
-                    className="marea-liquid size-11 rounded-full"
-                    size="size-[18px]"
-                  />
-                  <DislikeButton
-                    track={track}
-                    className="marea-liquid size-11 rounded-full"
-                    size="size-[18px]"
-                  />
+                  <div className="flex shrink-0 items-center gap-1">
+                    <LikeButton
+                      track={track}
+                      className="marea-liquid size-11 rounded-full"
+                      size="size-[18px]"
+                    />
+                    <DislikeButton
+                      track={track}
+                      className="marea-liquid size-11 rounded-full"
+                      size="size-[18px]"
+                    />
+                  </div>
                 </div>
               </div>
             </div>

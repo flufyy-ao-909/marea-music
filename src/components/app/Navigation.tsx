@@ -164,11 +164,11 @@ export function Sidebar() {
   );
 }
 
-export function BottomNav() {
+export function BottomNav({ glass = true }: { glass?: boolean }) {
   const t = useT();
   return (
     <div
-      className="marea-liquid relative z-20 shrink-0 rounded-t-[22px] md:hidden"
+      className={cn("relative z-20 shrink-0 md:hidden", glass && "marea-liquid rounded-t-[22px]")}
       style={{ paddingBottom: "max(env(safe-area-inset-bottom), 6px)" }}
     >
       <nav

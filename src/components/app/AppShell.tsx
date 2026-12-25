@@ -27,6 +27,7 @@ import { loadLocale } from "@/lib/i18n";
 import { loadLyricsStyle } from "@/lib/player/lyrics-style";
 import { player } from "@/lib/player/engine";
 import { useCloudSync } from "@/lib/sync";
+import { cn } from "@/lib/utils";
 import { useClaimInvite } from "@/lib/social/invites-queries";
 import { LEGAL_VERSION } from "@/lib/verification/age";
 
@@ -285,9 +286,14 @@ export function AppShell({ children }: { children: ReactNode }) {
           </main>
         </div>
       </div>
-      <div className="relative z-30 shrink-0">
+      <div
+        className={cn(
+          "relative z-30 shrink-0 overflow-hidden rounded-t-[22px]",
+          playingTrack && "marea-liquid",
+        )}
+      >
         <MiniPlayer />
-        <BottomNav />
+        <BottomNav glass={!playingTrack} />
       </div>
       <FullscreenPlayer />
       <EqualizerDialog />
