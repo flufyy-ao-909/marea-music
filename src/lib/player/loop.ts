@@ -4,5 +4,8 @@
 export function isLoopWrap(from: number, to: number, duration: number, manual = false): boolean {
   if (manual) return false;
   if (!Number.isFinite(duration) || duration <= 2) return false;
-  return from > 3 && to < 1.5 && from - to > 2;
+  // Any backward jump after the track has started is the loop wrapping. The
+  // event can arrive a little late on a locked phone, so `to` may already be
+  // past the first second; manual seeks are excluded by the caller's flag.
+  return from > 3 && from - to > 2;
 }

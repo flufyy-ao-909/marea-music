@@ -138,6 +138,88 @@ export async function browserBinding(): Promise<BrowserBinding | null> {
   }
 }
 
+interface BrowserCookie {
+  name: string;
+  value: string;
+  domain: string;
+  path: string;
+  secure: boolean;
+  httpOnly?: boolean;
+  expires?: number;
+}
+
+// YouTube asks datacenter addresses to sign in ("Sign in to confirm you're not
+// a bot"). Cookies from a signed-in session are the only thing that lifts that
+// check from Cloudflare's browser without another machine. The secret accepts
+// a Netscape cookies.txt (plain or base64) or a Cookie header value.
+export function parseCookieSecret(raw: string): BrowserCookie[] {
+  let text = raw.trim();
+  if (!text) return [];
+  if (!/[\t;]/.test(text) && /^[A-Za-z0-9+/=_-]+$/.test(text)) {
+    try {
+      text = atob(text.replace(/-/g, "+").replace(/_/g, "/"));
+    } catch {
+      // Not base64: keep the plain value.
+    }
+  }
+  const cookies: BrowserCookie[] = [];
+  for (const original of text.split(/\r?\n/)) {
+    let line = original.trim();
+    if (!line) continue;
+    let httpOnly = false;
+    if (line.startsWith("#HttpOnly_")) {
+      httpOnly = true;
+      line = line.slice("#HttpOnly_".length);
+    } else if (line.startsWith("#")) {
+      continue;
+    }
+    const parts = line.split("\t");
+    if (parts.length >= 7) {
+      const [domain = "", , path = "/", secure = "", expires = "", name = "", ...rest] = parts;
+      const host = domain.trim();
+      if (!host || !/(^|\.)(youtube\.com|google\.com)$/i.test(host)) continue;
+      const expiry = Number(expires);
+      cookies.push({
+        name: name.trim(),
+        value: rest.join("\t"),
+        domain: host,
+        path: path.trim() || "/",
+        secure: secure.trim().toUpperCase() === "TRUE",
+        ...(httpOnly ? { httpOnly: true } : {}),
+        ...(Number.isFinite(expiry) && expiry > 0 ? { expires: expiry } : {}),
+      });
+      continue;
+    }
+    if (!line.includes("=")) continue;
+    for (const pair of line.split(";")) {
+      const eq = pair.indexOf("=");
+      if (eq <= 0) continue;
+      cookies.push({
+        name: pair.slice(0, eq).trim(),
+        value: pair.slice(eq + 1).trim(),
+        domain: ".youtube.com",
+        path: "/",
+        secure: true,
+        httpOnly: true,
+      });
+    }
+  }
+  return cookies.filter((cookie) => cookie.name);
+}
+
+async function youtubeCookies(): Promise<BrowserCookie[]> {
+  const specifier = "cloudflare:workers";
+  try {
+    const mod = (await import(/* @vite-ignore */ specifier)) as {
+      env?: Record<string, unknown>;
+    };
+    const raw = mod.env?.["MAREA_YT_COOKIES"];
+    return typeof raw === "string" ? parseCookieSecret(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
 async function visitorDataInPage(): Promise<string> {
   for (const credentials of ["include", "omit"] as const) {
     try {
@@ -567,11 +649,14 @@ export async function browserDownload(
     }
     try {
       const cookiePage = page as unknown as {
-        setCookie?: (...cookies: Record<string, string>[]) => Promise<void>;
+        setCookie?: (...cookies: unknown[]) => Promise<void>;
       };
+      const sessionCookies = await youtubeCookies();
+      if (sessionCookies.length === 0) notes.push("no session cookies");
       await cookiePage.setCookie?.(
         { name: "CONSENT", value: "YES+cb.20240101-00-p0.en+FX+000", domain: ".youtube.com" },
         { name: "SOCS", value: "CAI", domain: ".youtube.com" },
+        ...sessionCookies,
       );
     } catch {
       // Cookies are best-effort; the API still works without them.

@@ -755,6 +755,7 @@ class PlayerEngine {
         if (!currentTrack(now) || currentTrack(now)?.id !== currentId) return;
         if (nextNow === null || now.queue[nextNow]?.id !== stream.trackId) return;
         this.prefetched = stream;
+        this.advanceWhenPrefetched();
       })
       .finally(() => {
         if (this.prefetchingFor === track.id) this.prefetchingFor = null;
@@ -781,6 +782,30 @@ class PlayerEngine {
       return stream?.url ? { trackId: track.id, videoId, url: stream.url } : null;
     } catch {
       return null;
+    }
+  }
+
+  // A locked phone waits for the next loop event to swap in the next stream,
+  // because iOS only accepts the source change inside that media event. When
+  // the prefetched URL lands after the wrap, jump to the end of the looping
+  // track so that event arrives now instead of after a whole extra play.
+  private advanceWhenPrefetched() {
+    if (!this.pendingAdvance || !this.prefetched) return;
+    const s = getPlayerState();
+    const next = nextIndex(s.queue.length, s.index, s.repeat === "one" ? "all" : s.repeat);
+    if (next === null || s.queue[next]?.id !== this.prefetched.trackId) return;
+    if (this.src() !== "stream" || !this.audio.loop || this.audio.paused) return;
+    if (!document.hidden) {
+      this.pendingAdvance = false;
+      this.next(true);
+      return;
+    }
+    const duration = this.knownDuration(this.audio.duration);
+    if (duration <= 2 || this.audio.currentTime >= duration - 1.5) return;
+    try {
+      this.audio.currentTime = Math.max(0, duration - 0.3);
+    } catch {
+      // Seeking is best-effort while the new stream is loading.
     }
   }
 
