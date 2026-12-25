@@ -111,11 +111,12 @@ function Band({
 }
 
 export function EqualizerPanel() {
-  const { eqEnabled, eqMobile, eqGains, eqCustom } = usePlayer((s) => ({
+  const { eqEnabled, eqMobile, eqGains, eqCustom, source } = usePlayer((s) => ({
     eqEnabled: s.eqEnabled,
     eqMobile: s.eqMobile,
     eqGains: s.eqGains,
     eqCustom: s.eqCustom,
+    source: s.source,
   }));
   const eqAvailable = player().canEqualize();
   const mobile = player().isMobilePlayback();
@@ -201,6 +202,11 @@ export function EqualizerPanel() {
             Volver al modo directo
           </button>
         </div>
+      )}
+      {source === "youtube" && (
+        <p className="rounded-[10px] bg-fill px-3 py-2 text-[12px] text-muted-foreground">
+          Esta canción se reproduce desde YouTube y el ecualizador no puede procesarla.
+        </p>
       )}
       <div className="no-scrollbar -mx-1 flex justify-between gap-0.5 overflow-x-auto px-1">
         {EQ_BANDS.map((hz, i) => (

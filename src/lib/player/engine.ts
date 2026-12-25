@@ -1,12 +1,12 @@
-// Browser player: every catalog plays as native media from its resolved
-// stream, so playback keeps working with the screen locked or in another app.
-// The Web Audio graph adds the 10-band equalizer.
+// Browser player: direct catalog audio through Web Audio (10-band equalizer),
+// with the hidden YouTube embed as the last-resort fallback.
 import { catalog } from "@/lib/catalog/catalog";
 import { audioProxyUrl } from "@/lib/player/audio-proxy";
 import { toClientTrack, largeCover, type Track } from "@/lib/music/model";
 import { EQ_BANDS, EQ_BAND_Q, eqPreampDb, isEqActive } from "./equalizer";
 import { currentTrack, getPlayerState, setPlayerState, type PlayerState } from "./store";
 import { isYoutubeId, nextIndex, previousIndex, shuffleAround } from "./queue";
+import { YoutubeBackend } from "./youtube";
 import { PlayTracker } from "./telemetry";
 import { isIOSDevice, isMobilePlaybackDevice } from "./platform";
 import { isLoopWrap } from "./loop";
@@ -22,9 +22,12 @@ class PlayerEngine {
   private ctx: AudioContext | null = null;
   private filters: BiquadFilterNode[] = [];
   private preamp: GainNode | null = null;
+  private yt: YoutubeBackend;
   private token = 0;
+  private ytTimer: ReturnType<typeof setInterval> | null = null;
   private tracker = new PlayTracker();
   private radioLoading = false;
+  private fallbackVideoId: string | null = null;
   private readonly mobilePlayback = isMobilePlaybackDevice();
   private lastNativeTime = 0;
   private prefetched: PrefetchedStream | null = null;
@@ -209,17 +212,61 @@ class PlayerEngine {
         void this.startNative(this.nativeUrl, "stream", this.token, true);
         return;
       }
-      // Keep the queue moving when a stream dies while the screen is locked; the
-      // cap stops a queue of dead streams from skipping forever.
-      setPlayerState({
-        buffering: false,
-        isPlaying: false,
-        error: "Esta canción no se puede reproducir.",
-      });
-      if (document.hidden && this.backgroundSkips < 2) {
-        this.backgroundSkips += 1;
-        this.next(true, true);
+      // The hidden YouTube embed pauses itself as soon as the page is hidden, so
+      // on a phone it cannot cover a locked screen. Mobile stays on the media
+      // element and either retries or skips. The cap keeps a queue of dead
+      // streams from skipping forever.
+      if (this.mobilePlayback) {
+        if (!document.hidden && this.fallbackVideoId) {
+          void this.playIframe(this.fallbackVideoId, this.token);
+          return;
+        }
+        setPlayerState({
+          buffering: false,
+          isPlaying: false,
+          error: "Esta canción no se puede reproducir.",
+        });
+        if (document.hidden && this.backgroundSkips < 2) {
+          this.backgroundSkips += 1;
+          this.next(true, true);
+        }
+        return;
       }
+      // A signed URL can expire or be missing for a track: try the hidden
+      // YouTube embed before resolving the track again.
+      if (this.src() === "stream" && this.fallbackVideoId) {
+        void this.playIframe(this.fallbackVideoId, this.token);
+      } else {
+        void this.playFallback(track, this.token);
+      }
+    });
+    // YouTube's player keeps its state after a track moves to the native stream;
+    // a late ended/paused event from the old video must not advance the queue or
+    // pause the song that is playing from Marea.
+    this.yt = new YoutubeBackend({
+      onPlaying: () => {
+        if (this.src() === "youtube") this.onPlaying();
+      },
+      onPaused: () => {
+        if (this.src() === "youtube") this.onPaused();
+      },
+      onEnded: () => {
+        if (this.src() === "youtube") this.onEnded();
+      },
+      onBuffering: () => {
+        if (this.src() === "youtube") setPlayerState({ buffering: true });
+      },
+      onError: () => {
+        if (this.src() !== "youtube") return;
+        setPlayerState({
+          buffering: false,
+          isPlaying: false,
+          error: "Esta canción no se puede reproducir.",
+        });
+        setTimeout(() => {
+          if (this.src() === "youtube" && getPlayerState().error) this.next(true);
+        }, 1500);
+      },
     });
     this.applyVolume();
     this.setupMediaSession();
@@ -340,6 +387,7 @@ class PlayerEngine {
     const { volume, muted } = getPlayerState();
     this.audio.volume = volume;
     this.audio.muted = muted;
+    this.yt.setVolume(volume, muted);
   }
 
   // Must run inside the user's tap/click so mobile browsers allow sound.
@@ -468,8 +516,9 @@ class PlayerEngine {
       source: null,
       isPlaying: false,
     });
+    this.fallbackVideoId = null;
     // Metadata and the lock screen move on when the new stream is actually
-    // ready (see startNative). Announcing the next title while the
+    // ready (see startNative / playIframe). Announcing the next title while the
     // old track is still audible made a locked phone show one song and play
     // another during the lookup.
     await this.playFallback(track, token);
@@ -583,35 +632,60 @@ class PlayerEngine {
     // their own audio URL and play through the native media element, which is
     // what keeps working with the screen locked.
     if (track.audioUrl) {
+      this.fallbackVideoId = null;
       await this.startNative(track.audioUrl, "stream", token, false, 0, true, true);
+      return;
+    }
+    const prefetched = this.prefetched?.trackId === track.id ? this.prefetched : null;
+    if (prefetched) {
+      if (token !== this.token) return;
+      this.prefetched = null;
+      this.fallbackVideoId = prefetched.videoId;
+      await this.startNative(prefetched.url, "stream", token);
       return;
     }
     const videoId = await this.resolveVideoId(track);
     if (token !== this.token) return;
     if (!videoId) {
-      // An unresolvable track has no source to swap in, so stop any previous
-      // audio instead of leaving it playing.
+      // Unlike the async stream lookup, an unresolvable track has no later
+      // source swap, so stop any previous audio instead of leaving it playing.
       this.audio.pause();
       this.loading = false;
       setPlayerState({ buffering: false, error: "Esta canción no se puede reproducir." });
       return;
     }
-    // YouTube catalog tracks play as native audio from the resolved stream, so
-    // the media session keeps them alive with the screen locked or in another app.
+    this.fallbackVideoId = videoId;
+    // Do not pause or remove the current source while the stream is being
+    // resolved: if the page is hidden, that ends the iOS audio session before
+    // the new URL exists. startNative swaps the source when it is ready.
     try {
       const stream = await catalog.stream(videoId, this.preferredCodec());
       if (token !== this.token) return;
-      if (!stream?.url) throw new Error("stream unavailable");
-      await this.startNative(stream.url, "stream", token);
+      if (stream?.url) {
+        await this.startNative(stream.url, "stream", token);
+        return;
+      }
     } catch {
-      if (token !== this.token) return;
+      // YouTube may refuse direct audio; the hidden embed is still available.
+    }
+    if (token !== this.token) return;
+    // Not every track resolves: the catalog resolver is bot-checked from a
+    // Worker's address for a lot of licensed music. The hidden YouTube embed
+    // is the fallback that keeps those songs playing.
+    if (this.mobilePlayback && document.hidden) {
       this.loading = false;
       setPlayerState({
         buffering: false,
         isPlaying: false,
         error: "Esta canción no se puede reproducir.",
       });
+      if (this.backgroundSkips < 2) {
+        this.backgroundSkips += 1;
+        this.next(true, true);
+      }
+      return;
     }
+    await this.playIframe(videoId, token);
   }
 
   // Start a stream URL that was resolved while the current track was playing.
@@ -624,6 +698,9 @@ class PlayerEngine {
     const token = ++this.token;
     this.prefetched = null;
     this.loading = false;
+    this.yt.pause();
+    if (this.ytTimer) clearInterval(this.ytTimer);
+    this.ytTimer = null;
     this.tracker.start(track, s.context);
     this.updateMetadata(track);
     setPlayerState({
@@ -634,6 +711,7 @@ class PlayerEngine {
       error: null,
       isPlaying: false,
     });
+    this.fallbackVideoId = prefetched.videoId;
     void this.startNative(prefetched.url, "stream", token);
     return true;
   }
@@ -650,9 +728,8 @@ class PlayerEngine {
     if (next === null) return;
     const track = s.queue[next];
     const current = currentTrack(s);
-    // Native tracks already have their URL, so there is no asynchronous stream
-    // lookup left to warm up.
-    if (!track || track.audioUrl || !current || current.audioUrl || track.id === current.id) return;
+    // Uploads are not in the YouTube catalog, so there is no stream to warm up.
+    if (!track || track.audioUrl || !current || track.id === current.id) return;
     if (this.prefetched?.trackId === track.id || this.prefetchingFor === track.id) return;
     this.prefetchingFor = track.id;
     const currentId = current.id;
@@ -706,8 +783,36 @@ class PlayerEngine {
     this.onEnded();
   }
 
+  private async playIframe(videoId: string, token: number) {
+    this.loading = false;
+    this.audio.pause();
+    this.audio.removeAttribute("src");
+    setPlayerState({ source: "youtube" });
+    const track = currentTrack();
+    if (track) this.updateMetadata(track);
+    const { volume, muted } = getPlayerState();
+    try {
+      await this.yt.load(videoId, volume, muted);
+    } catch {
+      if (token === this.token)
+        setPlayerState({ buffering: false, error: "No se pudo cargar la canción." });
+      return;
+    }
+    if (token !== this.token) return;
+    if (this.ytTimer) clearInterval(this.ytTimer);
+    this.ytTimer = setInterval(() => {
+      if (this.src() !== "youtube") return;
+      const d = this.yt.durationMs();
+      setPlayerState({ positionMs: this.yt.positionMs(), ...(d > 0 ? { durationMs: d } : {}) });
+      this.tracker.tick(getPlayerState().isPlaying);
+    }, 500);
+  }
+
   private stopBackends(keepAudio = false) {
     if (!keepAudio) this.audio.pause();
+    this.yt.pause();
+    if (this.ytTimer) clearInterval(this.ytTimer);
+    this.ytTimer = null;
   }
 
   // ---- events ------------------------------------------------------------
@@ -758,13 +863,15 @@ class PlayerEngine {
   pause() {
     this.explicitPause = true;
     this.stopKeepAlive();
-    this.audio.pause();
+    if (this.src() === "youtube") this.yt.pause();
+    else this.audio.pause();
   }
 
   resume() {
     this.unlock();
     const s = getPlayerState();
-    if (s.source === "stream") void this.audio.play().catch(() => undefined);
+    if (s.source === "youtube") this.yt.play();
+    else if (s.source === "stream") void this.audio.play().catch(() => undefined);
     // A tap on play while the stream is still being resolved must wait for the
     // pending lookup. Starting it again threw away the work in flight and, on
     // the first play of a phone, kept the song loading forever.
@@ -850,7 +957,8 @@ class PlayerEngine {
     this.manualSeekUntil = Date.now() + 1_500;
     const s = getPlayerState();
     if (ms < s.positionMs) this.tracker.seekBack();
-    if (this.isNative()) this.audio.currentTime = ms / 1000;
+    if (s.source === "youtube") this.yt.seek(ms);
+    else if (this.isNative()) this.audio.currentTime = ms / 1000;
     setPlayerState({ positionMs: ms });
   }
 
