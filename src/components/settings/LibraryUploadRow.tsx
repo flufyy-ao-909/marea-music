@@ -36,10 +36,10 @@ export function LibraryUploadRow() {
       type="button"
       onClick={() => void upload()}
       disabled={busy}
-      className="flex w-full items-center justify-between gap-4 rounded-[15px] px-4 py-3.5 text-left transition-colors hover:bg-white/[0.045] disabled:opacity-60"
+      className="flex w-full items-center justify-between gap-4 rounded-[15px] px-4 py-3.5 text-left transition-colors hover:bg-foreground/[0.045] disabled:opacity-60"
     >
       <span className="flex min-w-0 items-center gap-3">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-white/[0.06]">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-foreground/[0.06]">
           <CloudUpload className="size-4 text-muted-foreground" />
         </span>
         <span>

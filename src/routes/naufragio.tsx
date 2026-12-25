@@ -10,8 +10,8 @@ export const Route = createFileRoute("/naufragio")({
 function ShipwreckPage() {
   return (
     <div className="mx-auto flex min-h-[70vh] max-w-2xl flex-col items-center justify-center px-5 text-center md:px-8">
-      <span className="flex size-14 items-center justify-center rounded-full border border-white/10 bg-white/[0.03]">
-        <LifeBuoy className="size-6 text-white/60" />
+      <span className="flex size-14 items-center justify-center rounded-full border border-foreground/10 bg-foreground/[0.03]">
+        <LifeBuoy className="size-6 text-foreground/60" />
       </span>
       <p className="mt-4 text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground/60">
         Zona sin cartografiar
@@ -27,13 +27,13 @@ function ShipwreckPage() {
       <div className="mt-7 flex flex-wrap justify-center gap-2">
         <Link
           to="/"
-          className="inline-flex h-10 items-center gap-2 rounded-[9px] bg-headline px-4 text-[13px] font-semibold text-[#111308]"
+          className="inline-flex h-10 items-center gap-2 rounded-[9px] bg-headline px-4 text-[13px] font-semibold text-background"
         >
           <Waves className="size-4" /> Volver a la orilla
         </Link>
         <Link
           to="/archivo"
-          className="inline-flex h-10 items-center gap-2 rounded-[9px] border border-white/15 px-4 text-[13px] font-semibold text-white/80"
+          className="inline-flex h-10 items-center gap-2 rounded-[9px] border border-foreground/15 px-4 text-[13px] font-semibold text-foreground/80"
         >
           <Compass className="size-4" /> El archivo
         </Link>

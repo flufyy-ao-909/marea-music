@@ -53,7 +53,7 @@ function Uploads() {
           <h1 className="flex items-center gap-2.5 font-display text-[34px] font-bold tracking-[-0.045em] md:text-[46px]">
             <Upload className="size-7 md:size-9" /> Subidas
           </h1>
-          <p className="mt-1 max-w-xl text-[13px] leading-relaxed text-white/45 md:text-[14px]">
+          <p className="mt-1 max-w-xl text-[13px] leading-relaxed text-foreground/45 md:text-[14px]">
             Música de la comunidad: demos, maquetas y canciones que no están en el catálogo. Sube la
             tuya y deja que la escuche todo el mundo.
           </p>
@@ -61,14 +61,14 @@ function Uploads() {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="inline-flex h-10 items-center gap-2 rounded-[11px] bg-headline px-4 text-[13px] font-semibold text-[#111308] transition-transform active:scale-[0.97]"
+          className="inline-flex h-10 items-center gap-2 rounded-[11px] bg-headline px-4 text-[13px] font-semibold text-background transition-transform active:scale-[0.97]"
         >
           <Upload className="size-4" /> Subir música
         </button>
       </div>
 
       {uploads.isLoading ? (
-        <p className="mt-7 flex items-center gap-2 px-5 text-[13px] text-white/40 md:px-8">
+        <p className="mt-7 flex items-center gap-2 px-5 text-[13px] text-foreground/40 md:px-8">
           <Loader2 className="size-4 animate-spin" /> Cargando subidas…
         </p>
       ) : uploads.isError ? (
@@ -117,20 +117,20 @@ function Uploads() {
                       isActive ? "opacity-100" : "opacity-0 group-hover:opacity-100",
                     )}
                   >
-                    <span className="flex size-11 items-center justify-center rounded-full bg-headline text-[#101208]">
+                    <span className="flex size-11 items-center justify-center rounded-full bg-headline text-background">
                       <Play className="size-4 translate-x-px fill-current" />
                     </span>
                   </button>
-                  <span className="absolute bottom-1.5 right-1.5 rounded bg-black/60 px-1.5 py-0.5 text-[10px] font-medium text-white/80">
+                  <span className="absolute bottom-1.5 right-1.5 rounded bg-black/60 px-1.5 py-0.5 text-[10px] font-medium text-foreground/80">
                     {upload.duration_ms ? formatTime(upload.duration_ms) : "—"}
                   </span>
                 </div>
                 <div className="mt-2 flex items-start justify-between gap-1">
                   <div className="min-w-0">
-                    <p className="truncate text-[13px] font-semibold text-white/90">
+                    <p className="truncate text-[13px] font-semibold text-foreground/90">
                       {upload.title}
                     </p>
-                    <p className="truncate text-[11.5px] text-white/40">
+                    <p className="truncate text-[11.5px] text-foreground/40">
                       {upload.artist || upload.display_name || upload.username || "Marea"}
                       {upload.username ? ` · @${upload.username}` : ""}
                     </p>
@@ -140,7 +140,7 @@ function Uploads() {
                       type="button"
                       onClick={() => remove.mutate(upload)}
                       aria-label={`Eliminar ${upload.title}`}
-                      className="shrink-0 rounded p-1 text-white/35 transition-colors hover:text-[#ff8a8a]"
+                      className="shrink-0 rounded p-1 text-foreground/35 transition-colors hover:text-[#ff8a8a]"
                     >
                       <Trash2 className="size-3.5" />
                     </button>
@@ -213,7 +213,7 @@ function UploadDialog({
           }}
         >
           <label className="block">
-            <span className="text-[12px] font-medium text-white/60">Título</span>
+            <span className="text-[12px] font-medium text-foreground/60">Título</span>
             <input
               value={title}
               onChange={(event) => setTitle(event.target.value)}
@@ -224,7 +224,7 @@ function UploadDialog({
           </label>
           <div className="grid grid-cols-2 gap-2">
             <label className="block">
-              <span className="text-[12px] font-medium text-white/60">Artista</span>
+              <span className="text-[12px] font-medium text-foreground/60">Artista</span>
               <input
                 value={artist}
                 onChange={(event) => setArtist(event.target.value)}
@@ -234,7 +234,7 @@ function UploadDialog({
               />
             </label>
             <label className="block">
-              <span className="text-[12px] font-medium text-white/60">Género</span>
+              <span className="text-[12px] font-medium text-foreground/60">Género</span>
               <input
                 value={genre}
                 onChange={(event) => setGenre(event.target.value)}
@@ -249,7 +249,7 @@ function UploadDialog({
             <button
               type="button"
               onClick={() => audioInput.current?.click()}
-              className="flex h-10 items-center gap-2 truncate rounded-[10px] bg-fill px-3 text-left text-[12.5px] text-white/70 hover:bg-fill-hover"
+              className="flex h-10 items-center gap-2 truncate rounded-[10px] bg-fill px-3 text-left text-[12.5px] text-foreground/70 hover:bg-fill-hover"
             >
               <Music2 className="size-4 shrink-0" />
               <span className="truncate">{file ? file.name : "Audio (mp3, wav…)"}</span>
@@ -257,7 +257,7 @@ function UploadDialog({
             <button
               type="button"
               onClick={() => coverInput.current?.click()}
-              className="flex h-10 items-center gap-2 truncate rounded-[10px] bg-fill px-3 text-left text-[12.5px] text-white/70 hover:bg-fill-hover"
+              className="flex h-10 items-center gap-2 truncate rounded-[10px] bg-fill px-3 text-left text-[12.5px] text-foreground/70 hover:bg-fill-hover"
             >
               <Upload className="size-4 shrink-0" />
               <span className="truncate">{cover ? cover.name : "Portada (opcional)"}</span>
@@ -278,14 +278,14 @@ function UploadDialog({
             onChange={(event) => setCover(event.target.files?.[0] ?? null)}
           />
 
-          <p className="text-[11px] leading-relaxed text-white/35">
+          <p className="text-[11px] leading-relaxed text-foreground/35">
             Solo sube música que sea tuya o que tengas permiso para compartir. Máximo 30 MB.
           </p>
 
           <button
             type="submit"
             disabled={!file || !title.trim() || upload.isPending}
-            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-[10px] bg-headline text-[13px] font-semibold text-[#111308] transition-transform active:scale-[0.98] disabled:opacity-40"
+            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-[10px] bg-headline text-[13px] font-semibold text-background transition-transform active:scale-[0.98] disabled:opacity-40"
           >
             {upload.isPending ? (
               <>

@@ -67,14 +67,14 @@ export function InstallRow() {
       type="button"
       onClick={() => void run()}
       disabled={busy || installed}
-      className="flex w-full items-center justify-between gap-4 rounded-[15px] px-4 py-3.5 text-left transition-colors hover:bg-white/[0.045] disabled:cursor-default"
+      className="flex w-full items-center justify-between gap-4 rounded-[15px] px-4 py-3.5 text-left transition-colors hover:bg-foreground/[0.045] disabled:cursor-default"
     >
       <span className="flex min-w-0 items-center gap-3">
         <span
           className={
             installed
               ? "flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-accent/15 text-accent"
-              : "flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-white/[0.06]"
+              : "flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-foreground/[0.06]"
           }
         >
           <Smartphone className="size-4 text-muted-foreground" />

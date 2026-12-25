@@ -26,7 +26,7 @@ export function StoriesBar() {
           onClick={() => setComposing(true)}
           className="flex w-[68px] shrink-0 flex-col items-center gap-1.5"
         >
-          <span className="flex size-[58px] items-center justify-center rounded-full border border-dashed border-white/20 bg-white/[0.04] text-muted-foreground">
+          <span className="flex size-[58px] items-center justify-center rounded-full border border-dashed border-foreground/20 bg-foreground/[0.04] text-muted-foreground">
             <Plus className="size-5" />
           </span>
           <span className="truncate text-[10.5px] text-muted-foreground">Tu historia</span>
@@ -76,7 +76,7 @@ export function StoriesBar() {
           onClick={() => setOpen(null)}
         >
           <div
-            className="relative w-full max-w-sm overflow-hidden rounded-[20px] border border-white/10 bg-[#101210]"
+            className="relative w-full max-w-sm overflow-hidden rounded-[20px] border border-foreground/10 bg-card"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="flex items-center justify-between px-4 py-3">
@@ -96,7 +96,7 @@ export function StoriesBar() {
                       setOpen(null);
                     }}
                     aria-label="Borrar historia"
-                    className="inline-flex size-8 items-center justify-center rounded-[8px] text-muted-foreground hover:bg-white/10 hover:text-foreground"
+                    className="inline-flex size-8 items-center justify-center rounded-[8px] text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
                   >
                     <Trash2 className="size-4" />
                   </button>
@@ -105,7 +105,7 @@ export function StoriesBar() {
                   type="button"
                   onClick={() => setOpen(null)}
                   aria-label="Cerrar"
-                  className="inline-flex size-8 items-center justify-center rounded-[8px] text-muted-foreground hover:bg-white/10 hover:text-foreground"
+                  className="inline-flex size-8 items-center justify-center rounded-[8px] text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
                 >
                   <X className="size-4" />
                 </button>
@@ -119,7 +119,7 @@ export function StoriesBar() {
                 <p className="whitespace-pre-wrap text-[15px] leading-relaxed">{open.caption}</p>
               )}
               {open.track && (
-                <div className="mt-3 flex items-center gap-3 rounded-[12px] border border-white/10 bg-white/[0.04] p-2.5">
+                <div className="mt-3 flex items-center gap-3 rounded-[12px] border border-foreground/10 bg-foreground/[0.04] p-2.5">
                   {open.track.coverUrl ? (
                     <Cover src={open.track.coverUrl} alt="" className="size-10 rounded-[7px]" />
                   ) : null}
@@ -144,7 +144,7 @@ export function StoriesBar() {
           onClick={() => setComposing(false)}
         >
           <form
-            className="w-full max-w-sm rounded-[20px] border border-white/10 bg-[#101210] p-4"
+            className="w-full max-w-sm rounded-[20px] border border-foreground/10 bg-card p-4"
             onClick={(event) => event.stopPropagation()}
             onSubmit={(event) => {
               event.preventDefault();
@@ -168,13 +168,13 @@ export function StoriesBar() {
               maxLength={200}
               rows={3}
               placeholder="¿Qué estás escuchando ahora?"
-              className="mt-3 w-full resize-none rounded-[10px] border border-white/10 bg-white/[0.04] px-3 py-2 text-[14px] outline-none placeholder:text-muted-foreground/60"
+              className="mt-3 w-full resize-none rounded-[10px] border border-foreground/10 bg-foreground/[0.04] px-3 py-2 text-[14px] outline-none placeholder:text-muted-foreground/60"
             />
             <input
               value={imageUrl}
               onChange={(event) => setImageUrl(event.target.value)}
               placeholder="Enlace a una imagen (opcional)"
-              className="mt-2 h-10 w-full rounded-[10px] border border-white/10 bg-white/[0.04] px-3 text-[13.5px] outline-none placeholder:text-muted-foreground/60"
+              className="mt-2 h-10 w-full rounded-[10px] border border-foreground/10 bg-foreground/[0.04] px-3 text-[13.5px] outline-none placeholder:text-muted-foreground/60"
             />
             <div className="mt-3 flex justify-end gap-2">
               <button
@@ -188,7 +188,7 @@ export function StoriesBar() {
                 type="submit"
                 disabled={publish.isPending || (!caption.trim() && !imageUrl.trim())}
                 className={cn(
-                  "h-9 rounded-[9px] bg-headline px-4 text-[13px] font-semibold text-[#111308] disabled:opacity-40",
+                  "h-9 rounded-[9px] bg-headline px-4 text-[13px] font-semibold text-background disabled:opacity-40",
                 )}
               >
                 Publicar

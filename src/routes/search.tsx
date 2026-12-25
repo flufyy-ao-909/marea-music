@@ -66,11 +66,11 @@ function Search() {
 
   return (
     <div className="pb-6">
-      <div className="sticky top-0 z-10 border-b border-white/[0.05] bg-background/85 px-5 pb-3 pt-5 backdrop-blur-xl md:px-7 md:pt-6">
+      <div className="sticky top-0 z-10 border-b border-foreground/[0.05] bg-background/85 px-5 pb-3 pt-5 backdrop-blur-xl md:px-7 md:pt-6">
         <h1 className="font-display text-[24px] font-semibold tracking-[-0.025em] md:text-[28px]">
           {t("search.title")}
         </h1>
-        <label className="mt-2.5 flex h-10 max-w-2xl items-center gap-2.5 rounded-[8px] bg-white/[0.05] px-3 transition-colors focus-within:bg-white/[0.075] md:h-9 md:rounded-[6px]">
+        <label className="mt-2.5 flex h-10 max-w-2xl items-center gap-2.5 rounded-[8px] bg-foreground/[0.05] px-3 transition-colors focus-within:bg-foreground/[0.075] md:h-9 md:rounded-[6px]">
           <SearchIcon className="size-4 shrink-0 text-muted-foreground" />
           <input
             type="search"
@@ -86,7 +86,7 @@ function Search() {
               type="button"
               onClick={() => setQ("")}
               aria-label={t("search.clear")}
-              className="flex size-8 items-center justify-center rounded-full bg-white/10 text-muted-foreground transition-colors hover:text-foreground md:size-6"
+              className="flex size-8 items-center justify-center rounded-full bg-foreground/10 text-muted-foreground transition-colors hover:text-foreground md:size-6"
             >
               <X className="size-3" />
             </button>
@@ -102,8 +102,8 @@ function Search() {
               className={cn(
                 "h-9 shrink-0 rounded-[7px] px-3.5 text-[12px] font-medium transition-colors md:h-7 md:rounded-[6px] md:px-3 md:text-[11.5px]",
                 filter === item.id
-                  ? "bg-white/[0.09] text-white ring-1 ring-inset ring-white/10"
-                  : "bg-white/[0.045] text-muted-foreground hover:bg-white/[0.075] hover:text-foreground",
+                  ? "bg-foreground/[0.09] text-foreground ring-1 ring-inset ring-foreground/10"
+                  : "bg-foreground/[0.045] text-muted-foreground hover:bg-foreground/[0.075] hover:text-foreground",
               )}
             >
               {t(item.label)}
@@ -123,13 +123,13 @@ function Search() {
                 key={suggestion}
                 type="button"
                 onClick={() => setQ(suggestion)}
-                className="h-9 rounded-[7px] bg-white/[0.05] px-3.5 text-[12.5px] text-muted-foreground transition-colors hover:bg-white/[0.08] hover:text-foreground md:h-8 md:rounded-[6px] md:px-3 md:text-[12px]"
+                className="h-9 rounded-[7px] bg-foreground/[0.05] px-3.5 text-[12.5px] text-muted-foreground transition-colors hover:bg-foreground/[0.08] hover:text-foreground md:h-8 md:rounded-[6px] md:px-3 md:text-[12px]"
               >
                 {suggestion}
               </button>
             ))}
           </div>
-          <div className="mt-7 rounded-[8px] bg-white/[0.025] px-6 py-9 text-center">
+          <div className="mt-7 rounded-[8px] bg-foreground/[0.025] px-6 py-9 text-center">
             <SearchIcon className="mx-auto size-5 text-muted-foreground/60" />
             <p className="mt-2.5 text-[13.5px] font-medium">{t("search.emptyTitle")}</p>
             <p className="mx-auto mt-1 max-w-sm text-[12px] leading-relaxed text-muted-foreground">

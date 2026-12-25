@@ -20,7 +20,7 @@ export function LaunchStrip() {
   const founderPercent = Math.min(100, Math.round((foundersUsed / 100) * 100));
 
   return (
-    <section className="mx-5 mt-7 overflow-hidden rounded-[18px] border border-white/[0.08] bg-[linear-gradient(120deg,rgba(201,221,147,0.12),rgba(143,183,255,0.07)_55%,transparent)] md:mx-8">
+    <section className="mx-5 mt-7 overflow-hidden rounded-[18px] border border-foreground/[0.08] bg-[linear-gradient(120deg,rgba(201,221,147,0.12),rgba(143,183,255,0.07)_55%,transparent)] md:mx-8">
       <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-headline">
@@ -37,7 +37,7 @@ export function LaunchStrip() {
               : `Las cuentas de antes de 2027 se quedan con la etiqueta OG para siempre.`}
           </p>
           <div className="mt-2.5 flex items-center gap-2">
-            <div className="h-1.5 max-w-[220px] flex-1 overflow-hidden rounded-full bg-white/[0.08]">
+            <div className="h-1.5 max-w-[220px] flex-1 overflow-hidden rounded-full bg-foreground/[0.08]">
               <div
                 className="h-full rounded-full bg-[linear-gradient(90deg,#9de6d0,#c9dd93,#f5c26b)] transition-[width] duration-500"
                 style={{ width: `${founderPercent}%` }}
@@ -52,19 +52,19 @@ export function LaunchStrip() {
         <div className="flex items-center gap-2 sm:flex-col sm:items-stretch">
           <Link
             to="/invite"
-            className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-[9px] bg-headline px-3 text-[12.5px] font-semibold text-[#111308] transition-transform active:scale-[0.97] sm:h-9 sm:flex-none"
+            className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-[9px] bg-headline px-3 text-[12.5px] font-semibold text-background transition-transform active:scale-[0.97] sm:h-9 sm:flex-none"
           >
             <Gift className="size-3.5" /> Invitar
             <ArrowUpRight className="size-3.5" />
           </Link>
-          <span className="inline-flex h-10 items-center justify-center gap-1.5 rounded-[9px] border border-white/10 px-3 text-[11.5px] text-muted-foreground sm:h-9">
+          <span className="inline-flex h-10 items-center justify-center gap-1.5 rounded-[9px] border border-foreground/10 px-3 text-[11.5px] text-muted-foreground sm:h-9">
             <Sparkles className="size-3.5 text-accent" />
             {invites.data?.count ?? 0} invitaciones
           </span>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-white/[0.06] px-4 py-2.5 text-[11.5px] text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-foreground/[0.06] px-4 py-2.5 text-[11.5px] text-muted-foreground">
         <span className="inline-flex items-center gap-1.5">
           <Users className="size-3.5" /> {members} en Marea
         </span>

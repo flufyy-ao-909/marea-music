@@ -107,7 +107,7 @@ function Messages() {
         <h1 className="font-display text-[34px] font-bold tracking-[-0.045em] md:text-[46px]">
           Mensajes
         </h1>
-        <p className="mt-1 text-[13px] text-white/45 md:text-[14px]">
+        <p className="mt-1 text-[13px] text-foreground/45 md:text-[14px]">
           Habla con la gente de Marea.
         </p>
       </div>
@@ -127,13 +127,13 @@ function Messages() {
                 value={handle}
                 onChange={(event) => setHandle(event.target.value)}
                 placeholder="@usuario"
-                className="h-10 w-full rounded-[10px] border border-white/10 bg-white/[0.04] pl-9 pr-3 text-[13.5px] outline-none placeholder:text-muted-foreground/60"
+                className="h-10 w-full rounded-[10px] border border-foreground/10 bg-foreground/[0.04] pl-9 pr-3 text-[13.5px] outline-none placeholder:text-muted-foreground/60"
               />
             </div>
             <button
               type="submit"
               disabled={looking || !handle.trim()}
-              className="inline-flex h-10 items-center justify-center rounded-[10px] bg-white/[0.07] px-3 text-[13px] font-semibold disabled:opacity-40"
+              className="inline-flex h-10 items-center justify-center rounded-[10px] bg-foreground/[0.07] px-3 text-[13px] font-semibold disabled:opacity-40"
             >
               {looking ? <Loader2 className="size-4 animate-spin" /> : "Abrir"}
             </button>
@@ -158,8 +158,8 @@ function Messages() {
                     })
                   }
                   className={cn(
-                    "flex w-full items-center gap-3 rounded-[12px] px-2.5 py-2 text-left transition-colors hover:bg-white/[0.05]",
-                    partner?.id === conversation.userId && "bg-white/[0.07]",
+                    "flex w-full items-center gap-3 rounded-[12px] px-2.5 py-2 text-left transition-colors hover:bg-foreground/[0.05]",
+                    partner?.id === conversation.userId && "bg-foreground/[0.07]",
                   )}
                 >
                   <UserAvatar
@@ -191,7 +191,7 @@ function Messages() {
                         {conversation.lastBody}
                       </span>
                       {conversation.unread > 0 && (
-                        <span className="ml-auto flex size-[18px] shrink-0 items-center justify-center rounded-full bg-accent text-[10px] font-bold text-[#14180e]">
+                        <span className="ml-auto flex size-[18px] shrink-0 items-center justify-center rounded-full bg-accent text-[10px] font-bold text-background">
                           {conversation.unread}
                         </span>
                       )}
@@ -207,10 +207,10 @@ function Messages() {
           </div>
         </div>
 
-        <div className="flex min-h-0 flex-col rounded-[16px] border border-white/[0.07] bg-white/[0.02]">
+        <div className="flex min-h-0 flex-col rounded-[16px] border border-foreground/[0.07] bg-foreground/[0.02]">
           {partner ? (
             <>
-              <div className="flex items-center gap-2 border-b border-white/[0.06] px-3 py-2.5">
+              <div className="flex items-center gap-2 border-b border-foreground/[0.06] px-3 py-2.5">
                 <button
                   type="button"
                   onClick={() => setPartner(null)}
@@ -254,14 +254,14 @@ function Messages() {
                         <div
                           className={cn(
                             "max-w-[78%] rounded-[14px] px-3 py-2 text-[13.5px] leading-relaxed",
-                            mine ? "bg-headline text-[#111308]" : "bg-white/[0.07] text-white/90",
+                            mine ? "bg-headline text-background" : "bg-foreground/[0.07] text-foreground/90",
                           )}
                         >
                           {message.body}
                           <span
                             className={cn(
                               "mt-1 block text-right text-[10px]",
-                              mine ? "text-[#111308]/60" : "text-white/40",
+                              mine ? "text-background/60" : "text-foreground/40",
                             )}
                           >
                             {timeAgo(message.created_at)}
@@ -279,7 +279,7 @@ function Messages() {
               </div>
 
               <form
-                className="flex items-center gap-2 border-t border-white/[0.06] p-2.5"
+                className="flex items-center gap-2 border-t border-foreground/[0.06] p-2.5"
                 onSubmit={(event) => {
                   event.preventDefault();
                   if (!draft.trim()) return;
@@ -291,13 +291,13 @@ function Messages() {
                   onChange={(event) => setDraft(event.target.value)}
                   maxLength={1000}
                   placeholder="Escribe un mensaje…"
-                  className="h-10 min-w-0 flex-1 rounded-[10px] border border-white/10 bg-white/[0.04] px-3 text-[13.5px] outline-none placeholder:text-muted-foreground/60"
+                  className="h-10 min-w-0 flex-1 rounded-[10px] border border-foreground/10 bg-foreground/[0.04] px-3 text-[13.5px] outline-none placeholder:text-muted-foreground/60"
                 />
                 <button
                   type="submit"
                   disabled={send.isPending || !draft.trim()}
                   aria-label="Enviar"
-                  className="inline-flex size-10 items-center justify-center rounded-[10px] bg-headline text-[#111308] disabled:opacity-40"
+                  className="inline-flex size-10 items-center justify-center rounded-[10px] bg-headline text-background disabled:opacity-40"
                 >
                   {send.isPending ? (
                     <Loader2 className="size-4 animate-spin" />

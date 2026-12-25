@@ -32,7 +32,7 @@ export function UserAvatar({
     <span
       aria-hidden
       className={cn(
-        "flex items-center justify-center rounded-full bg-[linear-gradient(145deg,#c9dd93,#70864a)] font-bold text-[#14180e]",
+        "flex items-center justify-center rounded-full bg-[linear-gradient(145deg,#c9dd93,#70864a)] font-bold text-background",
         className,
       )}
       style={

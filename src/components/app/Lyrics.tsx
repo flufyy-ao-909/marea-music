@@ -165,7 +165,7 @@ const LyricRow = memo(function LyricRow({
         "lyrics-line max-w-[40ch] whitespace-pre-wrap",
         immersive && "max-w-[720px]",
         line.timeMs !== null &&
-          "cursor-pointer rounded-[6px] outline-none focus-visible:ring-2 focus-visible:ring-white/20",
+          "cursor-pointer rounded-[6px] outline-none focus-visible:ring-2 focus-visible:ring-foreground/20",
         background && "pl-3 font-medium",
         active ? "is-active text-foreground" : "hover:opacity-60",
       )}
@@ -319,8 +319,8 @@ export function LyricsView({ track, immersive = false }: { track: Track; immersi
       onClick={() => setShowTranslation((value) => !value)}
       title={translation.isError ? t("lyrics.translationError") : undefined}
       className={cn(
-        "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-black/20 px-3 text-[12px] font-semibold backdrop-blur-xl transition-colors hover:bg-white/10 disabled:opacity-40",
-        showTranslation && "border-white/25 bg-white/[0.12] text-foreground",
+        "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border border-foreground/10 bg-black/20 px-3 text-[12px] font-semibold backdrop-blur-xl transition-colors hover:bg-foreground/10 disabled:opacity-40",
+        showTranslation && "border-foreground/25 bg-foreground/[0.12] text-foreground",
       )}
     >
       <Languages className={cn("size-3.5", translation.isFetching && "animate-pulse")} />
@@ -411,7 +411,7 @@ export function LyricsView({ track, immersive = false }: { track: Track; immersi
           </div>
         ) : !lines.length ? (
           <div className="flex h-full flex-col items-center justify-center gap-4 px-6 text-center">
-            <span className="flex size-14 items-center justify-center rounded-full border border-white/[0.06] bg-white/[0.035] text-muted-foreground">
+            <span className="flex size-14 items-center justify-center rounded-full border border-foreground/[0.06] bg-foreground/[0.035] text-muted-foreground">
               <AudioLines className="size-5" />
             </span>
             <div>
@@ -423,7 +423,7 @@ export function LyricsView({ track, immersive = false }: { track: Track; immersi
             <button
               type="button"
               onClick={() => void refetch()}
-              className="inline-flex h-10 items-center gap-2 rounded-full border border-white/10 bg-white/[0.06] px-4 text-[13px] font-semibold transition-colors hover:bg-white/[0.1]"
+              className="inline-flex h-10 items-center gap-2 rounded-full border border-foreground/10 bg-foreground/[0.06] px-4 text-[13px] font-semibold transition-colors hover:bg-foreground/[0.1]"
             >
               <RefreshCw className={cn("size-3.5", isFetching && "animate-spin")} />
               {t("lyrics.searchAgain")}

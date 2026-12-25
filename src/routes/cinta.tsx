@@ -38,7 +38,7 @@ function TapePage() {
         «para escuchar cuando llueve» · sin carátula, sin artista
       </p>
 
-      <div className="mt-7 w-full max-w-[420px] rounded-[18px] border border-white/[0.08] bg-[linear-gradient(160deg,#2a271f,#171813_60%,#101110)] p-4 shadow-[0_24px_60px_-30px_rgba(0,0,0,0.9)]">
+      <div className="mt-7 w-full max-w-[420px] rounded-[18px] border border-foreground/[0.08] bg-[linear-gradient(160deg,#2a271f,#171813_60%,#101110)] p-4 shadow-[0_24px_60px_-30px_rgba(0,0,0,0.9)]">
         <div className="rounded-[12px] border border-black/40 bg-[linear-gradient(180deg,#e9dfc0,#d8caa4)] p-3 text-left shadow-inner">
           <div className="flex items-center justify-between text-[9px] font-semibold uppercase tracking-[0.16em] text-[#6b6247]">
             <span>Marea</span>
@@ -55,20 +55,20 @@ function TapePage() {
         </div>
       </div>
 
-      <p className="mt-6 max-w-md text-[13px] leading-relaxed text-white/70">
+      <p className="mt-6 max-w-md text-[13px] leading-relaxed text-foreground/70">
         No hay lista que abrir: la cinta está en la radio. Ponla y deja que suene lo que toque.
       </p>
 
       <div className="mt-4 flex flex-wrap justify-center gap-2">
         <Link
           to="/radio"
-          className="inline-flex h-10 items-center gap-2 rounded-[9px] bg-headline px-4 text-[13px] font-semibold text-[#111308]"
+          className="inline-flex h-10 items-center gap-2 rounded-[9px] bg-headline px-4 text-[13px] font-semibold text-background"
         >
           <Play className="size-4 fill-current" /> Poner la cinta
         </Link>
         <Link
           to="/archivo"
-          className="inline-flex h-10 items-center gap-2 rounded-[9px] border border-white/15 px-4 text-[13px] font-semibold text-white/80"
+          className="inline-flex h-10 items-center gap-2 rounded-[9px] border border-foreground/15 px-4 text-[13px] font-semibold text-foreground/80"
         >
           Volver al archivo <ArrowUpRight className="size-4" />
         </Link>

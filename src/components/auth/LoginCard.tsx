@@ -22,7 +22,7 @@ import { cn } from "@/lib/utils";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const fieldClass =
-  "h-12 w-full rounded-[14px] border border-white/10 bg-white/[0.055] px-4 text-[16px] text-foreground outline-none transition placeholder:text-muted-foreground/70 focus:border-white/25 focus:bg-white/[0.08] focus:ring-4 focus:ring-white/[0.04] disabled:opacity-60";
+  "h-12 w-full rounded-[14px] border border-border bg-fill px-4 text-[16px] text-foreground outline-none transition placeholder:text-muted-foreground/70 focus:border-ring focus:bg-fill-hover focus:ring-4 focus:ring-ring/20 disabled:opacity-60";
 const labelClass = "mb-2 block text-[13px] font-medium text-muted-foreground";
 
 type Mode = "login" | "register";
@@ -31,7 +31,7 @@ type Busy = "email" | "discord" | "reset" | null;
 function Feature({ icon, title, text }: { icon: ReactNode; title: string; text: string }) {
   return (
     <li className="flex items-start gap-3">
-      <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-[11px] border border-white/10 bg-white/[0.06] text-foreground [&_svg]:size-4">
+      <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-[11px] border border-border bg-fill text-foreground [&_svg]:size-4">
         {icon}
       </span>
       <span>
@@ -195,8 +195,8 @@ export function LoginCard() {
   const subheading = mode === "login" ? t("login.welcomeText") : t("login.createText");
 
   return (
-    <div className="relative w-full max-w-[980px] overflow-hidden rounded-[24px] border border-white/[0.08] bg-[#0b0c0a]/88 shadow-[0_40px_120px_-30px_rgba(0,0,0,0.9)] backdrop-blur-2xl md:grid md:grid-cols-[0.92fr_1.08fr]">
-      <aside className="relative hidden overflow-hidden border-r border-white/[0.06] bg-gradient-to-br from-accent/12 via-[#14170f] to-[#0a0b09] p-10 md:flex md:flex-col md:justify-between">
+    <div className="relative w-full max-w-[980px] overflow-hidden rounded-[24px] border border-border bg-card/88 shadow-[0_40px_120px_-30px_rgba(0,0,0,0.9)] backdrop-blur-2xl md:grid md:grid-cols-[0.92fr_1.08fr]">
+      <aside className="relative hidden overflow-hidden border-r border-border bg-gradient-to-br from-accent/12 via-card to-background p-10 md:flex md:flex-col md:justify-between">
         <div
           aria-hidden
           className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-accent/15 blur-3xl"
@@ -210,7 +210,7 @@ export function LoginCard() {
             <img src="/marea-icon.png" alt="" className="size-10 rounded-[12px] shadow-lg" />
             <span className="text-[19px] font-semibold tracking-tight">Marea</span>
           </div>
-          <p className="mt-12 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/45">
+          <p className="mt-12 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
             {t("login.brandKicker")}
           </p>
           <h2 className="mt-3 max-w-[300px] text-[30px] font-bold leading-[1.08] tracking-[-0.03em]">
@@ -218,7 +218,7 @@ export function LoginCard() {
             <br />
             {t("login.brandTitle2")}
           </h2>
-          <p className="mt-4 max-w-[290px] text-[14px] leading-relaxed text-white/55">
+          <p className="mt-4 max-w-[290px] text-[14px] leading-relaxed text-muted-foreground">
             {t("login.brandText")}
           </p>
         </div>
@@ -239,7 +239,7 @@ export function LoginCard() {
             text={t("login.feature3Text")}
           />
         </ul>
-        <p className="relative mt-10 text-[11px] text-white/35">{t("login.footer")}</p>
+        <p className="relative mt-10 text-[11px] text-muted-foreground/70">{t("login.footer")}</p>
       </aside>
 
       <section className="relative p-6 sm:p-9 md:p-10">
@@ -249,7 +249,7 @@ export function LoginCard() {
         </div>
 
         <div
-          className="grid grid-cols-2 gap-1 rounded-[14px] bg-white/[0.05] p-1"
+          className="grid grid-cols-2 gap-1 rounded-[14px] bg-fill p-1"
           role="tablist"
           aria-label="Acceso"
         >
@@ -268,7 +268,7 @@ export function LoginCard() {
               className={cn(
                 "h-10 rounded-[11px] text-[13px] font-semibold transition-colors",
                 mode === item.id
-                  ? "bg-headline text-[#111308] shadow-sm"
+                  ? "bg-headline text-background shadow-sm"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
@@ -283,7 +283,7 @@ export function LoginCard() {
         </div>
 
         {!configured && (
-          <div className="mt-5 rounded-[14px] border border-amber-300/20 bg-amber-300/[0.07] px-4 py-3 text-[12.5px] leading-relaxed text-amber-100/85">
+          <div className="mt-5 rounded-[14px] border border-amber-300/20 bg-amber-300/[0.07] px-4 py-3 text-[12.5px] leading-relaxed text-amber-900/85 dark:text-amber-100/85">
             {authSetupMessage()}
           </div>
         )}
@@ -437,7 +437,7 @@ export function LoginCard() {
           <button
             type="submit"
             disabled={Boolean(busy) || !configured}
-            className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-[11px] bg-headline text-[14px] font-semibold text-[#111308] transition-transform active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-45"
+            className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-[11px] bg-headline text-[14px] font-semibold text-background transition-transform active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-45"
           >
             {busy === "email" ? (
               <Loader2 className="size-4 animate-spin" />
@@ -461,18 +461,18 @@ export function LoginCard() {
         </form>
 
         <div className="my-6 flex items-center gap-3">
-          <span className="h-px flex-1 bg-white/[0.07]" />
+          <span className="h-px flex-1 bg-border" />
           <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground/60">
             {t("login.or")}
           </span>
-          <span className="h-px flex-1 bg-white/[0.07]" />
+          <span className="h-px flex-1 bg-border" />
         </div>
 
         <button
           type="button"
           onClick={() => void social("discord")}
           disabled={Boolean(busy) || !configured}
-          className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-[11px] border border-white/10 bg-white/[0.045] text-[13px] font-semibold transition-colors hover:bg-white/[0.08] disabled:opacity-45"
+          className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-[11px] border border-border bg-fill text-[13px] font-semibold transition-colors hover:bg-fill-hover disabled:opacity-45"
         >
           {busy === "discord" ? <Loader2 className="size-4 animate-spin" /> : <DiscordIcon />}
           Discord
@@ -483,7 +483,7 @@ export function LoginCard() {
             href={authConfig.discordInviteUrl}
             target="_blank"
             rel="noreferrer"
-            className="mt-3 flex items-center justify-between gap-3 rounded-[12px] border border-white/[0.07] bg-white/[0.025] px-3.5 py-3 text-[12.5px] text-muted-foreground transition-colors hover:bg-white/[0.05] hover:text-foreground"
+            className="mt-3 flex items-center justify-between gap-3 rounded-[12px] border border-border bg-fill px-3.5 py-3 text-[12.5px] text-muted-foreground transition-colors hover:bg-fill-hover hover:text-foreground"
           >
             <span className="flex items-center gap-2.5">
               <MessageCircle className="size-4 text-accent" />

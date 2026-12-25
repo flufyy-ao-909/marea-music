@@ -122,7 +122,7 @@ export function HalftoneCover({
 
   if (failed || !src) {
     return (
-      <div aria-hidden className={cn("relative overflow-hidden bg-[#10120d]", className)}>
+      <div aria-hidden className={cn("relative overflow-hidden bg-card", className)}>
         {src && (
           <img
             src={src}
@@ -131,7 +131,7 @@ export function HalftoneCover({
             className="absolute inset-0 size-full object-cover"
           />
         )}
-        <div className="absolute inset-0 bg-[#080a07]/55" />
+        <div className="absolute inset-0 bg-card/55" />
         <div className="halftone-fallback absolute inset-0 opacity-80" />
         <div className="absolute inset-0 bg-[radial-gradient(85%_85%_at_30%_15%,rgba(212,234,158,0.18),transparent_68%)]" />
       </div>

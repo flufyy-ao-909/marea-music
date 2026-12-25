@@ -39,7 +39,7 @@ export function PlayPauseButton({
         player().toggle();
       }}
       className={cn(
-        "flex items-center justify-center rounded-full bg-headline text-[#0f120a] shadow-[0_10px_28px_-10px_rgba(0,0,0,0.85)] ring-1 ring-white/25 transition duration-200 hover:brightness-105 active:scale-95",
+        "flex items-center justify-center rounded-full bg-headline text-background shadow-[0_10px_28px_-10px_rgba(0,0,0,0.85)] ring-1 ring-foreground/25 transition duration-200 hover:brightness-105 active:scale-95",
         className,
       )}
     >
@@ -75,7 +75,7 @@ export function SkipButton({
         else player().next();
       }}
       className={cn(
-        "flex items-center justify-center rounded-full text-white/70 transition duration-200 hover:bg-white/[0.1] hover:text-white active:scale-95",
+        "flex items-center justify-center rounded-full text-foreground/70 transition duration-200 hover:bg-foreground/[0.1] hover:text-foreground active:scale-95",
         className,
       )}
     >
@@ -94,8 +94,8 @@ export function ShuffleButton({ className }: { className?: string }) {
       aria-pressed={on}
       onClick={() => player().toggleShuffle()}
       className={cn(
-        "relative flex size-8 items-center justify-center rounded-full transition-colors hover:bg-white/[0.06]",
-        on ? "text-headline" : "text-white/38",
+        "relative flex size-8 items-center justify-center rounded-full transition-colors hover:bg-foreground/[0.06]",
+        on ? "text-headline" : "text-foreground/38",
         className,
       )}
     >
@@ -122,8 +122,8 @@ export function RepeatButton({ className }: { className?: string }) {
       aria-pressed={mode !== "off"}
       onClick={() => player().cycleRepeat()}
       className={cn(
-        "relative flex size-8 items-center justify-center rounded-full transition-colors hover:bg-white/[0.06]",
-        mode !== "off" ? "text-headline" : "text-white/38",
+        "relative flex size-8 items-center justify-center rounded-full transition-colors hover:bg-foreground/[0.06]",
+        mode !== "off" ? "text-headline" : "text-foreground/38",
         className,
       )}
     >
@@ -143,7 +143,7 @@ export function Timeline({ className, big }: { className?: string; big?: boolean
     <div className={cn("flex w-full items-center gap-2.5", className)}>
       <span
         className={cn(
-          "w-9 text-right tabular-nums text-white/32",
+          "w-9 text-right tabular-nums text-foreground/32",
           big ? "text-[12px]" : "text-[10px]",
         )}
       >
@@ -156,7 +156,7 @@ export function Timeline({ className, big }: { className?: string; big?: boolean
         onCommit={(value) => player().seek(value)}
         thick={!!big}
       />
-      <span className={cn("w-9 tabular-nums text-white/32", big ? "text-[12px]" : "text-[10px]")}>
+      <span className={cn("w-9 tabular-nums text-foreground/32", big ? "text-[12px]" : "text-[10px]")}>
         {formatTime(dur)}
       </span>
     </div>
@@ -176,7 +176,7 @@ export function VolumeControl({ className }: { className?: string }) {
         type="button"
         aria-label={muted ? t("common.unmute") : t("common.mute")}
         onClick={() => player().toggleMute()}
-        className="flex size-7 items-center justify-center rounded-[6px] text-white/40 transition-colors hover:bg-white/[0.06] hover:text-white"
+        className="flex size-7 items-center justify-center rounded-[6px] text-foreground/40 transition-colors hover:bg-foreground/[0.06] hover:text-foreground"
       >
         <Icon className="size-4" />
       </button>

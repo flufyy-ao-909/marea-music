@@ -49,8 +49,8 @@ function RewardRow({
         unlocked
           ? "border-accent/25 bg-accent/[0.06]"
           : current
-            ? "border-white/15 bg-white/[0.04]"
-            : "border-white/[0.06] bg-transparent",
+            ? "border-foreground/15 bg-foreground/[0.04]"
+            : "border-foreground/[0.06] bg-transparent",
       )}
     >
       <span className="relative mt-0.5 flex shrink-0">
@@ -66,14 +66,14 @@ function RewardRow({
           <span
             className={cn(
               "flex size-8 items-center justify-center rounded-[9px]",
-              unlocked ? "bg-accent/15 text-accent" : "bg-white/[0.05] text-muted-foreground",
+              unlocked ? "bg-accent/15 text-accent" : "bg-foreground/[0.05] text-muted-foreground",
             )}
           >
             {unlocked ? <Check className="size-4" /> : <Gift className="size-4" />}
           </span>
         )}
         {unlocked && (
-          <span className="absolute -bottom-1 -right-1 flex size-4 items-center justify-center rounded-full bg-accent text-[#111308] shadow">
+          <span className="absolute -bottom-1 -right-1 flex size-4 items-center justify-center rounded-full bg-accent text-background shadow">
             <Check className="size-2.5" strokeWidth={3} />
           </span>
         )}
@@ -81,7 +81,7 @@ function RewardRow({
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <p className="truncate text-[12.5px] font-semibold">{reward.title}</p>
-          <span className="shrink-0 rounded-full bg-white/[0.06] px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-muted-foreground">
+          <span className="shrink-0 rounded-full bg-foreground/[0.06] px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-muted-foreground">
             {reward.at} {reward.at === 1 ? "persona" : "personas"}
           </span>
         </div>
@@ -89,7 +89,7 @@ function RewardRow({
           {reward.description}
         </p>
         {reward.manual && (
-          <p className="mt-1 inline-flex items-center gap-1 rounded-full border border-white/[0.08] bg-white/[0.04] px-2 py-0.5 text-[10px] text-muted-foreground">
+          <p className="mt-1 inline-flex items-center gap-1 rounded-full border border-foreground/[0.08] bg-foreground/[0.04] px-2 py-0.5 text-[10px] text-muted-foreground">
             <Sparkles className="size-2.5" /> {reward.manual}
           </p>
         )}
@@ -155,7 +155,7 @@ export function InvitePanel({ compact = false }: { compact?: boolean }) {
 
   return (
     <div className="space-y-4">
-      <section className="relative overflow-hidden rounded-[18px] border border-white/[0.08] bg-gradient-to-br from-accent/[0.14] via-white/[0.03] to-transparent p-4">
+      <section className="relative overflow-hidden rounded-[18px] border border-foreground/[0.08] bg-gradient-to-br from-accent/[0.14] via-white/[0.03] to-transparent p-4">
         <div
           aria-hidden
           className="pointer-events-none absolute -right-14 -top-16 size-44 rounded-full bg-accent/15 blur-3xl"
@@ -183,13 +183,13 @@ export function InvitePanel({ compact = false }: { compact?: boolean }) {
               type="button"
               onClick={() => void share()}
               disabled={!shareLink}
-              className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-[9px] bg-headline px-3 text-[12.5px] font-semibold text-[#111308] transition-transform active:scale-[0.97] disabled:opacity-40"
+              className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-[9px] bg-headline px-3 text-[12.5px] font-semibold text-background transition-transform active:scale-[0.97] disabled:opacity-40"
             >
               <Share2 className="size-3.5" /> Compartir
             </button>
           </div>
           {stats.isError && (
-            <div className="mt-2 flex flex-wrap items-center gap-2 rounded-[9px] border border-destructive/25 bg-destructive/[0.08] px-3 py-2 text-[11.5px] text-white/70">
+            <div className="mt-2 flex flex-wrap items-center gap-2 rounded-[9px] border border-destructive/25 bg-destructive/[0.08] px-3 py-2 text-[11.5px] text-foreground/70">
               No pudimos leer tu código de invitación.
               <button
                 type="button"
@@ -219,7 +219,7 @@ export function InvitePanel({ compact = false }: { compact?: boolean }) {
               <span className="shrink-0 text-[11.5px] text-accent">Todo desbloqueado</span>
             )}
           </div>
-          <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-white/[0.07]">
+          <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-foreground/[0.07]">
             <div
               className="h-full rounded-full bg-[linear-gradient(90deg,#9de6d0,#c9dd93,#f5c26b)] transition-[width] duration-500"
               style={{ width: `${progress}%` }}
@@ -246,7 +246,7 @@ export function InvitePanel({ compact = false }: { compact?: boolean }) {
                     if (!href) event.preventDefault();
                   }}
                   className={cn(
-                    "inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-white/10 bg-white/[0.05] px-2.5 text-[11.5px] font-medium text-white/75 transition-colors hover:bg-white/[0.1] hover:text-white",
+                    "inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-foreground/10 bg-foreground/[0.05] px-2.5 text-[11.5px] font-medium text-foreground/75 transition-colors hover:bg-foreground/[0.1] hover:text-foreground",
                     !href && "pointer-events-none opacity-40",
                   )}
                 >
@@ -258,7 +258,7 @@ export function InvitePanel({ compact = false }: { compact?: boolean }) {
               type="button"
               onClick={() => void copy("link")}
               disabled={!shareLink}
-              className="inline-flex h-8 items-center gap-1.5 rounded-[8px] bg-white/[0.05] px-2.5 text-[11.5px] font-medium text-white/75 transition-colors hover:bg-white/[0.1] hover:text-white disabled:opacity-40"
+              className="inline-flex h-8 items-center gap-1.5 rounded-[8px] bg-foreground/[0.05] px-2.5 text-[11.5px] font-medium text-foreground/75 transition-colors hover:bg-foreground/[0.1] hover:text-foreground disabled:opacity-40"
             >
               {copied === "link" ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
               {copied === "link" ? "Copiado" : "Copiar enlace"}
@@ -267,7 +267,7 @@ export function InvitePanel({ compact = false }: { compact?: boolean }) {
         </div>
       </section>
 
-      <section className="rounded-[18px] border border-white/[0.07] bg-white/[0.02] p-4">
+      <section className="rounded-[18px] border border-foreground/[0.07] bg-foreground/[0.02] p-4">
         <div className="flex items-center gap-2">
           <Sparkles className="size-4 text-accent" />
           <h2 className="text-[14px] font-semibold">Premios de personalización</h2>
@@ -280,7 +280,7 @@ export function InvitePanel({ compact = false }: { compact?: boolean }) {
           suma a todo lo anterior.
         </p>
         {next?.frame && (
-          <div className="mt-3 flex items-center gap-3 rounded-[12px] border border-white/[0.08] bg-[linear-gradient(120deg,rgba(201,221,147,0.08),transparent)] p-3">
+          <div className="mt-3 flex items-center gap-3 rounded-[12px] border border-foreground/[0.08] bg-[linear-gradient(120deg,rgba(201,221,147,0.08),transparent)] p-3">
             <AvatarFrame frameId={next.frame} pad={3}>
               <UserAvatar
                 name={me.data?.display_name || me.data?.username || "?"}
@@ -312,7 +312,7 @@ export function InvitePanel({ compact = false }: { compact?: boolean }) {
         </ul>
       </section>
 
-      <section className="rounded-[18px] border border-white/[0.07] bg-white/[0.02] p-4">
+      <section className="rounded-[18px] border border-foreground/[0.07] bg-foreground/[0.02] p-4">
         <div className="flex items-center gap-2">
           <Users className="size-4 text-muted-foreground" />
           <h2 className="text-[14px] font-semibold">Ya están dentro</h2>
@@ -342,7 +342,7 @@ export function InvitePanel({ compact = false }: { compact?: boolean }) {
             ))}
           </ul>
         ) : (
-          <p className="mt-3 rounded-[10px] border border-dashed border-white/[0.1] px-3 py-4 text-center text-[12px] text-muted-foreground">
+          <p className="mt-3 rounded-[10px] border border-dashed border-foreground/[0.1] px-3 py-4 text-center text-[12px] text-muted-foreground">
             {stats.isLoading
               ? "Buscando a tus invitados…"
               : "Todavía nadie se ha unido con tu código. Manda el enlace a quien tenga buen oído."}
@@ -350,7 +350,7 @@ export function InvitePanel({ compact = false }: { compact?: boolean }) {
         )}
       </section>
 
-      <section className="rounded-[18px] border border-white/[0.07] bg-white/[0.02] p-4">
+      <section className="rounded-[18px] border border-foreground/[0.07] bg-foreground/[0.02] p-4">
         <div className="flex items-center gap-2">
           <Gift className="size-4 text-muted-foreground" />
           <h2 className="text-[14px] font-semibold">¿Te han invitado?</h2>
@@ -378,12 +378,12 @@ export function InvitePanel({ compact = false }: { compact?: boolean }) {
             autoComplete="off"
             placeholder="Código de invitación"
             aria-label="Código de invitación"
-            className="h-10 min-w-0 flex-1 rounded-[9px] border border-white/10 bg-white/[0.04] px-3 font-mono text-[13px] uppercase outline-none transition placeholder:font-sans placeholder:normal-case placeholder:text-muted-foreground/60 focus:border-white/25"
+            className="h-10 min-w-0 flex-1 rounded-[9px] border border-foreground/10 bg-foreground/[0.04] px-3 font-mono text-[13px] uppercase outline-none transition placeholder:font-sans placeholder:normal-case placeholder:text-muted-foreground/60 focus:border-foreground/25"
           />
           <button
             type="submit"
             disabled={claim.isPending || !code.trim()}
-            className="inline-flex h-10 items-center gap-1.5 rounded-[9px] bg-white/[0.09] px-3.5 text-[12.5px] font-semibold transition-colors hover:bg-white/[0.14] disabled:opacity-40"
+            className="inline-flex h-10 items-center gap-1.5 rounded-[9px] bg-foreground/[0.09] px-3.5 text-[12.5px] font-semibold transition-colors hover:bg-foreground/[0.14] disabled:opacity-40"
           >
             {claim.isPending && <Loader2 className="size-3.5 animate-spin" />}
             Canjear
@@ -392,7 +392,7 @@ export function InvitePanel({ compact = false }: { compact?: boolean }) {
       </section>
 
       {!!top.data?.length && (
-        <section className="rounded-[18px] border border-white/[0.07] bg-white/[0.02] p-4">
+        <section className="rounded-[18px] border border-foreground/[0.07] bg-foreground/[0.02] p-4">
           <div className="flex items-center gap-2">
             <Trophy className="size-4 text-[#f5c26b]" />
             <h2 className="text-[14px] font-semibold">Quien más está moviendo Marea</h2>
@@ -420,7 +420,7 @@ export function InvitePanel({ compact = false }: { compact?: boolean }) {
                     {person.display_name || person.username}
                     {mine && <span className="ml-1 text-[10.5px] text-accent">· tú</span>}
                   </span>
-                  <span className="shrink-0 rounded-full bg-white/[0.06] px-2 py-0.5 text-[10.5px] font-semibold tabular-nums text-muted-foreground">
+                  <span className="shrink-0 rounded-full bg-foreground/[0.06] px-2 py-0.5 text-[10.5px] font-semibold tabular-nums text-muted-foreground">
                     {person.invite_count}
                   </span>
                 </li>

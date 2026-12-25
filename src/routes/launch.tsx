@@ -85,7 +85,7 @@ function LaunchPage() {
           <h1 className="mt-3 max-w-2xl font-display text-[42px] font-bold leading-[0.95] tracking-[-0.05em] md:text-[68px]">
             La música vuelve a ser tuya.
           </h1>
-          <p className="mt-4 max-w-xl text-[14px] leading-relaxed text-white/70 md:text-[16px]">
+          <p className="mt-4 max-w-xl text-[14px] leading-relaxed text-foreground/70 md:text-[16px]">
             Sin ruido, sin anuncios y sin diez mil recomendaciones iguales. Radios que cambian cada
             semana, listas que se comparten y un perfil que se gana escuchando.
           </p>
@@ -93,27 +93,27 @@ function LaunchPage() {
           <div className="mt-6 flex flex-wrap items-center gap-2.5">
             <a
               href="/"
-              className="inline-flex h-11 items-center gap-2 rounded-[10px] bg-headline px-5 text-[13.5px] font-semibold text-[#111308] transition-transform active:scale-[0.98]"
+              className="inline-flex h-11 items-center gap-2 rounded-[10px] bg-headline px-5 text-[13.5px] font-semibold text-background transition-transform active:scale-[0.98]"
             >
               <Headphones className="size-4" /> Abrir Marea
             </a>
             <a
               href="/invite"
-              className="inline-flex h-11 items-center gap-2 rounded-[10px] border border-white/15 bg-white/[0.06] px-4 text-[13px] font-semibold text-white/85 transition-colors hover:bg-white/[0.1]"
+              className="inline-flex h-11 items-center gap-2 rounded-[10px] border border-foreground/15 bg-foreground/[0.06] px-4 text-[13px] font-semibold text-foreground/85 transition-colors hover:bg-foreground/[0.1]"
             >
               <Gift className="size-4" /> Ver recompensas
             </a>
             <button
               type="button"
               onClick={() => void share()}
-              className="inline-flex h-11 items-center gap-2 rounded-[10px] px-3 text-[13px] font-semibold text-muted-foreground transition-colors hover:text-white"
+              className="inline-flex h-11 items-center gap-2 rounded-[10px] px-3 text-[13px] font-semibold text-muted-foreground transition-colors hover:text-foreground"
             >
               {copied ? <Check className="size-4 text-accent" /> : <Share2 className="size-4" />}
               {copied ? "Copiado" : "Compartir"}
             </button>
           </div>
 
-          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-[12.5px] text-white/60">
+          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-[12.5px] text-foreground/60">
             <span>
               <span className="font-display text-[22px] font-bold tabular-nums text-white">
                 {members}
@@ -164,7 +164,7 @@ function LaunchPage() {
           ].map((item) => (
             <div
               key={item.title}
-              className="rounded-[16px] border border-white/[0.07] bg-white/[0.025] p-4"
+              className="rounded-[16px] border border-foreground/[0.07] bg-foreground/[0.025] p-4"
             >
               <item.icon className="size-4 text-accent" />
               <h2 className="mt-2 text-[14.5px] font-semibold">{item.title}</h2>
@@ -190,7 +190,7 @@ function LaunchPage() {
             {frames.map((frame) => (
               <li
                 key={frame.id}
-                className="flex items-center gap-2.5 rounded-[12px] border border-white/[0.07] bg-white/[0.02] p-2.5"
+                className="flex items-center gap-2.5 rounded-[12px] border border-foreground/[0.07] bg-foreground/[0.02] p-2.5"
               >
                 <AvatarFrame frameId={frame.id} pad={3}>
                   <UserAvatar name="M" className="size-10 text-[13px]" />
@@ -221,7 +221,7 @@ function LaunchPage() {
             {INVITE_REWARDS.map((reward) => (
               <li
                 key={reward.at}
-                className="flex items-start gap-3 rounded-[12px] border border-white/[0.07] bg-white/[0.02] p-3"
+                className="flex items-start gap-3 rounded-[12px] border border-foreground/[0.07] bg-foreground/[0.02] p-3"
               >
                 <AvatarFrame frameId={reward.frame} pad={2}>
                   <UserAvatar
@@ -252,7 +252,7 @@ function LaunchPage() {
               {top.data.slice(0, 6).map((person, index) => (
                 <li
                   key={person.username}
-                  className="flex items-center gap-2.5 rounded-[10px] border border-white/[0.06] px-2.5 py-1.5"
+                  className="flex items-center gap-2.5 rounded-[10px] border border-foreground/[0.06] px-2.5 py-1.5"
                 >
                   <span className="w-4 text-center text-[11px] font-bold tabular-nums text-muted-foreground">
                     {index + 1}
@@ -265,7 +265,7 @@ function LaunchPage() {
                   <span className="min-w-0 flex-1 truncate text-[12.5px]">
                     {person.display_name || person.username}
                   </span>
-                  <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[10.5px] font-semibold tabular-nums text-muted-foreground">
+                  <span className="rounded-full bg-foreground/[0.06] px-2 py-0.5 text-[10.5px] font-semibold tabular-nums text-muted-foreground">
                     {person.invite_count}
                   </span>
                 </li>
@@ -278,20 +278,20 @@ function LaunchPage() {
           <h2 className="font-display text-[26px] font-bold tracking-[-0.04em] md:text-[30px]">
             Entra antes de que se llene.
           </h2>
-          <p className="mt-1 max-w-lg text-[13px] leading-relaxed text-white/65">
+          <p className="mt-1 max-w-lg text-[13px] leading-relaxed text-foreground/65">
             Cien plazas de Fundador, etiqueta OG para siempre y los marcos de la primera temporada.
             Después de esto, Marea sigue, pero ya no es lo mismo llegar.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <a
               href="/"
-              className="inline-flex h-10 items-center gap-2 rounded-[9px] bg-headline px-4 text-[13px] font-semibold text-[#111308]"
+              className="inline-flex h-10 items-center gap-2 rounded-[9px] bg-headline px-4 text-[13px] font-semibold text-background"
             >
               Abrir Marea <ArrowRight className="size-4" />
             </a>
             <a
               href="/invite"
-              className="inline-flex h-10 items-center gap-2 rounded-[9px] border border-white/15 px-4 text-[13px] font-semibold text-white/80"
+              className="inline-flex h-10 items-center gap-2 rounded-[9px] border border-foreground/15 px-4 text-[13px] font-semibold text-foreground/80"
             >
               Tengo un código
             </a>
@@ -299,22 +299,22 @@ function LaunchPage() {
         </section>
       </section>
 
-      <footer className="mx-auto mt-10 flex max-w-4xl flex-wrap items-center justify-center gap-x-4 gap-y-1 px-5 text-[11.5px] text-white/45 md:px-8">
+      <footer className="mx-auto mt-10 flex max-w-4xl flex-wrap items-center justify-center gap-x-4 gap-y-1 px-5 text-[11.5px] text-foreground/45 md:px-8">
         <a
           href="/terms"
-          className="underline-offset-4 transition-colors hover:text-white/80 hover:underline"
+          className="underline-offset-4 transition-colors hover:text-foreground/80 hover:underline"
         >
           Términos
         </a>
         <a
           href="/privacy"
-          className="underline-offset-4 transition-colors hover:text-white/80 hover:underline"
+          className="underline-offset-4 transition-colors hover:text-foreground/80 hover:underline"
         >
           Privacidad
         </a>
         <a
           href="/age"
-          className="underline-offset-4 transition-colors hover:text-white/80 hover:underline"
+          className="underline-offset-4 transition-colors hover:text-foreground/80 hover:underline"
         >
           Edad y funciones sociales
         </a>

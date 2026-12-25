@@ -51,14 +51,14 @@ export function TrackList({
                 }
               }}
               className={cn(
-                "group relative grid h-[56px] cursor-pointer select-none grid-cols-[auto_1fr_auto] items-center gap-2 rounded-[8px] px-2.5 outline-none transition-colors hover:bg-white/[0.04] focus-visible:bg-white/[0.04] md:h-[50px] md:gap-2.5 md:rounded-[6px] md:px-2",
+                "group relative grid h-[56px] cursor-pointer select-none grid-cols-[auto_1fr_auto] items-center gap-2 rounded-[8px] px-2.5 outline-none transition-colors hover:bg-foreground/[0.04] focus-visible:bg-foreground/[0.04] md:h-[50px] md:gap-2.5 md:rounded-[6px] md:px-2",
                 showAlbum && "md:grid-cols-[auto_1.4fr_1fr_auto]",
-                active && "bg-white/[0.05]",
+                active && "bg-foreground/[0.05]",
               )}
             >
               <div className="relative">
                 {numbered ? (
-                  <div className="flex size-10 items-center justify-center text-[12px] tabular-nums text-white/38 md:size-9">
+                  <div className="flex size-10 items-center justify-center text-[12px] tabular-nums text-foreground/38 md:size-9">
                     <span className={cn("group-hover:hidden", active && "hidden")}>
                       {index + 1}
                     </span>
@@ -106,7 +106,7 @@ export function TrackList({
                 >
                   {track.title}
                   {track.explicit && (
-                    <span className="ml-1.5 rounded-[3px] bg-white/10 px-1 align-middle text-[8px] font-bold text-white/60">
+                    <span className="ml-1.5 rounded-[3px] bg-foreground/10 px-1 align-middle text-[8px] font-bold text-foreground/60">
                       E
                     </span>
                   )}
@@ -114,13 +114,13 @@ export function TrackList({
                 <div className="flex min-w-0 items-center gap-1.5">
                   <ArtistLinks
                     track={track}
-                    className="min-w-0 truncate text-[11px] text-white/42"
+                    className="min-w-0 truncate text-[11px] text-foreground/42"
                   />
                   <BackgroundBadge track={track} />
                 </div>
               </div>
               {showAlbum && (
-                <p className="hidden truncate text-[11.5px] text-white/38 md:block">
+                <p className="hidden truncate text-[11.5px] text-foreground/38 md:block">
                   {track.album?.title ?? ""}
                 </p>
               )}
@@ -130,13 +130,13 @@ export function TrackList({
                   className="size-9 md:size-7 md:opacity-0 md:group-hover:opacity-100 md:aria-pressed:opacity-100"
                   size="size-4 md:size-3.5"
                 />
-                <span className="w-9 text-right text-[11px] tabular-nums text-white/38">
+                <span className="w-9 text-right text-[11px] tabular-nums text-foreground/38">
                   {formatTime(track.durationMs)}
                 </span>
                 <TrackMenu
                   track={track}
                   onRemove={onRemove ? () => onRemove(track) : undefined}
-                  className="size-9 text-white/35 md:size-7"
+                  className="size-9 text-foreground/35 md:size-7"
                 />
               </div>
             </div>

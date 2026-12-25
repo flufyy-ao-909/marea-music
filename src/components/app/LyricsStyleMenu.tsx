@@ -133,14 +133,14 @@ export function LyricsStylePanel() {
               className={cn(
                 "relative flex min-h-[74px] flex-col items-start gap-1.5 rounded-[13px] border px-2.5 py-2 text-left transition-colors",
                 active
-                  ? "border-white/20 bg-white/[0.12] text-foreground"
-                  : "border-white/[0.06] bg-white/[0.035] text-muted-foreground hover:bg-white/[0.07] hover:text-foreground",
+                  ? "border-foreground/20 bg-foreground/[0.12] text-foreground"
+                  : "border-foreground/[0.06] bg-foreground/[0.035] text-muted-foreground hover:bg-foreground/[0.07] hover:text-foreground",
               )}
             >
               <span
                 className={cn(
                   "flex size-6 items-center justify-center rounded-[8px]",
-                  active ? "bg-accent text-accent-foreground" : "bg-white/[0.06]",
+                  active ? "bg-accent text-accent-foreground" : "bg-foreground/[0.06]",
                 )}
               >
                 <Icon className="size-3" />
@@ -155,7 +155,7 @@ export function LyricsStylePanel() {
         })}
       </div>
 
-      <div className="h-px bg-white/[0.06]" />
+      <div className="h-px bg-foreground/[0.06]" />
 
       <div>
         <p className="flex items-center gap-1.5 text-[12px] font-semibold">
@@ -174,8 +174,8 @@ export function LyricsStylePanel() {
                 className={cn(
                   "flex flex-col items-start gap-0.5 rounded-[11px] border px-2.5 py-2 text-left transition-colors",
                   active
-                    ? "border-white/25 bg-white/[0.13]"
-                    : "border-white/[0.06] bg-white/[0.03] hover:bg-white/[0.07]",
+                    ? "border-foreground/25 bg-foreground/[0.13]"
+                    : "border-foreground/[0.06] bg-foreground/[0.03] hover:bg-foreground/[0.07]",
                 )}
               >
                 <span
@@ -208,8 +208,8 @@ export function LyricsStylePanel() {
                 className={cn(
                   "rounded-[11px] border px-2 py-2 text-left transition-colors",
                   active
-                    ? "border-white/25 bg-white/[0.13] text-foreground"
-                    : "border-white/[0.06] bg-white/[0.03] text-muted-foreground hover:bg-white/[0.07]",
+                    ? "border-foreground/25 bg-foreground/[0.13] text-foreground"
+                    : "border-foreground/[0.06] bg-foreground/[0.03] text-muted-foreground hover:bg-foreground/[0.07]",
                 )}
               >
                 <span className="block text-[11.5px] font-semibold">{t(keys.name)}</span>
@@ -222,7 +222,7 @@ export function LyricsStylePanel() {
         </div>
       </div>
 
-      <div className="h-px bg-white/[0.06]" />
+      <div className="h-px bg-foreground/[0.06]" />
 
       <div className="space-y-3.5">
         <div className="flex items-center justify-between gap-4">
@@ -249,7 +249,7 @@ export function LyricsStylePanel() {
         </div>
       </div>
 
-      <div className="space-y-4 rounded-[14px] bg-white/[0.035] p-3">
+      <div className="space-y-4 rounded-[14px] bg-foreground/[0.035] p-3">
         <RangeRow
           label={t("lyricsStyle.size")}
           value={style.fontScale}
@@ -333,7 +333,7 @@ export function LyricsStyleButton({
           type="button"
           aria-label={t("lyricsStyle.title")}
           className={cn(
-            "inline-flex items-center gap-2 rounded-full border border-white/10 bg-black/20 text-[12px] font-semibold text-foreground backdrop-blur-xl transition-colors hover:bg-white/10",
+            "inline-flex items-center gap-2 rounded-full border border-foreground/10 bg-black/20 text-[12px] font-semibold text-foreground backdrop-blur-xl transition-colors hover:bg-foreground/10",
             compact ? "h-10 px-3" : "h-10 px-3.5",
             className,
           )}
@@ -345,7 +345,7 @@ export function LyricsStyleButton({
       <PopoverContent
         align="end"
         sideOffset={8}
-        className="max-h-[min(88vh,760px)] w-[min(92vw,352px)] overflow-y-auto rounded-[20px] border-white/10 bg-popover/95 p-4 shadow-2xl backdrop-blur-2xl"
+        className="max-h-[min(88vh,760px)] w-[min(92vw,352px)] overflow-y-auto rounded-[20px] border-foreground/10 bg-popover/95 p-4 shadow-2xl backdrop-blur-2xl"
       >
         <LyricsStylePanel />
       </PopoverContent>

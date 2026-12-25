@@ -14,7 +14,7 @@ export function MixCard({ mix, index }: { mix: DailyMix; index: number }) {
           to="/mix/$id"
           params={{ id: mix.id }}
           aria-label={`Abrir ${mix.title}`}
-          className="relative block aspect-square overflow-hidden rounded-[6px] bg-[#0c0e0a] outline-none ring-offset-2 ring-offset-background focus-visible:ring-2 focus-visible:ring-headline"
+          className="relative block aspect-square overflow-hidden rounded-[6px] bg-card outline-none ring-offset-2 ring-offset-background focus-visible:ring-2 focus-visible:ring-headline"
         >
           <HalftoneCover src={mix.coverUrl} className="absolute inset-0" />
           <img
@@ -37,7 +37,7 @@ export function MixCard({ mix, index }: { mix: DailyMix; index: number }) {
           type="button"
           aria-label={`Reproducir ${mix.title}`}
           onClick={() => player().playTracks(mix.tracks, 0, `mix:${mix.id}`)}
-          className="absolute bottom-1.5 right-1.5 flex size-9 translate-y-0 items-center justify-center rounded-full bg-headline text-[#0f120a] opacity-100 shadow-[0_6px_16px_-8px_rgba(0,0,0,0.8)] transition-all duration-200 hover:brightness-105 active:scale-95 md:size-8 md:translate-y-1 md:opacity-0 md:group-hover:translate-y-0 md:group-hover:opacity-100"
+          className="absolute bottom-1.5 right-1.5 flex size-9 translate-y-0 items-center justify-center rounded-full bg-headline text-background opacity-100 shadow-[0_6px_16px_-8px_rgba(0,0,0,0.8)] transition-all duration-200 hover:brightness-105 active:scale-95 md:size-8 md:translate-y-1 md:opacity-0 md:group-hover:translate-y-0 md:group-hover:opacity-100"
         >
           <Play className="size-3 translate-x-px fill-current" />
         </button>
@@ -47,10 +47,10 @@ export function MixCard({ mix, index }: { mix: DailyMix; index: number }) {
         params={{ id: mix.id }}
         className="mt-2 block min-w-0 outline-none focus-visible:underline"
       >
-        <p className="truncate text-[13px] font-medium tracking-[-0.005em] text-white/90">
+        <p className="truncate text-[13px] font-medium tracking-[-0.005em] text-foreground/90">
           {mix.title}
         </p>
-        <p className="mt-px truncate text-[11px] text-white/42">{subtitle}</p>
+        <p className="mt-px truncate text-[11px] text-foreground/42">{subtitle}</p>
       </Link>
     </div>
   );

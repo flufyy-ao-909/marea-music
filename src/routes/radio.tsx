@@ -56,7 +56,7 @@ function StationCard({
     >
       <span
         className={cn(
-          "relative block aspect-square overflow-hidden rounded-[10px] bg-[#0c0e0a] transition-transform group-active:scale-[0.98]",
+          "relative block aspect-square overflow-hidden rounded-[10px] bg-card transition-transform group-active:scale-[0.98]",
           active && "ring-2 ring-headline",
         )}
         style={{
@@ -82,14 +82,14 @@ function StationCard({
           className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/55 via-black/10 to-transparent"
         />
         <span className="pointer-events-none absolute inset-x-0 bottom-2 flex items-baseline gap-1 px-2.5">
-          <span className="font-display text-[12px] font-extrabold uppercase leading-[0.9] tracking-[0.02em] text-white/70">
+          <span className="font-display text-[12px] font-extrabold uppercase leading-[0.9] tracking-[0.02em] text-foreground/70">
             Radio
           </span>
           <span className="font-display text-[30px] font-extrabold leading-[0.82] tracking-[-0.07em] text-white [text-shadow:0_2px_18px_rgba(0,0,0,0.35)] md:text-[34px]">
             {String(index).padStart(2, "0")}
           </span>
         </span>
-        <span className="absolute bottom-2 right-2 flex size-8 items-center justify-center rounded-full bg-headline text-[#101208] shadow-[0_10px_24px_-10px_rgba(0,0,0,0.9)] transition-transform group-hover:scale-105">
+        <span className="absolute bottom-2 right-2 flex size-8 items-center justify-center rounded-full bg-headline text-background shadow-[0_10px_24px_-10px_rgba(0,0,0,0.9)] transition-transform group-hover:scale-105">
           {loading ? (
             <Loader2 className="size-4 animate-spin" />
           ) : (
@@ -100,7 +100,7 @@ function StationCard({
       <span className="mt-2 block truncate text-[13.5px] font-semibold text-white">
         {station.title}
       </span>
-      <span className="mt-0.5 line-clamp-2 block text-[11.5px] leading-snug text-white/45">
+      <span className="mt-0.5 line-clamp-2 block text-[11.5px] leading-snug text-foreground/45">
         {station.description}
       </span>
     </button>
@@ -215,7 +215,7 @@ function Radio() {
         <h1 className="flex items-center gap-2.5 font-display text-[34px] font-bold tracking-[-0.045em] md:text-[46px]">
           <RadioIcon className="size-7 md:size-9" /> Radios
         </h1>
-        <p className="mt-1 max-w-xl text-[13px] leading-relaxed text-white/45 md:text-[14px]">
+        <p className="mt-1 max-w-xl text-[13px] leading-relaxed text-foreground/45 md:text-[14px]">
           {RADIO_STATIONS.length} emisoras con canciones que ya conoces. Elige una y Marea sigue
           encadenando temas parecidos sin parar.
         </p>
@@ -231,8 +231,8 @@ function Radio() {
             className={cn(
               "h-8 shrink-0 rounded-full border px-3 text-[12px] font-semibold transition-colors",
               mood === item.id
-                ? "border-transparent bg-headline text-[#111308]"
-                : "border-white/10 bg-white/[0.04] text-white/60 hover:text-white",
+                ? "border-transparent bg-headline text-background"
+                : "border-foreground/10 bg-foreground/[0.04] text-foreground/60 hover:text-foreground",
             )}
           >
             {item.label}
@@ -242,7 +242,7 @@ function Radio() {
           to="/cinta"
           aria-label="La cinta"
           title="Cinta 01"
-          className="ml-auto h-8 shrink-0 rounded-full border border-dashed border-white/10 px-2.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-white/20 transition-colors hover:border-white/25 hover:text-white/65"
+          className="ml-auto h-8 shrink-0 rounded-full border border-dashed border-foreground/10 px-2.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-foreground/20 transition-colors hover:border-foreground/25 hover:text-foreground/65"
         >
           C-60
         </Link>
@@ -262,7 +262,7 @@ function Radio() {
           >
             <span
               className={cn(
-                "relative block aspect-square overflow-hidden rounded-[10px] bg-[#0c0e0a] transition-transform group-active:scale-[0.98]",
+                "relative block aspect-square overflow-hidden rounded-[10px] bg-card transition-transform group-active:scale-[0.98]",
                 personal && "ring-2 ring-headline",
               )}
               style={{
@@ -285,21 +285,21 @@ function Radio() {
                 className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/60 via-black/10 to-transparent"
               />
               <span className="pointer-events-none absolute inset-x-0 bottom-2 flex items-baseline gap-1 px-2.5">
-                <span className="font-display text-[12px] font-extrabold uppercase leading-[0.9] tracking-[0.02em] text-white/70">
+                <span className="font-display text-[12px] font-extrabold uppercase leading-[0.9] tracking-[0.02em] text-foreground/70">
                   Tu
                 </span>
                 <span className="font-display text-[30px] font-extrabold leading-[0.82] tracking-[-0.07em] text-white [text-shadow:0_2px_18px_rgba(0,0,0,0.35)] md:text-[34px]">
                   Wave
                 </span>
               </span>
-              <span className="absolute bottom-2 right-2 flex size-8 items-center justify-center rounded-full bg-headline text-[#101208] shadow-[0_10px_24px_-10px_rgba(0,0,0,0.9)] transition-transform group-hover:scale-105">
+              <span className="absolute bottom-2 right-2 flex size-8 items-center justify-center rounded-full bg-headline text-background shadow-[0_10px_24px_-10px_rgba(0,0,0,0.9)] transition-transform group-hover:scale-105">
                 <Sparkles className="size-4" />
               </span>
             </span>
             <span className="mt-2 block truncate text-[13.5px] font-semibold text-white">
               Para ti
             </span>
-            <span className="mt-0.5 line-clamp-2 block text-[11.5px] leading-snug text-white/45">
+            <span className="mt-0.5 line-clamp-2 block text-[11.5px] leading-snug text-foreground/45">
               {likedTracks.length
                 ? `Nace de tus ${likedTracks.length} favoritos y de lo que suena parecido.`
                 : "Dale me gusta a unas canciones y esta estación se arma sola."}
@@ -326,7 +326,7 @@ function Radio() {
 
       {recent.length > 0 && (
         <div className="mt-5 flex flex-wrap items-center gap-1.5 px-5 md:px-8">
-          <span className="text-[11px] uppercase tracking-[0.14em] text-white/30">Recientes</span>
+          <span className="text-[11px] uppercase tracking-[0.14em] text-foreground/30">Recientes</span>
           {recent.map((id) => {
             const item = id === PERSONAL_STATION_ID ? null : stationById(id);
             const label = id === PERSONAL_STATION_ID ? "Para ti" : item?.title;
@@ -340,7 +340,7 @@ function Radio() {
                   "h-7 rounded-full border px-2.5 text-[11.5px] transition-colors",
                   id === active
                     ? "border-headline/60 bg-headline/15 text-headline"
-                    : "border-white/10 bg-white/[0.03] text-white/60 hover:text-white",
+                    : "border-foreground/10 bg-foreground/[0.03] text-foreground/60 hover:text-foreground",
                 )}
               >
                 {label}
@@ -359,13 +359,13 @@ function Radio() {
               className="size-16 rounded-[12px] md:size-20"
             />
             <div className="min-w-0">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/35">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-foreground/35">
                 {personal ? "Hecha con tus favoritos" : "Estación"}
               </p>
               <h2 className="truncate font-display text-[24px] font-semibold tracking-[-0.04em] md:text-[28px]">
                 {personal ? "Para ti" : (station?.title ?? "Radio")}
               </h2>
-              <p className="mt-0.5 truncate text-[12px] text-white/40">
+              <p className="mt-0.5 truncate text-[12px] text-foreground/40">
                 {pending
                   ? "Buscando canciones…"
                   : `${tracks.length} canciones${isStationPlaying ? " · sonando" : ""}`}
@@ -386,7 +386,7 @@ function Radio() {
                 }
               }}
               disabled={!tracks.length}
-              className="inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-headline px-3.5 text-[12.5px] font-semibold text-[#111308] transition-transform active:scale-[0.97] disabled:opacity-40"
+              className="inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-headline px-3.5 text-[12.5px] font-semibold text-background transition-transform active:scale-[0.97] disabled:opacity-40"
             >
               {isStationPlaying ? (
                 <>
@@ -402,7 +402,7 @@ function Radio() {
               type="button"
               onClick={shuffleStation}
               disabled={query.isFetching}
-              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[10px] bg-white/[0.06] px-3 text-[12.5px] font-semibold text-white/80 transition-colors hover:bg-white/[0.1] disabled:opacity-40"
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[10px] bg-foreground/[0.06] px-3 text-[12.5px] font-semibold text-foreground/80 transition-colors hover:bg-foreground/[0.1] disabled:opacity-40"
             >
               <RefreshCw className={cn("size-3.5", query.isFetching && "animate-spin")} />
               Otra tanda
@@ -415,12 +415,12 @@ function Radio() {
             {Array.from({ length: 6 }).map((_, index) => (
               <div
                 key={index}
-                className="flex items-center gap-3 rounded-[10px] bg-white/[0.02] p-2"
+                className="flex items-center gap-3 rounded-[10px] bg-foreground/[0.02] p-2"
               >
-                <div className="size-10 animate-pulse rounded-[7px] bg-white/[0.06]" />
+                <div className="size-10 animate-pulse rounded-[7px] bg-foreground/[0.06]" />
                 <div className="flex-1 space-y-1.5">
-                  <div className="h-3 w-2/5 animate-pulse rounded-full bg-white/[0.07]" />
-                  <div className="h-2.5 w-1/4 animate-pulse rounded-full bg-white/[0.05]" />
+                  <div className="h-3 w-2/5 animate-pulse rounded-full bg-foreground/[0.07]" />
+                  <div className="h-2.5 w-1/4 animate-pulse rounded-full bg-foreground/[0.05]" />
                 </div>
               </div>
             ))}
@@ -433,7 +433,7 @@ function Radio() {
                 type="button"
                 onClick={() => void loadMore()}
                 disabled={loadingMore}
-                className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-white/10 bg-white/[0.03] px-3.5 text-[12.5px] font-semibold text-white/70 transition-colors hover:text-white disabled:opacity-40"
+                className="mt-4 inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-foreground/10 bg-foreground/[0.03] px-3.5 text-[12.5px] font-semibold text-foreground/70 transition-colors hover:text-foreground disabled:opacity-40"
               >
                 {loadingMore ? (
                   <Loader2 className="size-3.5 animate-spin" />

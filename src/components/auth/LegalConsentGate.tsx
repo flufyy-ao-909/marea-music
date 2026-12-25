@@ -40,7 +40,7 @@ export function LegalConsentGate() {
   return (
     <main className="relative flex min-h-dvh items-center justify-center overflow-x-hidden px-4 py-10">
       <div aria-hidden className="marea-backdrop absolute inset-0" />
-      <div className="relative w-full max-w-[520px] rounded-[24px] border border-white/[0.08] bg-[#0b0c0a]/92 p-7 shadow-[0_40px_120px_-30px_rgba(0,0,0,0.9)] backdrop-blur-2xl sm:p-9">
+      <div className="relative w-full max-w-[520px] rounded-[24px] border border-foreground/[0.08] bg-card/92 p-7 shadow-[0_40px_120px_-30px_rgba(0,0,0,0.9)] backdrop-blur-2xl sm:p-9">
         <span className="flex size-14 items-center justify-center rounded-[17px] bg-accent/10 text-accent">
           <ScrollText className="size-7" />
         </span>
@@ -52,7 +52,7 @@ export function LegalConsentGate() {
           {t("legalGate.intro")}
         </p>
 
-        <div className="mt-5 rounded-[14px] border border-white/[0.08] bg-white/[0.03] p-4">
+        <div className="mt-5 rounded-[14px] border border-foreground/[0.08] bg-foreground/[0.03] p-4">
           <label className="flex items-start gap-3 text-[13px] leading-relaxed">
             <input
               type="checkbox"
@@ -106,7 +106,7 @@ export function LegalConsentGate() {
           type="button"
           onClick={() => void submit()}
           disabled={pending}
-          className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-[11px] bg-headline text-[13.5px] font-semibold text-[#111308] transition-transform active:scale-[0.99] disabled:opacity-45"
+          className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-[11px] bg-headline text-[13.5px] font-semibold text-background transition-transform active:scale-[0.99] disabled:opacity-45"
         >
           {pending && <Loader2 className="size-4 animate-spin" />}
           {t("legalGate.submit")}

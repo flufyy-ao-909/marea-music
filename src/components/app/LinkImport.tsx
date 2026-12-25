@@ -49,8 +49,8 @@ export function LinkImport({ url }: { url: string }) {
   const play = (track: Track) => player().playTracks([track], 0, "link");
 
   return (
-    <div className="mx-5 mt-5 overflow-hidden rounded-[16px] border border-white/[0.07] bg-white/[0.03] md:mx-8">
-      <div className="flex flex-wrap items-center gap-2 px-4 pt-3.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/45">
+    <div className="mx-5 mt-5 overflow-hidden rounded-[16px] border border-foreground/[0.07] bg-foreground/[0.03] md:mx-8">
+      <div className="flex flex-wrap items-center gap-2 px-4 pt-3.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-foreground/45">
         <span>{t("link.title")}</span>
         {provider && (
           <span className="rounded-full bg-headline/15 px-2 py-0.5 tracking-[0.08em] text-headline">
@@ -87,10 +87,10 @@ export function LinkImport({ url }: { url: string }) {
               className="size-12 rounded-[7px]"
             />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[13.5px] font-semibold text-white/90">
+              <p className="truncate text-[13.5px] font-semibold text-foreground/90">
                 {meta.title || list[0]?.title}
               </p>
-              <p className="truncate text-[11.5px] text-white/45">
+              <p className="truncate text-[11.5px] text-foreground/45">
                 {meta.artist ?? list[0]?.artists ?? ""}
               </p>
             </div>
@@ -98,7 +98,7 @@ export function LinkImport({ url }: { url: string }) {
               <button
                 type="button"
                 onClick={() => play(list[0]!)}
-                className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[9px] bg-headline px-3 text-[12.5px] font-semibold text-[#111308] transition-transform active:scale-[0.97]"
+                className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[9px] bg-headline px-3 text-[12.5px] font-semibold text-background transition-transform active:scale-[0.97]"
               >
                 <Play className="size-3.5 fill-current" />
                 <span className="hidden sm:inline">{t("link.playHere")}</span>
@@ -107,7 +107,7 @@ export function LinkImport({ url }: { url: string }) {
           </div>
 
           {!list.length && (
-            <div className="mt-3 flex items-start gap-2.5 rounded-[10px] bg-white/[0.03] px-3 py-2.5">
+            <div className="mt-3 flex items-start gap-2.5 rounded-[10px] bg-foreground/[0.03] px-3 py-2.5">
               <SearchX className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
               <div>
                 <p className="text-[13px] font-medium">{t("link.notFound")}</p>
@@ -129,7 +129,7 @@ export function LinkImport({ url }: { url: string }) {
                       onClick={() => play(track)}
                       className={cn(
                         "flex w-full items-center gap-2.5 rounded-[9px] px-1.5 py-1.5 text-left transition-colors",
-                        "hover:bg-white/[0.05]",
+                        "hover:bg-foreground/[0.05]",
                       )}
                     >
                       <Cover
@@ -138,14 +138,14 @@ export function LinkImport({ url }: { url: string }) {
                         className="size-8 rounded-[5px]"
                       />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[12.5px] text-white/85">
+                        <span className="block truncate text-[12.5px] text-foreground/85">
                           {track.title}
                         </span>
-                        <span className="block truncate text-[11px] text-white/40">
+                        <span className="block truncate text-[11px] text-foreground/40">
                           {track.artists}
                         </span>
                       </span>
-                      <Play className="size-3.5 shrink-0 fill-current text-white/35" />
+                      <Play className="size-3.5 shrink-0 fill-current text-foreground/35" />
                     </button>
                   </li>
                 ))}

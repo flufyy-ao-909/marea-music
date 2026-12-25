@@ -111,7 +111,7 @@ function Feed() {
         <h1 className="font-display text-[34px] font-bold tracking-[-0.045em] md:text-[46px]">
           Feed
         </h1>
-        <p className="mt-1 text-[13px] text-white/45 md:text-[14px]">
+        <p className="mt-1 text-[13px] text-foreground/45 md:text-[14px]">
           Lo que comparte la gente de Marea.
         </p>
         <Link
@@ -127,7 +127,7 @@ function Feed() {
       <StoriesBar />
 
       <form
-        className="mx-5 mt-5 rounded-[16px] border border-white/[0.07] bg-white/[0.02] p-4 md:mx-8"
+        className="mx-5 mt-5 rounded-[16px] border border-foreground/[0.07] bg-foreground/[0.02] p-4 md:mx-8"
         onSubmit={(event) => {
           event.preventDefault();
           if (!canPublish) return;
@@ -153,7 +153,7 @@ function Feed() {
         />
 
         {track && (
-          <div className="mb-2 flex items-center gap-2.5 rounded-[10px] border border-white/[0.08] bg-white/[0.04] p-2">
+          <div className="mb-2 flex items-center gap-2.5 rounded-[10px] border border-foreground/[0.08] bg-foreground/[0.04] p-2">
             <Cover src={track.coverUrl} alt="" className="size-9 rounded-[6px]" />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[12.5px] font-medium">{track.title}</span>
@@ -164,7 +164,7 @@ function Feed() {
             <button
               type="button"
               onClick={() => setTrack(null)}
-              className="inline-flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-white/[0.08] hover:text-foreground"
+              className="inline-flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-foreground/[0.08] hover:text-foreground"
               aria-label="Quitar canción"
             >
               <X className="size-3.5" />
@@ -176,7 +176,7 @@ function Feed() {
           <select
             value={playlistId}
             onChange={(event) => setPlaylistId(event.target.value)}
-            className="h-9 min-w-0 flex-1 rounded-[9px] border border-white/10 bg-white/[0.04] px-2 text-[13px] outline-none"
+            className="h-9 min-w-0 flex-1 rounded-[9px] border border-foreground/10 bg-foreground/[0.04] px-2 text-[13px] outline-none"
           >
             <option value="">Sin lista adjunta</option>
             {playlists.data?.map((playlist) => (
@@ -190,7 +190,7 @@ function Feed() {
             <button
               type="button"
               onClick={() => setTrack(playing)}
-              className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-[9px] border border-white/10 px-3 text-[12.5px] font-medium text-white/80 transition-colors hover:bg-white/[0.06] hover:text-white"
+              className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-[9px] border border-foreground/10 px-3 text-[12.5px] font-medium text-foreground/80 transition-colors hover:bg-foreground/[0.06] hover:text-foreground"
             >
               <Music4 className="size-3.5" /> Añadir lo que suena
             </button>
@@ -199,7 +199,7 @@ function Feed() {
           <button
             type="submit"
             disabled={publish.isPending || !canPublish}
-            className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-[9px] bg-headline px-4 text-[13px] font-semibold text-[#111308] transition-transform active:scale-[0.97] disabled:opacity-40"
+            className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-[9px] bg-headline px-4 text-[13px] font-semibold text-background transition-transform active:scale-[0.97] disabled:opacity-40"
           >
             {publish.isPending ? (
               <Loader2 className="size-4 animate-spin" />
@@ -226,7 +226,7 @@ function Feed() {
             className={cn(
               "h-9 rounded-[9px] px-3.5 text-[12.5px] font-semibold transition-colors sm:h-8",
               filter === tab.id
-                ? "bg-white/[0.1] text-white"
+                ? "bg-foreground/[0.1] text-foreground"
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
@@ -246,7 +246,7 @@ function Feed() {
               return (
                 <li
                   key={post.id}
-                  className="rounded-[16px] border border-white/[0.07] bg-white/[0.02] p-4"
+                  className="rounded-[16px] border border-foreground/[0.07] bg-foreground/[0.02] p-4"
                 >
                   <div className="flex items-center gap-3">
                     <Link
@@ -277,7 +277,7 @@ function Feed() {
                         type="button"
                         onClick={() => remove.mutate(post.id)}
                         aria-label="Eliminar publicación"
-                        className="ml-auto inline-flex size-8 items-center justify-center rounded-[8px] text-muted-foreground transition-colors hover:bg-white/[0.08] hover:text-foreground"
+                        className="ml-auto inline-flex size-8 items-center justify-center rounded-[8px] text-muted-foreground transition-colors hover:bg-foreground/[0.08] hover:text-foreground"
                       >
                         <Trash2 className="size-4" />
                       </button>
@@ -297,7 +297,7 @@ function Feed() {
                         if (!post.track) return;
                         player().playTracks([post.track], 0, "feed:post");
                       }}
-                      className="mt-3 flex w-full items-center gap-3 rounded-[12px] border border-white/[0.08] bg-white/[0.03] p-2.5 text-left transition-colors hover:bg-white/[0.06]"
+                      className="mt-3 flex w-full items-center gap-3 rounded-[12px] border border-foreground/[0.08] bg-foreground/[0.03] p-2.5 text-left transition-colors hover:bg-foreground/[0.06]"
                     >
                       <Cover src={post.track.coverUrl} alt="" className="size-11 rounded-[7px]" />
                       <span className="min-w-0 flex-1">
@@ -308,7 +308,7 @@ function Feed() {
                           {post.track.artists}
                         </span>
                       </span>
-                      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-headline text-[#111308]">
+                      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-headline text-background">
                         <Play className="size-3.5 fill-current" />
                       </span>
                     </button>
@@ -318,7 +318,7 @@ function Feed() {
                     <Link
                       to="/shared/$id"
                       params={{ id: post.playlist_id }}
-                      className="mt-3 inline-flex items-center gap-2 rounded-[10px] border border-white/[0.08] bg-white/[0.04] px-3 py-2 text-[12.5px] font-medium transition-colors hover:bg-white/[0.07]"
+                      className="mt-3 inline-flex items-center gap-2 rounded-[10px] border border-foreground/[0.08] bg-foreground/[0.04] px-3 py-2 text-[12.5px] font-medium transition-colors hover:bg-foreground/[0.07]"
                     >
                       <ListMusic className="size-4 text-accent" />
                       {post.playlist_title ?? "Lista compartida"}
@@ -361,7 +361,7 @@ function Feed() {
                 type="button"
                 onClick={() => void feed.fetchNextPage()}
                 disabled={feed.isFetchingNextPage}
-                className="inline-flex h-9 items-center gap-2 rounded-[9px] border border-white/10 bg-white/[0.04] px-4 text-[12.5px] font-semibold text-white/75 transition-colors hover:bg-white/[0.08] hover:text-white disabled:opacity-50"
+                className="inline-flex h-9 items-center gap-2 rounded-[9px] border border-foreground/10 bg-foreground/[0.04] px-4 text-[12.5px] font-semibold text-foreground/75 transition-colors hover:bg-foreground/[0.08] hover:text-foreground disabled:opacity-50"
               >
                 {feed.isFetchingNextPage && <Loader2 className="size-3.5 animate-spin" />}
                 Cargar más
@@ -446,7 +446,7 @@ function SuggestRow({
         <button
           type="button"
           onClick={() => player().playTracks(tracks, 0, `feed:${title}`)}
-          className="shrink-0 rounded-[8px] bg-white/[0.07] px-2.5 py-1 text-[11.5px] font-semibold text-white/80 transition-colors hover:text-white"
+          className="shrink-0 rounded-[8px] bg-foreground/[0.07] px-2.5 py-1 text-[11.5px] font-semibold text-foreground/80 transition-colors hover:text-foreground"
         >
           Reproducir
         </button>
@@ -462,7 +462,7 @@ function SuggestRow({
             {track.coverUrl ? (
               <Cover src={track.coverUrl} alt="" className="aspect-square w-full rounded-[10px]" />
             ) : (
-              <div className="aspect-square w-full rounded-[10px] bg-white/[0.05]" />
+              <div className="aspect-square w-full rounded-[10px] bg-foreground/[0.05]" />
             )}
             <p className="mt-1.5 truncate text-[12.5px] font-medium">{track.title}</p>
             <p className="truncate text-[11.5px] text-muted-foreground">{track.artists}</p>

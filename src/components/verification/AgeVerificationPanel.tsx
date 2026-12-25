@@ -13,7 +13,7 @@ import {
 } from "@/lib/verification/age";
 
 const fieldClass =
-  "h-11 w-full rounded-[11px] border border-white/10 bg-white/[0.045] px-3 text-[14px] text-foreground outline-none transition focus:border-white/25 disabled:opacity-50";
+  "h-11 w-full rounded-[11px] border border-foreground/10 bg-foreground/[0.045] px-3 text-[14px] text-foreground outline-none transition focus:border-foreground/25 disabled:opacity-50";
 
 export function AgeVerificationPanel({
   profile,
@@ -114,8 +114,8 @@ export function AgeVerificationPanel({
     };
     return (
       <div className={compact ? "" : "mx-auto max-w-2xl"}>
-        <div className="rounded-[18px] border border-white/[0.08] bg-white/[0.025] p-5">
-          <span className="flex size-11 items-center justify-center rounded-[13px] bg-white/[0.06] text-muted-foreground">
+        <div className="rounded-[18px] border border-foreground/[0.08] bg-foreground/[0.025] p-5">
+          <span className="flex size-11 items-center justify-center rounded-[13px] bg-foreground/[0.06] text-muted-foreground">
             <CalendarDays className="size-5" />
           </span>
           <h2 className="mt-4 text-[19px] font-bold tracking-[-0.02em]">
@@ -147,7 +147,7 @@ export function AgeVerificationPanel({
               setError("");
               setEditing(true);
             }}
-            className="mt-4 inline-flex h-10 items-center justify-center rounded-[10px] border border-white/10 bg-white/[0.05] px-4 text-[12.5px] font-semibold transition-colors hover:bg-white/[0.09]"
+            className="mt-4 inline-flex h-10 items-center justify-center rounded-[10px] border border-foreground/10 bg-foreground/[0.05] px-4 text-[12.5px] font-semibold transition-colors hover:bg-foreground/[0.09]"
           >
             {t("verify.fix")}
           </button>
@@ -158,7 +158,7 @@ export function AgeVerificationPanel({
 
   return (
     <div className={compact ? "" : "mx-auto max-w-2xl"}>
-      <div className="rounded-[18px] border border-white/[0.08] bg-white/[0.025] p-5 md:p-6">
+      <div className="rounded-[18px] border border-foreground/[0.08] bg-foreground/[0.025] p-5 md:p-6">
         <span className="flex size-11 items-center justify-center rounded-[13px] bg-accent/10 text-accent">
           <ShieldCheck className="size-5" />
         </span>
@@ -216,7 +216,7 @@ export function AgeVerificationPanel({
             <button
               type="submit"
               disabled={pending}
-              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-[11px] bg-headline px-4 text-[13.5px] font-semibold text-[#111308] transition-transform active:scale-[0.99] disabled:opacity-45 sm:w-auto"
+              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-[11px] bg-headline px-4 text-[13.5px] font-semibold text-background transition-transform active:scale-[0.99] disabled:opacity-45 sm:w-auto"
             >
               {pending && <Loader2 className="size-4 animate-spin" />}
               {t("verify.submit")}

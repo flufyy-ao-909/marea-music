@@ -17,7 +17,7 @@ export function MissionsStrip() {
   return (
     <Link
       to="/missions"
-      className="mx-5 mt-4 flex items-center gap-3 rounded-[14px] border border-white/[0.07] bg-white/[0.02] p-3 transition-colors hover:border-white/12 hover:bg-white/[0.04] md:mx-8"
+      className="mx-5 mt-4 flex items-center gap-3 rounded-[14px] border border-foreground/[0.07] bg-foreground/[0.02] p-3 transition-colors hover:border-foreground/12 hover:bg-foreground/[0.04] md:mx-8"
     >
       <span
         className="flex size-9 shrink-0 items-center justify-center rounded-[10px]"
@@ -38,7 +38,7 @@ export function MissionsStrip() {
         <span className="mt-0.5 block truncate text-[11.5px] text-muted-foreground">
           {next ? `Siguiente: ${next.label}` : "Rango máximo alcanzado"}
         </span>
-        <span className="mt-1.5 block h-1 overflow-hidden rounded-full bg-white/[0.08]">
+        <span className="mt-1.5 block h-1 overflow-hidden rounded-full bg-foreground/[0.08]">
           <span
             className="block h-full rounded-full"
             style={{ width: `${percent}%`, background: rank.color }}

@@ -167,7 +167,7 @@ function ControlsDock({
                 "flex size-10 items-center justify-center rounded-full transition-all active:scale-90",
                 panel === "lyrics"
                   ? "bg-accent text-accent-foreground shadow-[0_8px_24px_-8px_var(--accent)]"
-                  : "text-muted-foreground hover:bg-white/10 hover:text-foreground",
+                  : "text-muted-foreground hover:bg-foreground/10 hover:text-foreground",
               )}
             >
               <MicVocal className="size-[19px]" />
@@ -176,7 +176,7 @@ function ControlsDock({
               type="button"
               aria-label={t("common.equalizer")}
               onClick={() => setUi({ equalizerOpen: true })}
-              className="flex size-10 items-center justify-center rounded-full text-muted-foreground transition-all hover:bg-white/10 hover:text-foreground active:scale-90"
+              className="flex size-10 items-center justify-center rounded-full text-muted-foreground transition-all hover:bg-foreground/10 hover:text-foreground active:scale-90"
             >
               <SlidersHorizontal className="size-[19px]" />
             </button>
@@ -188,8 +188,8 @@ function ControlsDock({
               className={cn(
                 "flex size-10 items-center justify-center rounded-full transition-all active:scale-90",
                 panel === "queue"
-                  ? "bg-white/15 text-foreground"
-                  : "text-muted-foreground hover:bg-white/10 hover:text-foreground",
+                  ? "bg-foreground/15 text-foreground"
+                  : "text-muted-foreground hover:bg-foreground/10 hover:text-foreground",
               )}
             >
               <ListMusic className="size-[19px]" />
@@ -209,7 +209,7 @@ function LyricsNowPlaying({ track, error }: { track: Track; error: string | null
         src={big}
         priority
         sizes="(min-width: 1024px) 30vw, 320px"
-        className="aspect-square w-full max-w-[min(100%,40vh)] rounded-[22px] shadow-[0_30px_90px_-25px_rgba(0,0,0,0.9)] ring-1 ring-white/12"
+        className="aspect-square w-full max-w-[min(100%,40vh)] rounded-[22px] shadow-[0_30px_90px_-25px_rgba(0,0,0,0.9)] ring-1 ring-foreground/12"
       />
       <div className="mt-5 flex w-full items-start justify-between gap-3">
         <div className="min-w-0">
@@ -374,7 +374,7 @@ export function FullscreenPlayer() {
                   src={big}
                   priority
                   sizes="(max-width: 768px) 78vw, 390px"
-                  className="aspect-square w-full rounded-[24px] shadow-[0_30px_90px_-25px_rgba(0,0,0,0.85)] ring-1 ring-white/12"
+                  className="aspect-square w-full rounded-[24px] shadow-[0_30px_90px_-25px_rgba(0,0,0,0.85)] ring-1 ring-foreground/12"
                 />
                 <div className="mt-5 flex w-full items-center justify-between gap-3">
                   <div className="min-w-0 flex-1">

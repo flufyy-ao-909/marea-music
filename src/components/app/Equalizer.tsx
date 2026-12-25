@@ -179,7 +179,7 @@ export function EqualizerPanel() {
           <button
             type="button"
             onClick={() => player().activateMobileEqualizer()}
-            className="mt-2 inline-flex h-8 items-center rounded-[7px] bg-headline px-2.5 text-[12px] font-semibold text-[#111308] transition-transform active:scale-[0.97]"
+            className="mt-2 inline-flex h-8 items-center rounded-[7px] bg-headline px-2.5 text-[12px] font-semibold text-background transition-transform active:scale-[0.97]"
           >
             Activar en este móvil
           </button>
@@ -243,7 +243,7 @@ export function EqualizerPanel() {
           className={cn(
             chip,
             eqGains.every((g) => g === 0)
-              ? "bg-headline text-[#111308]"
+              ? "bg-headline text-background"
               : "bg-fill text-muted-foreground hover:text-foreground",
           )}
         >
@@ -259,7 +259,7 @@ export function EqualizerPanel() {
               className={cn(
                 chip,
                 preset?.id === p.id
-                  ? "bg-headline text-[#111308]"
+                  ? "bg-headline text-background"
                   : "bg-fill text-muted-foreground hover:text-foreground",
               )}
             >
@@ -275,7 +275,7 @@ export function EqualizerPanel() {
                   chip,
                   "gap-1.5 pr-1.5",
                   custom?.id === p.id
-                    ? "bg-headline text-[#111308]"
+                    ? "bg-headline text-background"
                     : "bg-fill text-muted-foreground",
                 )}
               >

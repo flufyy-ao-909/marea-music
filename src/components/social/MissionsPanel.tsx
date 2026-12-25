@@ -21,7 +21,7 @@ export function MissionsPanel({ profile }: { profile: Profile }) {
 
   if (progress.isError) {
     return (
-      <section className="mx-5 mt-6 rounded-[18px] border border-white/[0.07] bg-white/[0.02] p-4 md:mx-8">
+      <section className="mx-5 mt-6 rounded-[18px] border border-foreground/[0.07] bg-foreground/[0.02] p-4 md:mx-8">
         <p className="text-[14px] font-semibold">Misiones</p>
         <p className="mt-1 text-[12.5px] text-muted-foreground">
           No se pudieron cargar tus misiones ahora mismo.
@@ -29,7 +29,7 @@ export function MissionsPanel({ profile }: { profile: Profile }) {
         <button
           type="button"
           onClick={() => void progress.refetch()}
-          className="mt-3 inline-flex h-8 items-center gap-1.5 rounded-[8px] bg-white/[0.07] px-2.5 text-[12px] font-semibold text-white/80 transition-colors hover:text-white"
+          className="mt-3 inline-flex h-8 items-center gap-1.5 rounded-[8px] bg-foreground/[0.07] px-2.5 text-[12px] font-semibold text-foreground/80 transition-colors hover:text-foreground"
         >
           <RefreshCw className="size-3.5" /> Reintentar
         </button>
@@ -38,8 +38,8 @@ export function MissionsPanel({ profile }: { profile: Profile }) {
   }
 
   return (
-    <section className="mx-5 mt-6 overflow-hidden rounded-[18px] border border-white/[0.07] bg-white/[0.02] md:mx-8">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/[0.06] p-4">
+    <section className="mx-5 mt-6 overflow-hidden rounded-[18px] border border-foreground/[0.07] bg-foreground/[0.02] md:mx-8">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-foreground/[0.06] p-4">
         <div>
           <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground/60">
             Tu progreso
@@ -53,7 +53,7 @@ export function MissionsPanel({ profile }: { profile: Profile }) {
           type="button"
           onClick={() => void progress.refetch()}
           disabled={progress.isFetching}
-          className="inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-white/10 bg-white/[0.04] px-2.5 text-[11.5px] font-semibold text-white/75 transition-colors hover:bg-white/[0.08] hover:text-white disabled:opacity-50"
+          className="inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-foreground/10 bg-foreground/[0.04] px-2.5 text-[11.5px] font-semibold text-foreground/75 transition-colors hover:bg-foreground/[0.08] hover:text-foreground disabled:opacity-50"
         >
           {progress.isFetching ? (
             <Loader2 className="size-3.5 animate-spin" />
@@ -81,7 +81,7 @@ export function MissionsPanel({ profile }: { profile: Profile }) {
           <p className="text-[11.5px] text-muted-foreground">
             {count} de {BADGES.length} etiquetas
           </p>
-          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/[0.07]">
+          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-foreground/[0.07]">
             <div
               className="h-full rounded-full transition-[width] duration-500"
               style={{ width: `${percent}%`, background: rank.color }}
@@ -109,8 +109,8 @@ export function MissionsPanel({ profile }: { profile: Profile }) {
                 className={cn(
                   "rounded-[12px] border p-2.5 transition-colors",
                   mission.done
-                    ? "border-white/[0.08] bg-white/[0.035]"
-                    : "border-white/[0.05] bg-transparent",
+                    ? "border-foreground/[0.08] bg-foreground/[0.035]"
+                    : "border-foreground/[0.05] bg-transparent",
                 )}
               >
                 <div className="flex items-start gap-2">
@@ -129,7 +129,7 @@ export function MissionsPanel({ profile }: { profile: Profile }) {
                       <p
                         className={cn(
                           "truncate text-[12px] font-semibold",
-                          !mission.done && "text-white/75",
+                          !mission.done && "text-foreground/75",
                         )}
                       >
                         {badge.label}
@@ -141,7 +141,7 @@ export function MissionsPanel({ profile }: { profile: Profile }) {
                     <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
                       {badge.requirement}
                     </p>
-                    <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-white/[0.06]">
+                    <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-foreground/[0.06]">
                       <div
                         className="h-full rounded-full transition-[width] duration-500"
                         style={{
@@ -159,7 +159,7 @@ export function MissionsPanel({ profile }: { profile: Profile }) {
       </div>
 
       {next && (
-        <p className="border-t border-white/[0.06] px-4 py-2.5 text-[11.5px] text-muted-foreground">
+        <p className="border-t border-foreground/[0.06] px-4 py-2.5 text-[11.5px] text-muted-foreground">
           Siguiente rango: <span style={{ color: next.color }}>{next.label}</span> · {next.blurb}
         </p>
       )}

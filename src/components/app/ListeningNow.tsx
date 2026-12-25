@@ -21,7 +21,7 @@ export function ListeningNow({ tracks, context }: { tracks: Track[]; context: st
         return (
           <div
             key={`${track.id}-${index}`}
-            className="group flex min-w-0 items-center gap-2.5 rounded-[6px] px-2 py-1 transition-colors hover:bg-white/[0.04]"
+            className="group flex min-w-0 items-center gap-2.5 rounded-[6px] px-2 py-1 transition-colors hover:bg-foreground/[0.04]"
           >
             <button
               type="button"
@@ -56,12 +56,12 @@ export function ListeningNow({ tracks, context }: { tracks: Track[]; context: st
               >
                 {track.title}
               </p>
-              <p className="truncate text-[11px] text-white/42">{track.artists}</p>
+              <p className="truncate text-[11px] text-foreground/42">{track.artists}</p>
             </div>
-            <span className="shrink-0 text-[10.5px] tabular-nums text-white/38">
+            <span className="shrink-0 text-[10.5px] tabular-nums text-foreground/38">
               {formatTime(track.durationMs)}
             </span>
-            <TrackMenu track={track} className="size-9 shrink-0 text-white/38 md:size-7" />
+            <TrackMenu track={track} className="size-9 shrink-0 text-foreground/38 md:size-7" />
           </div>
         );
       })}

@@ -100,9 +100,9 @@ export function TastePicker({ onClose }: { onClose: () => void }) {
       role="dialog"
       aria-modal="true"
       aria-label={t("taste.title")}
-      className="fixed inset-0 z-[60] flex flex-col bg-[#0a0c0a]"
+      className="fixed inset-0 z-[60] flex flex-col bg-card"
     >
-      <header className="flex items-center justify-between gap-3 border-b border-white/[0.06] px-5 pb-3 pt-[max(env(safe-area-inset-top),16px)] md:px-8">
+      <header className="flex items-center justify-between gap-3 border-b border-foreground/[0.06] px-5 pb-3 pt-[max(env(safe-area-inset-top),16px)] md:px-8">
         <span className="flex items-center gap-2.5">
           <img src="/marea-icon.png" alt="" className="size-8 rounded-[9px]" />
           <span className="text-[15px] font-semibold tracking-tight">Marea</span>
@@ -115,7 +115,7 @@ export function TastePicker({ onClose }: { onClose: () => void }) {
             type="button"
             onClick={() => void finish(true)}
             disabled={save.isPending}
-            className="rounded-[6px] px-2.5 py-1 text-[11.5px] font-medium text-white/50 transition-colors hover:bg-white/[0.07] hover:text-white disabled:opacity-40"
+            className="rounded-[6px] px-2.5 py-1 text-[11.5px] font-medium text-foreground/50 transition-colors hover:bg-foreground/[0.07] hover:text-foreground disabled:opacity-40"
           >
             {t("taste.skip")}
           </button>
@@ -134,7 +134,7 @@ export function TastePicker({ onClose }: { onClose: () => void }) {
           <h2 className="text-[13.5px] font-semibold">{t("taste.artistsTitle")}</h2>
           <p className="mt-0.5 text-[11.5px] text-muted-foreground">{t("taste.artistsHint")}</p>
 
-          <label className="mt-3 flex h-10 max-w-[420px] items-center gap-2 rounded-[8px] border border-white/[0.07] bg-white/[0.05] px-3 sm:h-9 sm:rounded-[6px]">
+          <label className="mt-3 flex h-10 max-w-[420px] items-center gap-2 rounded-[8px] border border-foreground/[0.07] bg-foreground/[0.05] px-3 sm:h-9 sm:rounded-[6px]">
             <Search className="size-4 shrink-0 text-muted-foreground" />
             <input
               type="search"
@@ -168,7 +168,7 @@ export function TastePicker({ onClose }: { onClose: () => void }) {
                     disabled={disabled}
                     className={cn(
                       "group flex flex-col items-center gap-1.5 rounded-[8px] p-1.5 text-center transition-colors",
-                      selected ? "bg-white/[0.08]" : "hover:bg-white/[0.04]",
+                      selected ? "bg-foreground/[0.08]" : "hover:bg-foreground/[0.04]",
                       disabled && "opacity-40",
                     )}
                   >
@@ -212,8 +212,8 @@ export function TastePicker({ onClose }: { onClose: () => void }) {
                   className={cn(
                     "h-7 rounded-[6px] border px-2.5 text-[11.5px] font-medium transition-colors",
                     selected
-                      ? "border-headline/50 bg-headline text-[#0f120a]"
-                      : "border-white/10 bg-white/[0.04] text-white/65 hover:border-white/20 hover:text-white",
+                      ? "border-headline/50 bg-headline text-background"
+                      : "border-foreground/10 bg-foreground/[0.04] text-foreground/65 hover:border-foreground/20 hover:text-foreground",
                   )}
                 >
                   {genreLabel(genre, locale)}
@@ -224,7 +224,7 @@ export function TastePicker({ onClose }: { onClose: () => void }) {
         </section>
       </div>
 
-      <footer className="border-t border-white/[0.06] px-5 py-3 pb-[max(env(safe-area-inset-bottom),12px)] md:px-8">
+      <footer className="border-t border-foreground/[0.06] px-5 py-3 pb-[max(env(safe-area-inset-bottom),12px)] md:px-8">
         <div className="flex items-center justify-between gap-3">
           <p className="text-[12px] text-muted-foreground">
             {missing > 0 ? t("taste.needMore", { count: missing }) : ""}
@@ -233,7 +233,7 @@ export function TastePicker({ onClose }: { onClose: () => void }) {
             type="button"
             onClick={() => void finish(false)}
             disabled={missing > 0 || save.isPending}
-            className="inline-flex h-8 items-center gap-1.5 rounded-[6px] bg-headline px-4 text-[12px] font-semibold text-[#0f120a] transition duration-200 active:scale-[0.98] disabled:opacity-40"
+            className="inline-flex h-8 items-center gap-1.5 rounded-[6px] bg-headline px-4 text-[12px] font-semibold text-background transition duration-200 active:scale-[0.98] disabled:opacity-40"
           >
             {save.isPending && <Loader2 className="size-4 animate-spin" />}
             {t("taste.continue")}

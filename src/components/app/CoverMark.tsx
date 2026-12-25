@@ -9,7 +9,7 @@ export function CoverMark({ className }: { className?: string }) {
     <span
       aria-hidden
       className={cn(
-        "relative flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/25 bg-black/45 shadow-[0_6px_20px_rgba(0,0,0,0.42)] backdrop-blur-md isolate",
+        "relative flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-foreground/25 bg-black/45 shadow-[0_6px_20px_rgba(0,0,0,0.42)] backdrop-blur-md isolate",
         className,
       )}
     >

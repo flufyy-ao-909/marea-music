@@ -50,7 +50,7 @@ function SharedPlaylistPageGated() {
 }
 
 const field =
-  "h-10 w-full rounded-[9px] border border-white/10 bg-white/[0.04] px-3 text-[14px] outline-none transition placeholder:text-muted-foreground/60 focus:border-white/25";
+  "h-10 w-full rounded-[9px] border border-foreground/10 bg-foreground/[0.04] px-3 text-[14px] outline-none transition placeholder:text-muted-foreground/60 focus:border-foreground/25";
 
 function SharedPlaylistPage() {
   const { id } = Route.useParams();
@@ -157,7 +157,7 @@ function SharedPlaylistPage() {
       </div>
 
       {canEdit && (
-        <section className="mx-3 mt-6 rounded-[16px] border border-white/[0.07] bg-white/[0.02] p-4 md:mx-6">
+        <section className="mx-3 mt-6 rounded-[16px] border border-foreground/[0.07] bg-foreground/[0.02] p-4 md:mx-6">
           <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground/60">
             Añadir canciones
           </p>
@@ -189,7 +189,7 @@ function SharedPlaylistPage() {
                   onClick={() => addTrack.mutate({ track })}
                   disabled={addTrack.isPending}
                   aria-label={`Añadir ${track.title}`}
-                  className="inline-flex size-8 shrink-0 items-center justify-center rounded-[8px] bg-white/[0.07] transition-colors hover:bg-white/[0.12] disabled:opacity-40"
+                  className="inline-flex size-8 shrink-0 items-center justify-center rounded-[8px] bg-foreground/[0.07] transition-colors hover:bg-foreground/[0.12] disabled:opacity-40"
                 >
                   <Plus className="size-4" />
                 </button>
@@ -199,7 +199,7 @@ function SharedPlaylistPage() {
         </section>
       )}
 
-      <section className="mx-3 mt-6 mb-8 rounded-[16px] border border-white/[0.07] bg-white/[0.02] p-4 md:mx-6">
+      <section className="mx-3 mt-6 mb-8 rounded-[16px] border border-foreground/[0.07] bg-foreground/[0.02] p-4 md:mx-6">
         <div className="flex items-center justify-between gap-3">
           <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground/60">
             Personas con acceso
@@ -208,7 +208,7 @@ function SharedPlaylistPage() {
             <button
               type="button"
               onClick={() => update.mutate({ is_public: !playlist.is_public })}
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11.5px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+              className="inline-flex items-center gap-1.5 rounded-full border border-foreground/10 bg-foreground/[0.04] px-3 py-1 text-[11.5px] font-medium text-muted-foreground transition-colors hover:text-foreground"
             >
               {playlist.is_public ? <Globe className="size-3.5" /> : <Lock className="size-3.5" />}
               {playlist.is_public ? "Pública" : "Privada"}
@@ -255,7 +255,7 @@ function SharedPlaylistPage() {
                   type="button"
                   onClick={() => removeMember.mutate(member.user_id)}
                   aria-label={`Quitar a ${member.username}`}
-                  className="inline-flex size-8 items-center justify-center rounded-[8px] text-muted-foreground transition-colors hover:bg-white/[0.08] hover:text-foreground"
+                  className="inline-flex size-8 items-center justify-center rounded-[8px] text-muted-foreground transition-colors hover:bg-foreground/[0.08] hover:text-foreground"
                 >
                   <UserMinus className="size-4" />
                 </button>
@@ -282,7 +282,7 @@ function SharedPlaylistPage() {
             <select
               value={role}
               onChange={(event) => setRole(event.target.value as MemberRole)}
-              className="h-10 rounded-[9px] border border-white/10 bg-white/[0.04] px-2 text-[13px] outline-none"
+              className="h-10 rounded-[9px] border border-foreground/10 bg-foreground/[0.04] px-2 text-[13px] outline-none"
             >
               <option value="viewer">Solo escuchar</option>
               <option value="editor">Puede editar</option>
@@ -290,7 +290,7 @@ function SharedPlaylistPage() {
             <button
               type="submit"
               disabled={!identifier.trim() || share.isPending}
-              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-[9px] bg-headline px-4 text-[13px] font-semibold text-[#111308] transition-transform active:scale-[0.97] disabled:opacity-40"
+              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-[9px] bg-headline px-4 text-[13px] font-semibold text-background transition-transform active:scale-[0.97] disabled:opacity-40"
             >
               {share.isPending ? (
                 <Loader2 className="size-4 animate-spin" />

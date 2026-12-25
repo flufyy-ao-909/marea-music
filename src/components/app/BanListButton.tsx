@@ -53,7 +53,7 @@ export function BanListButton({
       onClick={ban}
       disabled={!tracks.length || many.isPending}
       className={cn(
-        "inline-flex h-10 items-center gap-2 rounded-[9px] border border-white/[0.12] px-3.5 text-[12.5px] font-medium text-white/65 transition-colors hover:border-white/25 hover:bg-white/[0.06] hover:text-white active:scale-[0.97] disabled:opacity-40",
+        "inline-flex h-10 items-center gap-2 rounded-[9px] border border-foreground/[0.12] px-3.5 text-[12.5px] font-medium text-foreground/65 transition-colors hover:border-foreground/25 hover:bg-foreground/[0.06] hover:text-foreground active:scale-[0.97] disabled:opacity-40",
         className,
       )}
     >

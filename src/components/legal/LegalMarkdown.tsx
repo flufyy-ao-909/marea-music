@@ -31,7 +31,7 @@ function inline(text: string): ReactNode[] {
       out.push(
         <code
           key={key++}
-          className="rounded bg-white/[0.07] px-1.5 py-0.5 font-mono text-[0.86em] text-foreground"
+          className="rounded bg-foreground/[0.07] px-1.5 py-0.5 font-mono text-[0.86em] text-foreground"
         >
           {token.slice(1, -1)}
         </code>,
@@ -160,7 +160,7 @@ export function LegalMarkdown({ source }: { source: string }) {
             return (
               <h2
                 key={index}
-                className="mt-9 border-t border-white/[0.07] pt-7 text-[19px] font-semibold tracking-[-0.02em] text-foreground md:text-[21px]"
+                className="mt-9 border-t border-foreground/[0.07] pt-7 text-[19px] font-semibold tracking-[-0.02em] text-foreground md:text-[21px]"
               >
                 {inline(block.text)}
               </h2>
@@ -218,7 +218,7 @@ export function LegalMarkdown({ source }: { source: string }) {
               </ol>
             );
           case "hr":
-            return <hr key={index} className="my-8 border-white/[0.07]" />;
+            return <hr key={index} className="my-8 border-foreground/[0.07]" />;
           default:
             return null;
         }

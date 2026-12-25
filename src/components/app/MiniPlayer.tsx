@@ -22,7 +22,7 @@ import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 const iconButton =
-  "flex size-7 items-center justify-center rounded-[6px] text-white/40 transition-colors hover:bg-white/[0.06] hover:text-white";
+  "flex size-7 items-center justify-center rounded-[6px] text-foreground/40 transition-colors hover:bg-foreground/[0.06] hover:text-foreground";
 
 export function MiniPlayer() {
   const track = usePlayer((state) => currentTrack(state));
@@ -47,7 +47,7 @@ export function MiniPlayer() {
 
   return (
     <div className="pointer-events-auto">
-      <div className="relative h-[2px] w-full bg-white/[0.055] md:hidden">
+      <div className="relative h-[2px] w-full bg-foreground/[0.055] md:hidden">
         <div
           className="h-full bg-headline transition-[width] duration-500"
           style={{ width: `${progress}%` }}
@@ -71,7 +71,7 @@ export function MiniPlayer() {
           <Link
             to="/settings"
             aria-label={t("nav.settings")}
-            className="hidden size-8 shrink-0 overflow-hidden rounded-full bg-[#e7eae1] text-[#0c0e09] shadow-[0_4px_12px_-8px_rgba(0,0,0,0.8)] outline-none ring-1 ring-white/20 ring-offset-2 ring-offset-transparent focus-visible:ring-2 focus-visible:ring-headline md:block"
+            className="hidden size-8 shrink-0 overflow-hidden rounded-full bg-[#e7eae1] text-background shadow-[0_4px_12px_-8px_rgba(0,0,0,0.8)] outline-none ring-1 ring-foreground/20 ring-offset-2 ring-offset-transparent focus-visible:ring-2 focus-visible:ring-headline md:block"
           >
             {avatar ? (
               <Cover src={avatar} alt="" className="size-full" />
@@ -85,7 +85,7 @@ export function MiniPlayer() {
             type="button"
             onClick={open}
             aria-label={t("common.openPlayer")}
-            className="relative size-[40px] shrink-0 overflow-hidden rounded-[10px] outline-none ring-1 ring-white/15 focus-visible:ring-2 focus-visible:ring-headline md:size-[40px]"
+            className="relative size-[40px] shrink-0 overflow-hidden rounded-[10px] outline-none ring-1 ring-foreground/15 focus-visible:ring-2 focus-visible:ring-headline md:size-[40px]"
           >
             <Cover src={track.coverUrl} alt={track.title} className="size-full rounded-[10px]" />
           </button>
@@ -93,7 +93,7 @@ export function MiniPlayer() {
             <button
               type="button"
               onClick={open}
-              className="block max-w-full truncate text-left text-[12.5px] font-medium leading-[1.35] text-white/90 outline-none hover:underline md:text-[13px]"
+              className="block max-w-full truncate text-left text-[12.5px] font-medium leading-[1.35] text-foreground/90 outline-none hover:underline md:text-[13px]"
             >
               {track.title}
             </button>
@@ -101,7 +101,7 @@ export function MiniPlayer() {
               <p className="truncate text-[11px] text-destructive">{error}</p>
             ) : (
               <div className="flex min-w-0 items-center gap-1.5">
-                <ArtistLinks track={track} className="min-w-0 truncate text-[11px] text-white/42" />
+                <ArtistLinks track={track} className="min-w-0 truncate text-[11px] text-foreground/42" />
                 <BackgroundBadge track={track} />
               </div>
             )}

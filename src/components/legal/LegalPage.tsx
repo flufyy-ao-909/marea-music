@@ -63,7 +63,7 @@ export function LegalPage({ doc, es, en }: LegalPageProps) {
         aria-hidden="true"
         className="marea-backdrop pointer-events-none absolute inset-x-0 top-0 h-[560px] opacity-60"
       />
-      <header className="relative border-b border-white/[0.06]">
+      <header className="relative border-b border-foreground/[0.06]">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-5 py-4 md:px-8">
           <a
             href="/"
@@ -71,7 +71,7 @@ export function LegalPage({ doc, es, en }: LegalPageProps) {
           >
             <img src="/marea-icon.png" alt="" className="size-8 rounded-[9px]" />
             <span className="text-[17px] font-semibold tracking-tight">Marea</span>
-            <span className="ml-1 hidden rounded-full border border-white/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground sm:inline">
+            <span className="ml-1 hidden rounded-full border border-foreground/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground sm:inline">
               Legal
             </span>
           </a>
@@ -85,8 +85,8 @@ export function LegalPage({ doc, es, en }: LegalPageProps) {
                 className={cn(
                   "rounded-full px-3 py-1.5 font-medium transition-colors",
                   item.id === doc
-                    ? "bg-white/[0.08] text-foreground"
-                    : "text-muted-foreground hover:bg-white/[0.04] hover:text-foreground",
+                    ? "bg-foreground/[0.08] text-foreground"
+                    : "text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground",
                 )}
               >
                 {spanish ? item.es : item.en}
@@ -97,7 +97,7 @@ export function LegalPage({ doc, es, en }: LegalPageProps) {
           <div
             role="group"
             aria-label={copy.language}
-            className="inline-flex rounded-full border border-white/10 bg-white/[0.04] p-0.5"
+            className="inline-flex rounded-full border border-foreground/10 bg-foreground/[0.04] p-0.5"
           >
             {(["es", "en"] as const).map((code) => (
               <button
@@ -108,7 +108,7 @@ export function LegalPage({ doc, es, en }: LegalPageProps) {
                 className={cn(
                   "rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] transition-colors",
                   lang === code
-                    ? "bg-headline text-[#111308]"
+                    ? "bg-headline text-background"
                     : "text-muted-foreground hover:text-foreground",
                 )}
               >
@@ -132,7 +132,7 @@ export function LegalPage({ doc, es, en }: LegalPageProps) {
           </span>
         </div>
 
-        <article className="rounded-[22px] border border-white/[0.08] bg-[#0b0c0a]/85 p-6 shadow-[0_30px_90px_-40px_rgba(0,0,0,0.9)] backdrop-blur-xl md:p-10">
+        <article className="rounded-[22px] border border-foreground/[0.08] bg-card/85 p-6 shadow-[0_30px_90px_-40px_rgba(0,0,0,0.9)] backdrop-blur-xl md:p-10">
           <LegalMarkdown source={text} />
         </article>
 
@@ -146,7 +146,7 @@ export function LegalPage({ doc, es, en }: LegalPageProps) {
                 "inline-flex h-10 items-center justify-center rounded-[11px] border text-[12.5px] font-medium transition-colors",
                 item.id === doc
                   ? "border-accent/30 bg-accent/[0.1] text-foreground"
-                  : "border-white/[0.08] text-muted-foreground hover:text-foreground",
+                  : "border-foreground/[0.08] text-muted-foreground hover:text-foreground",
               )}
             >
               {spanish ? item.es : item.en}
@@ -154,7 +154,7 @@ export function LegalPage({ doc, es, en }: LegalPageProps) {
           ))}
         </nav>
 
-        <footer className="mt-8 flex flex-col items-center gap-3 border-t border-white/[0.06] pt-6 text-center text-[11.5px] text-muted-foreground/60 sm:flex-row sm:justify-between sm:text-left">
+        <footer className="mt-8 flex flex-col items-center gap-3 border-t border-foreground/[0.06] pt-6 text-center text-[11.5px] text-muted-foreground/60 sm:flex-row sm:justify-between sm:text-left">
           <p>© 2026 {copy.footer}</p>
           <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
             <a

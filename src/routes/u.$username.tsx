@@ -117,7 +117,7 @@ function ProfilePage() {
             }}
           />
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#080908] via-[#080908]/40 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-card via-card/40 to-transparent" />
       </div>
 
       <div className="relative -mt-12 px-5 md:px-8">
@@ -136,7 +136,7 @@ function ProfilePage() {
             {mine ? (
               <Link
                 to="/settings"
-                className="inline-flex h-9 items-center gap-1.5 rounded-[9px] border border-white/10 bg-white/[0.05] px-3 text-[12.5px] font-semibold text-muted-foreground transition-colors hover:text-foreground"
+                className="inline-flex h-9 items-center gap-1.5 rounded-[9px] border border-foreground/10 bg-foreground/[0.05] px-3 text-[12.5px] font-semibold text-muted-foreground transition-colors hover:text-foreground"
               >
                 <SettingsIcon className="size-3.5" /> Editar perfil
               </Link>
@@ -150,8 +150,8 @@ function ProfilePage() {
                 className={cn(
                   "inline-flex h-9 items-center gap-1.5 rounded-[9px] px-3.5 text-[12.5px] font-semibold transition-colors disabled:opacity-50",
                   following.data
-                    ? "border border-white/10 bg-white/[0.05] text-muted-foreground hover:text-foreground"
-                    : "bg-headline text-[#111308]",
+                    ? "border border-foreground/10 bg-foreground/[0.05] text-muted-foreground hover:text-foreground"
+                    : "bg-headline text-background",
                 )}
               >
                 {toggleFollow.isPending ? (
@@ -167,7 +167,7 @@ function ProfilePage() {
             <button
               type="button"
               onClick={() => void shareProfile()}
-              className="inline-flex h-9 items-center gap-1.5 rounded-[9px] border border-white/10 bg-white/[0.05] px-3 text-[12.5px] font-semibold text-muted-foreground transition-colors hover:text-foreground"
+              className="inline-flex h-9 items-center gap-1.5 rounded-[9px] border border-foreground/10 bg-foreground/[0.05] px-3 text-[12.5px] font-semibold text-muted-foreground transition-colors hover:text-foreground"
             >
               {copied ? (
                 <Check className="size-3.5 text-accent" />
@@ -188,24 +188,24 @@ function ProfilePage() {
         </div>
         <p className="mt-0.5 text-[13.5px] text-muted-foreground">
           @{profile.username}
-          {profile.pronouns && <span className="text-white/30"> · {profile.pronouns}</span>}
+          {profile.pronouns && <span className="text-foreground/30"> · {profile.pronouns}</span>}
         </p>
 
         <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-muted-foreground/70">
           <span>
-            <span className="font-semibold tabular-nums text-white/75">
+            <span className="font-semibold tabular-nums text-foreground/75">
               {counts.data?.followers ?? 0}
             </span>{" "}
             seguidores
           </span>
           <span>
-            <span className="font-semibold tabular-nums text-white/75">
+            <span className="font-semibold tabular-nums text-foreground/75">
               {counts.data?.following ?? 0}
             </span>{" "}
             siguiendo
           </span>
           <span>
-            <span className="font-semibold tabular-nums text-white/75">
+            <span className="font-semibold tabular-nums text-foreground/75">
               {lists.data?.length ?? 0}
             </span>{" "}
             listas públicas
@@ -229,7 +229,7 @@ function ProfilePage() {
                 href={link.url}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-white/[0.09] bg-white/[0.04] px-3 py-1.5 text-[12px] text-white/75 transition-colors hover:bg-white/[0.08] hover:text-white"
+                className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-foreground/[0.09] bg-foreground/[0.04] px-3 py-1.5 text-[12px] text-foreground/75 transition-colors hover:bg-foreground/[0.08] hover:text-foreground"
               >
                 <Link2 className="size-3.5 shrink-0 text-muted-foreground" />
                 <span className="truncate">
@@ -242,7 +242,7 @@ function ProfilePage() {
         )}
 
         {profile.bio && (
-          <p className="mt-3 max-w-xl whitespace-pre-wrap text-[13.5px] leading-relaxed text-white/75">
+          <p className="mt-3 max-w-xl whitespace-pre-wrap text-[13.5px] leading-relaxed text-foreground/75">
             {profile.bio}
           </p>
         )}

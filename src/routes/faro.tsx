@@ -49,7 +49,7 @@ function LighthousePage() {
           {rows.map((row) => (
             <div
               key={row.label}
-              className="rounded-[14px] border border-white/[0.07] bg-white/[0.025] p-4"
+              className="rounded-[14px] border border-foreground/[0.07] bg-foreground/[0.025] p-4"
             >
               <p className="text-[11px] uppercase tracking-[0.14em] text-muted-foreground/70">
                 {row.label}
@@ -62,7 +62,7 @@ function LighthousePage() {
           ))}
         </div>
 
-        <p className="mt-4 inline-flex items-center gap-2 rounded-full border border-white/10 px-3 py-1 text-[11.5px] text-muted-foreground">
+        <p className="mt-4 inline-flex items-center gap-2 rounded-full border border-foreground/10 px-3 py-1 text-[11.5px] text-muted-foreground">
           <Users className="size-3.5" />
           {left.launched
             ? "El lanzamiento ya pasó; quien llegó antes conserva su etiqueta."
@@ -72,13 +72,13 @@ function LighthousePage() {
         <div className="mt-7 flex flex-wrap gap-2">
           <Link
             to="/launch"
-            className="inline-flex h-10 items-center gap-2 rounded-[9px] bg-headline px-4 text-[13px] font-semibold text-[#111308]"
+            className="inline-flex h-10 items-center gap-2 rounded-[9px] bg-headline px-4 text-[13px] font-semibold text-background"
           >
             Ver la campaña <ArrowUpRight className="size-4" />
           </Link>
           <Link
             to="/archivo"
-            className="inline-flex h-10 items-center gap-2 rounded-[9px] border border-white/15 px-4 text-[13px] font-semibold text-white/80"
+            className="inline-flex h-10 items-center gap-2 rounded-[9px] border border-foreground/15 px-4 text-[13px] font-semibold text-foreground/80"
           >
             Volver al archivo
           </Link>

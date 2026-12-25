@@ -30,7 +30,7 @@ import { UserAvatar } from "@/components/app/UserAvatar";
 import { cn } from "@/lib/utils";
 
 const field =
-  "h-10 w-full rounded-[9px] border border-white/10 bg-white/[0.04] px-3 text-[14px] outline-none transition placeholder:text-muted-foreground/60 focus:border-white/25";
+  "h-10 w-full rounded-[9px] border border-foreground/10 bg-foreground/[0.04] px-3 text-[14px] outline-none transition placeholder:text-muted-foreground/60 focus:border-foreground/25";
 
 const ACCENTS = [
   "#c9dd93",
@@ -223,7 +223,7 @@ export function ProfileEditor() {
         <button
           type="button"
           onClick={() => void shareProfile()}
-          className="inline-flex h-8 items-center gap-1.5 rounded-[8px] bg-white/[0.07] px-2.5 text-[12px] font-medium text-white/85 transition-colors hover:bg-white/[0.12] hover:text-white"
+          className="inline-flex h-8 items-center gap-1.5 rounded-[8px] bg-foreground/[0.07] px-2.5 text-[12px] font-medium text-foreground/85 transition-colors hover:bg-foreground/[0.12] hover:text-foreground"
         >
           <Share2 className="size-3.5" /> Compartir perfil
         </button>
@@ -231,7 +231,7 @@ export function ProfileEditor() {
           <Link
             to="/u/$username"
             params={{ username: username.trim() }}
-            className="inline-flex h-8 items-center gap-1.5 rounded-[8px] bg-white/[0.04] px-2.5 text-[12px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+            className="inline-flex h-8 items-center gap-1.5 rounded-[8px] bg-foreground/[0.04] px-2.5 text-[12px] font-medium text-muted-foreground transition-colors hover:text-foreground"
           >
             <ExternalLink className="size-3.5" /> Ver cómo queda
           </Link>
@@ -260,7 +260,7 @@ export function ProfileEditor() {
               type="button"
               onClick={() => avatarInput.current?.click()}
               className={cn(
-                "group relative flex size-16 items-center justify-center overflow-hidden rounded-full border-2 border-[#0b0d0a] bg-white/[0.05] transition",
+                "group relative flex size-16 items-center justify-center overflow-hidden rounded-full border-2 border-[#0b0d0a] bg-foreground/[0.05] transition",
                 dragging === "avatar" && "ring-2 ring-accent",
               )}
               aria-label="Cambiar avatar"
@@ -282,7 +282,7 @@ export function ProfileEditor() {
             <button
               type="button"
               onClick={() => clearImage("avatar")}
-              className="inline-flex size-7 items-center justify-center rounded-full bg-white/[0.07] text-muted-foreground transition-colors hover:bg-white/[0.12] hover:text-foreground"
+              className="inline-flex size-7 items-center justify-center rounded-full bg-foreground/[0.07] text-muted-foreground transition-colors hover:bg-foreground/[0.12] hover:text-foreground"
               aria-label="Quitar avatar"
             >
               <X className="size-3.5" />
@@ -307,14 +307,14 @@ export function ProfileEditor() {
             <button
               type="button"
               onClick={() => avatarInput.current?.click()}
-              className="inline-flex h-8 items-center gap-1.5 rounded-[8px] bg-white/[0.07] px-2.5 text-[12px] font-medium"
+              className="inline-flex h-8 items-center gap-1.5 rounded-[8px] bg-foreground/[0.07] px-2.5 text-[12px] font-medium"
             >
               <ImagePlus className="size-3.5" /> Avatar
             </button>
             <button
               type="button"
               onClick={() => bannerInput.current?.click()}
-              className="inline-flex h-8 items-center gap-1.5 rounded-[8px] bg-white/[0.07] px-2.5 text-[12px] font-medium"
+              className="inline-flex h-8 items-center gap-1.5 rounded-[8px] bg-foreground/[0.07] px-2.5 text-[12px] font-medium"
             >
               {uploading === "banner" ? (
                 <Loader2 className="size-3.5 animate-spin" />
@@ -327,7 +327,7 @@ export function ProfileEditor() {
               <button
                 type="button"
                 onClick={() => clearImage("banner")}
-                className="inline-flex h-8 items-center gap-1.5 rounded-[8px] bg-white/[0.04] px-2.5 text-[12px] text-muted-foreground transition-colors hover:text-foreground"
+                className="inline-flex h-8 items-center gap-1.5 rounded-[8px] bg-foreground/[0.04] px-2.5 text-[12px] text-muted-foreground transition-colors hover:text-foreground"
               >
                 <Trash2 className="size-3.5" /> Quitar portada
               </button>
@@ -345,7 +345,7 @@ export function ProfileEditor() {
 
       <div
         className={cn(
-          "mt-3 h-24 w-full overflow-hidden rounded-[10px] border border-white/10 transition",
+          "mt-3 h-24 w-full overflow-hidden rounded-[10px] border border-foreground/10 transition",
           dragging === "banner" ? "border-accent/60 ring-2 ring-accent/40" : "border-dashed",
         )}
         onDragOver={(event) => {
@@ -375,7 +375,7 @@ export function ProfileEditor() {
       {previewProfile && (
         <div className="mt-3">
           <span className="mb-1.5 block text-[12px] text-muted-foreground">Así se verá</span>
-          <div className="overflow-hidden rounded-[14px] border border-white/[0.08] bg-[#0b0d0a]">
+          <div className="overflow-hidden rounded-[14px] border border-foreground/[0.08] bg-card">
             <div
               className="h-16 w-full"
               style={
@@ -464,8 +464,8 @@ export function ProfileEditor() {
               className={cn(
                 "rounded-full border px-2.5 py-1 text-[11px] transition-colors",
                 status === preset
-                  ? "border-white/30 bg-white/[0.1] text-white"
-                  : "border-white/10 bg-white/[0.03] text-muted-foreground hover:text-foreground",
+                  ? "border-foreground/30 bg-foreground/[0.1] text-foreground"
+                  : "border-foreground/10 bg-foreground/[0.03] text-muted-foreground hover:text-foreground",
               )}
             >
               {preset}
@@ -482,7 +482,7 @@ export function ProfileEditor() {
           maxLength={280}
           rows={3}
           placeholder="Cuenta algo de ti o de tu música"
-          className="w-full resize-none rounded-[9px] border border-white/10 bg-white/[0.04] px-3 py-2 text-[14px] outline-none transition placeholder:text-muted-foreground/60 focus:border-white/25"
+          className="w-full resize-none rounded-[9px] border border-foreground/10 bg-foreground/[0.04] px-3 py-2 text-[14px] outline-none transition placeholder:text-muted-foreground/60 focus:border-foreground/25"
         />
         <span className="mt-1 block text-right text-[11px] text-muted-foreground/60">
           {bio.length}/280
@@ -534,7 +534,7 @@ export function ProfileEditor() {
                 onClick={() =>
                   setLinks((current) => current.filter((_, position) => position !== index))
                 }
-                className="inline-flex size-9 shrink-0 items-center justify-center rounded-[8px] bg-white/[0.04] text-muted-foreground transition-colors hover:text-destructive"
+                className="inline-flex size-9 shrink-0 items-center justify-center rounded-[8px] bg-foreground/[0.04] text-muted-foreground transition-colors hover:text-destructive"
                 aria-label="Quitar enlace"
               >
                 <Trash2 className="size-3.5" />
@@ -546,7 +546,7 @@ export function ProfileEditor() {
           <button
             type="button"
             onClick={() => setLinks((current) => [...current, { label: "", url: "" }])}
-            className="mt-2 inline-flex h-8 items-center gap-1.5 rounded-[8px] bg-white/[0.06] px-2.5 text-[12px] font-medium text-white/80 transition-colors hover:bg-white/[0.1] hover:text-white"
+            className="mt-2 inline-flex h-8 items-center gap-1.5 rounded-[8px] bg-foreground/[0.06] px-2.5 text-[12px] font-medium text-foreground/80 transition-colors hover:bg-foreground/[0.1] hover:text-foreground"
           >
             <Plus className="size-3.5" /> Añadir enlace
           </button>
@@ -575,13 +575,13 @@ export function ProfileEditor() {
             value={accent}
             onChange={(event) => setAccent(event.target.value)}
             aria-label="Color personalizado"
-            className="size-8 cursor-pointer rounded-full border border-white/15 bg-transparent"
+            className="size-8 cursor-pointer rounded-full border border-foreground/15 bg-transparent"
           />
           <input
             value={accent}
             onChange={(event) => setAccent(event.target.value)}
             maxLength={7}
-            className="h-8 w-[92px] rounded-[8px] border border-white/10 bg-white/[0.04] px-2 text-[12.5px] outline-none"
+            className="h-8 w-[92px] rounded-[8px] border border-foreground/10 bg-foreground/[0.04] px-2 text-[12.5px] outline-none"
           />
         </div>
       </div>
@@ -605,8 +605,8 @@ export function ProfileEditor() {
                 className={cn(
                   "inline-flex items-center gap-2 rounded-full border px-2.5 py-1.5 text-[11.5px] font-medium transition-colors",
                   selected
-                    ? "border-white/30 bg-white/[0.1] text-white"
-                    : "border-white/10 bg-white/[0.03] text-muted-foreground hover:text-foreground",
+                    ? "border-foreground/30 bg-foreground/[0.1] text-foreground"
+                    : "border-foreground/10 bg-foreground/[0.03] text-muted-foreground hover:text-foreground",
                   !unlocked && "cursor-not-allowed opacity-50",
                 )}
                 title={unlocked ? item.label : `${item.label} · ${item.minInvites} invitaciones`}
@@ -649,8 +649,8 @@ export function ProfileEditor() {
                   className={cn(
                     "inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-[10.5px] font-semibold transition-colors",
                     selected
-                      ? "border-white/30 bg-white/[0.12] text-white"
-                      : "border-white/10 bg-white/[0.04] text-muted-foreground hover:text-foreground",
+                      ? "border-foreground/30 bg-foreground/[0.12] text-foreground"
+                      : "border-foreground/10 bg-foreground/[0.04] text-muted-foreground hover:text-foreground",
                   )}
                 >
                   {selected ? (
@@ -666,14 +666,14 @@ export function ProfileEditor() {
               <button
                 type="button"
                 onClick={() => setShowcase([])}
-                className="inline-flex h-7 items-center rounded-full border border-white/10 px-2.5 text-[10.5px] text-muted-foreground hover:text-foreground"
+                className="inline-flex h-7 items-center rounded-full border border-foreground/10 px-2.5 text-[10.5px] text-muted-foreground hover:text-foreground"
               >
                 Automática
               </button>
             )}
           </div>
         ) : (
-          <p className="rounded-[9px] border border-dashed border-white/10 bg-white/[0.02] px-3 py-2.5 text-[11.5px] text-muted-foreground">
+          <p className="rounded-[9px] border border-dashed border-foreground/10 bg-foreground/[0.02] px-3 py-2.5 text-[11.5px] text-muted-foreground">
             Todavía no tienes etiquetas. Abre tu perfil y completa las misiones para ganarlas.
           </p>
         )}
@@ -691,8 +691,8 @@ export function ProfileEditor() {
                 className={cn(
                   "inline-flex h-7 items-center rounded-full border px-2.5 text-[10.5px] font-semibold transition-colors",
                   !featuredBadge
-                    ? "border-white/25 bg-white/[0.1] text-white"
-                    : "border-white/10 bg-white/[0.04] text-muted-foreground hover:text-foreground",
+                    ? "border-foreground/25 bg-foreground/[0.1] text-foreground"
+                    : "border-foreground/10 bg-foreground/[0.04] text-muted-foreground hover:text-foreground",
                 )}
               >
                 Sin destacada
@@ -706,8 +706,8 @@ export function ProfileEditor() {
                   className={cn(
                     "inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-[10.5px] font-semibold transition-colors",
                     featuredBadge === badge.id
-                      ? "border-white/25 bg-white/[0.1] text-white"
-                      : "border-white/10 bg-white/[0.04] text-muted-foreground hover:text-foreground",
+                      ? "border-foreground/25 bg-foreground/[0.1] text-foreground"
+                      : "border-foreground/10 bg-foreground/[0.04] text-muted-foreground hover:text-foreground",
                   )}
                 >
                   <BadgeGlyph badge={badge} className="size-3" />
@@ -723,7 +723,7 @@ export function ProfileEditor() {
         type="button"
         onClick={save}
         disabled={update.isPending || profile.isLoading}
-        className="mt-4 inline-flex h-10 items-center justify-center gap-2 rounded-[9px] bg-headline px-4 text-[13px] font-semibold text-[#111308] transition-transform active:scale-[0.98] disabled:opacity-40"
+        className="mt-4 inline-flex h-10 items-center justify-center gap-2 rounded-[9px] bg-headline px-4 text-[13px] font-semibold text-background transition-transform active:scale-[0.98] disabled:opacity-40"
       >
         {update.isPending && <Loader2 className="size-4 animate-spin" />}
         Guardar perfil

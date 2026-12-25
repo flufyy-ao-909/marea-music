@@ -30,7 +30,7 @@ function InvitePage() {
       <h1 className="mt-1.5 font-display text-[34px] font-bold tracking-[-0.045em] md:text-[44px]">
         Invita y desbloquea
       </h1>
-      <p className="mt-1.5 max-w-lg text-[13px] leading-relaxed text-white/50 md:text-[14px]">
+      <p className="mt-1.5 max-w-lg text-[13px] leading-relaxed text-foreground/50 md:text-[14px]">
         Marea crece de boca en boca. Trae a tus personas, sube de nivel tu perfil y llévate marcos,
         etiquetas y colores que no se compran.{" "}
         <a
@@ -61,7 +61,7 @@ function InvitePage() {
         ].map((item) => (
           <div
             key={item.label}
-            className="rounded-[14px] border border-white/[0.07] bg-white/[0.03] px-3 py-2.5"
+            className="rounded-[14px] border border-foreground/[0.07] bg-foreground/[0.03] px-3 py-2.5"
           >
             <item.icon className="size-4 text-muted-foreground" />
             <p className="mt-1.5 font-display text-[20px] font-bold tabular-nums leading-none">
@@ -78,21 +78,21 @@ function InvitePage() {
         <InvitePanel />
       </div>
 
-      <section className="mt-6 rounded-[18px] border border-white/[0.07] bg-white/[0.02] p-4">
+      <section className="mt-6 rounded-[18px] border border-foreground/[0.07] bg-foreground/[0.02] p-4">
         <div className="flex items-center gap-2">
           <Gift className="size-4 text-accent" />
           <h2 className="text-[14px] font-semibold">Cómo funciona</h2>
         </div>
         <ol className="mt-3 space-y-2.5 text-[12.5px] leading-relaxed text-muted-foreground">
           <li>
-            <span className="font-semibold text-white/85">1.</span> Comparte tu enlace o tu código.
+            <span className="font-semibold text-foreground/85">1.</span> Comparte tu enlace o tu código.
           </li>
           <li>
-            <span className="font-semibold text-white/85">2.</span> La otra persona lo canjea al
+            <span className="font-semibold text-foreground/85">2.</span> La otra persona lo canjea al
             entrar (o desde esta página si ya tiene cuenta).
           </li>
           <li>
-            <span className="font-semibold text-white/85">3.</span> Los premios se activan solos: en
+            <span className="font-semibold text-foreground/85">3.</span> Los premios se activan solos: en
             tu perfil verás los marcos y etiquetas nuevos.
           </li>
         </ol>

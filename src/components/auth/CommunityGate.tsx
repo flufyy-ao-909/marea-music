@@ -11,7 +11,7 @@ export function CommunityGate({
   return (
     <main className="relative flex min-h-dvh items-center justify-center overflow-x-hidden px-4 py-10">
       <div aria-hidden className="marea-backdrop absolute inset-0" />
-      <div className="relative w-full max-w-[520px] rounded-[24px] border border-white/[0.08] bg-[#0b0c0a]/90 p-7 text-center shadow-[0_40px_120px_-30px_rgba(0,0,0,0.9)] backdrop-blur-2xl sm:p-9">
+      <div className="relative w-full max-w-[520px] rounded-[24px] border border-foreground/[0.08] bg-card/90 p-7 text-center shadow-[0_40px_120px_-30px_rgba(0,0,0,0.9)] backdrop-blur-2xl sm:p-9">
         <span className="mx-auto flex size-14 items-center justify-center rounded-[17px] bg-accent/10 text-accent">
           <ShieldCheck className="size-7" />
         </span>
@@ -31,7 +31,7 @@ export function CommunityGate({
         <button
           type="button"
           onClick={onRecheck}
-          className="mt-6 inline-flex h-11 w-full items-center justify-center gap-2 rounded-[11px] bg-headline text-[13px] font-semibold text-[#111308] transition-transform active:scale-[0.99]"
+          className="mt-6 inline-flex h-11 w-full items-center justify-center gap-2 rounded-[11px] bg-headline text-[13px] font-semibold text-background transition-transform active:scale-[0.99]"
         >
           <RefreshCw className="size-3.5" />
           Reintentar verificación

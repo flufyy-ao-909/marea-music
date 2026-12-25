@@ -38,7 +38,7 @@ const NAV: readonly {
 
 function RailTip({ children }: { children: string }) {
   return (
-    <span className="pointer-events-none absolute left-[calc(100%+10px)] top-1/2 z-50 -translate-y-1/2 whitespace-nowrap rounded-[7px] border border-white/10 bg-[#191b16] px-2 py-1 text-[11px] font-medium text-white/85 opacity-0 shadow-xl transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
+    <span className="pointer-events-none absolute left-[calc(100%+10px)] top-1/2 z-50 -translate-y-1/2 whitespace-nowrap rounded-[7px] border border-border bg-card px-2 py-1 text-[11px] font-medium text-foreground/85 opacity-0 shadow-xl transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
       {children}
     </span>
   );
@@ -50,7 +50,7 @@ export function Sidebar() {
   const saves = playlists?.slice(0, 4) ?? [];
 
   return (
-    <aside className="relative z-20 hidden w-[48px] shrink-0 flex-col items-center border-r border-white/[0.05] bg-[#0a0c0a]/60 py-3 backdrop-blur-xl md:flex">
+    <aside className="relative z-20 hidden w-[48px] shrink-0 flex-col items-center border-r border-sidebar-border bg-sidebar/60 py-3 backdrop-blur-xl md:flex">
       <Link
         to="/"
         aria-label={t("nav.home")}
@@ -75,7 +75,7 @@ export function Sidebar() {
               aria-label={name}
               className="group rail-button outline-none focus-visible:ring-2 focus-visible:ring-headline"
               activeProps={{
-                className: "!bg-white/[0.08] !text-white",
+                className: "!bg-sidebar-accent !text-sidebar-accent-foreground",
               }}
             >
               <Icon size={17} />
@@ -85,7 +85,7 @@ export function Sidebar() {
         })}
       </nav>
 
-      <div className="my-3 h-px w-6 bg-white/[0.06]" />
+      <div className="my-3 h-px w-6 bg-sidebar-border" />
 
       <div className="mb-2.5 flex flex-col items-center gap-0.5">
         <Link
@@ -93,7 +93,7 @@ export function Sidebar() {
           aria-label="Radios"
           className="group rail-button outline-none focus-visible:ring-2 focus-visible:ring-headline"
           activeProps={{
-            className: "!bg-white/[0.08] !text-white",
+            className: "!bg-foreground/[0.08] !text-sidebar-accent-foreground",
           }}
         >
           <RadioOutlineIcon size={17} />
@@ -104,7 +104,7 @@ export function Sidebar() {
           aria-label="Subidas"
           className="group rail-button outline-none focus-visible:ring-2 focus-visible:ring-headline"
           activeProps={{
-            className: "!bg-white/[0.08] !text-white",
+            className: "!bg-foreground/[0.08] !text-sidebar-accent-foreground",
           }}
         >
           <UploadOutlineIcon size={17} />
@@ -130,7 +130,7 @@ export function Sidebar() {
                 to="/playlist/$id"
                 params={{ id: playlist.id }}
                 aria-label={playlist.title}
-                className="group relative -mt-1 block rounded-[4px] ring-2 ring-[#0a0c0a] transition-transform first:mt-0 hover:z-10 hover:-translate-y-0.5"
+                className="group relative -mt-1 block rounded-[4px] ring-2 ring-background transition-transform first:mt-0 hover:z-10 hover:-translate-y-0.5"
               >
                 {playlist.coverUrls?.[0] ? (
                   <Cover
@@ -139,7 +139,7 @@ export function Sidebar() {
                     className="size-[25px] rounded-[4px]"
                   />
                 ) : (
-                  <span className="flex size-[25px] items-center justify-center rounded-[4px] bg-[#1a1c17]">
+                  <span className="flex size-[25px] items-center justify-center rounded-[4px] bg-sidebar-accent">
                     <PlaylistOutlineIcon size={12} />
                   </span>
                 )}
@@ -155,7 +155,7 @@ export function Sidebar() {
           to="/archivo"
           aria-label="El archivo"
           className="group rail-button opacity-40 outline-none transition-opacity hover:opacity-100 focus-visible:opacity-100"
-          activeProps={{ className: "!opacity-100 !bg-white/[0.08] !text-white" }}
+          activeProps={{ className: "!opacity-100 !bg-sidebar-accent !text-sidebar-accent-foreground" }}
         >
           <CompassOutlineIcon size={16} />
           <RailTip>El archivo</RailTip>
@@ -181,7 +181,7 @@ export function BottomNav({ glass = true }: { glass?: boolean }) {
             key={to}
             to={to}
             activeOptions={{ exact }}
-            className="group flex min-w-[44px] flex-1 shrink-0 flex-col items-center gap-1 rounded-[9px] px-1 py-1.5 text-[9px] font-medium text-white/38 outline-none transition-colors active:scale-[0.97]"
+            className="group flex min-w-[44px] flex-1 shrink-0 flex-col items-center gap-1 rounded-[9px] px-1 py-1.5 text-[9px] font-medium text-foreground/38 outline-none transition-colors active:scale-[0.97]"
             activeProps={{ className: "!text-headline [&_svg]:text-headline" }}
           >
             <Icon size={20} />

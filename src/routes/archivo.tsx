@@ -50,10 +50,10 @@ function ArchivePage() {
           <li key={to}>
             <Link
               to={to}
-              className="group flex h-full flex-col rounded-[16px] border border-white/[0.07] p-4 transition-colors hover:border-white/15 hover:bg-white/[0.03]"
+              className="group flex h-full flex-col rounded-[16px] border border-foreground/[0.07] p-4 transition-colors hover:border-foreground/15 hover:bg-foreground/[0.03]"
               style={{ background: `linear-gradient(150deg, ${tone}, transparent 70%)` }}
             >
-              <Icon className="size-5 text-white/70 transition-transform group-hover:-translate-y-0.5" />
+              <Icon className="size-5 text-foreground/70 transition-transform group-hover:-translate-y-0.5" />
               <p className="mt-3 text-[14px] font-semibold">{title}</p>
               <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">{hint}</p>
             </Link>
@@ -61,7 +61,7 @@ function ArchivePage() {
         ))}
       </ul>
 
-      <div className="mt-8 rounded-[16px] border border-white/[0.07] bg-white/[0.02] p-4">
+      <div className="mt-8 rounded-[16px] border border-foreground/[0.07] bg-foreground/[0.02] p-4">
         <p className="flex items-center gap-2 text-[12.5px] font-semibold">
           <Sparkles className="size-3.5 text-accent" /> Cómo se llega sin este enlace
         </p>

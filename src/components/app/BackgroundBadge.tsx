@@ -27,7 +27,7 @@ export function BackgroundBadge({ track, className }: { track: Track; className?
       title={`${hint} · ${source}`}
       className={cn(
         "inline-flex shrink-0 items-center gap-1 rounded-[4px] px-1.5 py-0.5 text-[8.5px] font-semibold uppercase leading-none tracking-[0.04em] md:text-[9px]",
-        ok ? "bg-emerald-400/10 text-emerald-300/80" : "bg-white/[0.055] text-white/38",
+        ok ? "bg-emerald-400/10 text-emerald-300/80" : "bg-foreground/[0.055] text-foreground/38",
         className,
       )}
     >

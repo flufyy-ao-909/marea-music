@@ -63,7 +63,7 @@ function Home() {
           <button
             type="button"
             onClick={() => setUi({ tasteOpen: true })}
-            className="pointer-events-auto -mt-1 rounded-full bg-white/[0.06] px-2.5 py-1 text-[10px] font-medium text-white/65 backdrop-blur-sm transition-colors hover:bg-white/[0.1] hover:text-white"
+            className="pointer-events-auto -mt-1 rounded-full bg-foreground/[0.06] px-2.5 py-1 text-[10px] font-medium text-foreground/65 backdrop-blur-sm transition-colors hover:bg-foreground/[0.1] hover:text-foreground"
           >
             {t("home.configure")}
           </button>
@@ -83,7 +83,7 @@ function Home() {
               type="button"
               disabled={!quickTracks.length}
               onClick={play}
-              className="inline-flex h-9 min-w-[92px] items-center justify-center gap-1.5 rounded-[6px] bg-headline px-4 text-[12.5px] font-semibold text-[#0f120a] transition duration-200 active:scale-[0.97] disabled:opacity-40 md:h-8 md:min-w-[84px] md:px-3.5 md:text-[12px]"
+              className="inline-flex h-9 min-w-[92px] items-center justify-center gap-1.5 rounded-[6px] bg-headline px-4 text-[12.5px] font-semibold text-background transition duration-200 active:scale-[0.97] disabled:opacity-40 md:h-8 md:min-w-[84px] md:px-3.5 md:text-[12px]"
             >
               <Play className="size-3 fill-current" />
               {t("home.play")}
@@ -93,7 +93,7 @@ function Home() {
               aria-label={t("settings.taste")}
               title={t("settings.taste")}
               onClick={() => setUi({ tasteOpen: true })}
-              className="flex size-9 items-center justify-center rounded-[6px] bg-white/[0.07] text-white/70 transition-colors hover:bg-white/[0.11] hover:text-white md:size-8"
+              className="flex size-9 items-center justify-center rounded-[6px] bg-foreground/[0.07] text-foreground/70 transition-colors hover:bg-foreground/[0.11] hover:text-foreground md:size-8"
             >
               <SlidersHorizontal className="size-[15px]" />
             </button>
@@ -113,7 +113,7 @@ function Home() {
               type="button"
               onClick={rotate}
               title={t("home.changeHint")}
-              className="inline-flex items-center gap-1.5 rounded-[6px] px-2.5 py-1 text-[11.5px] font-medium text-white/45 transition-colors hover:bg-white/[0.07] hover:text-white"
+              className="inline-flex items-center gap-1.5 rounded-[6px] px-2.5 py-1 text-[11.5px] font-medium text-foreground/45 transition-colors hover:bg-foreground/[0.07] hover:text-foreground"
             >
               <RefreshCw className="size-3" />
               {t("home.change")}

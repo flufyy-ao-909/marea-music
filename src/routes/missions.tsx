@@ -55,7 +55,7 @@ function MissionsPage() {
           <MissionsPanel profile={me.data} />
         </div>
       ) : (
-        <p className="mx-5 mt-6 rounded-[14px] border border-white/[0.07] bg-white/[0.02] p-4 text-[13px] text-muted-foreground md:mx-8">
+        <p className="mx-5 mt-6 rounded-[14px] border border-foreground/[0.07] bg-foreground/[0.02] p-4 text-[13px] text-muted-foreground md:mx-8">
           No hemos podido cargar tu perfil. Vuelve a intentarlo en un momento.
         </p>
       )}
@@ -70,7 +70,7 @@ function MissionsPage() {
         </p>
         <Link
           to="/archivo"
-          className="mt-2 inline-flex h-8 items-center gap-1 rounded-[8px] bg-white/[0.07] px-2.5 text-[12px] font-semibold text-white/85 transition-colors hover:bg-white/[0.12]"
+          className="mt-2 inline-flex h-8 items-center gap-1 rounded-[8px] bg-foreground/[0.07] px-2.5 text-[12px] font-semibold text-foreground/85 transition-colors hover:bg-foreground/[0.12]"
         >
           Abrir el archivo <ArrowUpRight className="size-3.5" />
         </Link>

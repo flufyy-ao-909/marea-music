@@ -33,7 +33,7 @@ function People() {
         <h1 className="font-display text-[34px] font-bold tracking-[-0.045em] md:text-[46px]">
           Personas
         </h1>
-        <p className="mt-1 text-[13px] text-white/45 md:text-[14px]">
+        <p className="mt-1 text-[13px] text-foreground/45 md:text-[14px]">
           Cuentas de Marea y las listas que comparten.
         </p>
       </div>
@@ -42,7 +42,7 @@ function People() {
         <Loading />
       ) : people.data?.length ? (
         <Section title="En Marea">
-          <ul className="mx-5 mt-2 divide-y divide-white/[0.05] rounded-[16px] border border-white/[0.07] bg-white/[0.02] md:mx-8">
+          <ul className="mx-5 mt-2 divide-y divide-white/[0.05] rounded-[16px] border border-foreground/[0.07] bg-foreground/[0.02] md:mx-8">
             {people.data.map((person) => (
               <li key={person.id} className="flex items-center gap-3 px-4 py-3">
                 <UserAvatar
@@ -62,7 +62,7 @@ function People() {
                   </span>
                 </span>
                 {person.id === user?.id && (
-                  <span className="rounded-full bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
+                  <span className="rounded-full bg-foreground/[0.06] px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
                     Tú
                   </span>
                 )}

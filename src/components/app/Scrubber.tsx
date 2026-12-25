@@ -38,7 +38,7 @@ export function Scrubber({
     >
       <SliderPrimitive.Track
         className={cn(
-          "relative w-full grow overflow-hidden rounded-full bg-white/[0.12] transition-[height]",
+          "relative w-full grow overflow-hidden rounded-full bg-foreground/[0.12] transition-[height]",
           thick ? "h-1" : "h-[3px] group-hover:h-1",
         )}
       >
