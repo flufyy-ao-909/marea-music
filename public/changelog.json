@@ -1,6 +1,18 @@
 {
   "entries": [
     {
+      "id": "2026-12-25-mas-estilos-en-gustos",
+      "date": "2026-12-25",
+      "title": "Elige entre 33 estilos, ahora con Indie, K-pop, Regional mexicana y más",
+      "url": "https://marea.flufyy.workers.dev/",
+      "summary": "La personalización de gustos pasa de 16 a 33 estilos, con indie, regional mexicana, K-pop, J-pop, salsa, flamenco, country, bandas sonoras y videojuegos, entre otros.",
+      "changes": [
+        "17 estilos nuevos para elegir tus gustos: Indie, Regional mexicana, Alternativo latino, Rock latino, Salsa, Flamenco, Brasileña, K-pop, J-pop, Bollywood, Música árabe, Country, Folk, Bandas sonoras, Disco, Techno y house y Videojuegos.",
+        "Cada estilo usa una lista real de Deezer, así que los mixes salen de canciones que existen en ese género.",
+        "Los nombres de los estilos están traducidos a los diez idiomas de la app."
+      ]
+    },
+    {
       "id": "2026-12-25-liquid-glass-karaoke-y-movil",
       "date": "2026-12-25",
       "title": "Liquid glass, modo karaoke y una interfaz más cómoda en el móvil",
