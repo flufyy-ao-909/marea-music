@@ -293,7 +293,7 @@
   align-items: center;
   justify-content: center;
   border-radius: 0.4375rem;
-  color: color-mix(in oklab, var(--foreground) 55%, transparent);
+  color: color-mix(in oklab, var(--foreground) 72%, transparent);
   transition:
     color 200ms ease,
     background-color 200ms ease,
