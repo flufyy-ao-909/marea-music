@@ -10,7 +10,6 @@ import { useMyProfile } from "@/lib/social/feed-queries";
 import { Sidebar, BottomNav } from "./Navigation";
 import { TastePicker } from "./TastePicker";
 import { MiniPlayer } from "./MiniPlayer";
-import { YouTubePanel } from "./YouTubePanel";
 import { FullscreenPlayer } from "./FullscreenPlayer";
 import { EqualizerDialog } from "./Equalizer";
 import { AddToPlaylistDialog } from "./AddToPlaylistDialog";
@@ -291,7 +290,6 @@ export function AppShell({ children }: { children: ReactNode }) {
         <BottomNav />
       </div>
       <FullscreenPlayer />
-      <YouTubePanel />
       <EqualizerDialog />
       <AddToPlaylistDialog />
       {(tasteOpen || (needsTaste && !tasteDismissed)) && (

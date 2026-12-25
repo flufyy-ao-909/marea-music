@@ -29,9 +29,8 @@ export interface Track {
   album?: { id: string; title: string } | undefined;
 }
 
-// Where a track comes from. YouTube catalog tracks need the visible official
-// iframe (foreground only); licensed catalogs and uploads play as native audio
-// and keep working in the background.
+// Where a track comes from. Every origin plays as native audio from a resolved
+// stream, so playback keeps working in the background.
 export function trackProvider(track: Track): TrackOrigin {
   if (track.provider) return track.provider;
   if (track.id.startsWith("audius:")) return "audius";
@@ -44,8 +43,9 @@ export function trackProvider(track: Track): TrackOrigin {
 export function canPlayInBackground(track: Track): boolean {
   if (typeof track.backgroundPlayable === "boolean") return track.backgroundPlayable;
   const origin = trackProvider(track);
-  if (origin === "youtube") return false;
-  return Boolean(track.audioUrl) || origin === "audius" || origin === "jamendo";
+  return (
+    Boolean(track.audioUrl) || origin === "audius" || origin === "jamendo" || origin === "youtube"
+  );
 }
 
 export function mediaUrl(path: string | undefined | null): string {
