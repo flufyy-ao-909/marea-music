@@ -45,13 +45,13 @@ export const Route = createFileRoute("/settings")({
 });
 
 const row =
-  "flex w-full items-center justify-between gap-4 rounded-[15px] px-4 py-3.5 text-left transition-colors hover:bg-white/[0.045]";
+  "flex w-full items-center justify-between gap-4 rounded-[15px] px-4 py-3.5 text-left transition-colors hover:bg-fill-hover";
 
 function LockedSocial({ text }: { text: string }) {
   const t = useT();
   return (
     <div className="flex items-start gap-3 px-4 py-3.5">
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-white/[0.06] text-muted-foreground">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-fill text-muted-foreground">
         <ShieldCheck className="size-4" />
       </span>
       <span className="min-w-0 flex-1">
@@ -249,7 +249,7 @@ function Settings() {
         {t("settings.title")}
       </h1>
 
-      <div className="relative mt-5 overflow-hidden rounded-[22px] border border-white/[0.08] bg-gradient-to-br from-accent/20 via-white/[0.04] to-transparent p-5">
+      <div className="relative mt-5 overflow-hidden rounded-[22px] border border-border bg-gradient-to-br from-accent/20 via-fill to-transparent p-5">
         <div
           aria-hidden
           className="pointer-events-none absolute -right-16 -top-20 size-52 rounded-full bg-accent/15 blur-3xl"
@@ -266,7 +266,7 @@ function Settings() {
               {account?.email || t("settings.accountOf")}
             </p>
           </div>
-          <span className="hidden rounded-full border border-white/10 bg-black/20 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-white/55 sm:block">
+          <span className="hidden rounded-full border border-border bg-fill px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground sm:block">
             Marea
           </span>
         </div>
@@ -275,7 +275,7 @@ function Settings() {
       <Group title="Apariencia">
         <div className={row}>
           <span className="flex min-w-0 items-center gap-3">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-white/[0.06]">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-fill">
               <Sparkles className="size-4 text-muted-foreground" />
             </span>
             <span>
@@ -300,7 +300,7 @@ function Settings() {
       <Group title={t("settings.language")}>
         <label className={row}>
           <span className="flex min-w-0 items-center gap-3">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-white/[0.06]">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-fill">
               <Languages className="size-4 text-muted-foreground" />
             </span>
             <span>
@@ -314,7 +314,7 @@ function Settings() {
             value={locale}
             onChange={(event) => setLocale(event.target.value as Locale)}
             aria-label={t("settings.language")}
-            className="h-9 rounded-[8px] border border-white/10 bg-[#14170f] px-2 text-[13px] text-foreground outline-none transition-colors hover:border-white/20 focus:border-white/30"
+            className="h-9 rounded-[8px] border border-border bg-card px-2 text-[13px] text-foreground outline-none transition-colors hover:border-foreground/20 focus:border-ring"
           >
             {LOCALES.map((item) => (
               <option key={item.id} value={item.id}>
@@ -342,7 +342,7 @@ function Settings() {
       <Group title={t("settings.taste")}>
         <button type="button" onClick={() => setUi({ tasteOpen: true })} className={row}>
           <span className="flex min-w-0 items-center gap-3">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-white/[0.06]">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-fill">
               <AudioLines className="size-4 text-muted-foreground" />
             </span>
             <span>
@@ -361,7 +361,7 @@ function Settings() {
       <Group title={t("settings.yourMusic")}>
         <button type="button" onClick={() => setImportOpen(true)} className={row}>
           <span className="flex min-w-0 items-center gap-3">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-white/[0.06]">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-fill">
               <Music4 className="size-4 text-accent" />
             </span>
             <span>
@@ -380,7 +380,7 @@ function Settings() {
       <Group title={t("settings.playback")}>
         <div className={row}>
           <span className="flex min-w-0 items-center gap-3">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-white/[0.06]">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-fill">
               <Sparkles className="size-4 text-muted-foreground" />
             </span>
             <span>
@@ -396,10 +396,10 @@ function Settings() {
             aria-label={t("settings.autoplay")}
           />
         </div>
-        <div className="mx-4 h-px bg-white/[0.05]" />
+        <div             className="mx-4 h-px bg-border" />
         <button type="button" onClick={() => setUi({ equalizerOpen: true })} className={row}>
           <span className="flex min-w-0 items-center gap-3">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-white/[0.06]">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-fill">
               <SlidersHorizontal className="size-4 text-muted-foreground" />
             </span>
             <span>
@@ -416,7 +416,7 @@ function Settings() {
       <Group title={t("settings.lyricsGroup")}>
         <div className={row}>
           <span className="flex min-w-0 items-center gap-3">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-white/[0.06]">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-fill">
               <MicVocal className="size-4 text-muted-foreground" />
             </span>
             <span>
@@ -432,7 +432,7 @@ function Settings() {
 
       <Group title={t("settings.app")}>
         <InstallRow />
-        <div className="mx-4 h-px bg-white/[0.05]" />
+        <div             className="mx-4 h-px bg-border" />
         <LibraryUploadRow />
       </Group>
 
@@ -462,7 +462,7 @@ function Settings() {
             ) : (
               <button type="button" onClick={() => connectDiscord()} className={row}>
                 <span className="flex min-w-0 items-center gap-3">
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-white/[0.06]">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-fill">
                     <MessageCircle className="size-4 text-accent" />
                   </span>
                   <span>
@@ -477,10 +477,10 @@ function Settings() {
                 <ExternalLink className="size-4 shrink-0 text-muted-foreground" />
               </button>
             )}
-            <div className="mx-4 h-px bg-white/[0.05]" />
+            <div             className="mx-4 h-px bg-border" />
             <Link to="/invite" className={row}>
               <span className="flex min-w-0 items-center gap-3">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-white/[0.06]">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-fill">
                   <Gift className="size-4 text-[#f5c26b]" />
                 </span>
                 <span>
@@ -503,7 +503,7 @@ function Settings() {
       <Group title={t("settings.security")}>
         <div className="px-4 py-3.5">
           <div className="flex items-start gap-3">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-white/[0.06]">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-fill">
               <LockKeyhole className="size-4 text-muted-foreground" />
             </span>
             <span className="min-w-0 flex-1">
@@ -520,13 +520,13 @@ function Settings() {
               value={newPassword}
               onChange={(event) => setNewPassword(event.target.value)}
               placeholder={t("settings.newPassword")}
-              className="h-10 min-w-0 flex-1 rounded-[9px] border border-white/10 bg-white/[0.04] px-3 text-[14px] outline-none transition placeholder:text-muted-foreground/60 focus:border-white/25"
+              className="h-10 min-w-0 flex-1 rounded-[9px] border border-border bg-fill px-3 text-[14px] outline-none transition placeholder:text-muted-foreground/60 focus:border-ring"
             />
             <button
               type="button"
               onClick={() => void changePassword()}
               disabled={savingPassword || newPassword.length < 8}
-              className="inline-flex h-10 items-center justify-center rounded-[9px] bg-white/[0.09] px-3.5 text-[12px] font-semibold transition-colors hover:bg-white/[0.14] disabled:opacity-40"
+              className="inline-flex h-10 items-center justify-center rounded-[9px] bg-secondary px-3.5 text-[12px] font-semibold transition-colors hover:bg-secondary/80 disabled:opacity-40"
             >
               {savingPassword ? t("common.saving") : t("common.save")}
             </button>

@@ -62,7 +62,7 @@ export function WelcomeThemePopup() {
       aria-label="Elige el tema de Marea"
       className="fixed inset-0 z-[90] flex items-center justify-center bg-black/70 p-4"
     >
-      <div className="w-full max-w-sm rounded-[20px] border border-white/[0.08] bg-[#0f120f] p-5 shadow-2xl dark:bg-[#0f120f]">
+      <div       className="w-full max-w-sm rounded-[20px] border border-border bg-card p-5 shadow-2xl">
         <p className="text-[18px] font-semibold">Bienvenido a Marea</p>
         <p className="mt-1 text-[13px] text-muted-foreground">
           Elige cómo quieres ver la app. Puedes cambiarlo después en Ajustes.
@@ -78,7 +78,7 @@ export function WelcomeThemePopup() {
               "flex h-20 flex-col items-center justify-center gap-2 rounded-[14px] border text-[13px] font-medium transition-colors",
               theme === "light"
                 ? "border-primary bg-primary/10 text-foreground"
-                : "border-white/[0.08] text-muted-foreground hover:bg-white/[0.04]",
+                : "border-border text-muted-foreground hover:bg-fill-hover",
             )}
           >
             <Sun className="size-5" />
@@ -94,7 +94,7 @@ export function WelcomeThemePopup() {
               "flex h-20 flex-col items-center justify-center gap-2 rounded-[14px] border text-[13px] font-medium transition-colors",
               theme === "dark"
                 ? "border-primary bg-primary/10 text-foreground"
-                : "border-white/[0.08] text-muted-foreground hover:bg-white/[0.04]",
+                : "border-border text-muted-foreground hover:bg-fill-hover",
             )}
           >
             <Moon className="size-5" />

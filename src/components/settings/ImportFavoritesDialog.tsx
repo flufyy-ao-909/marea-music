@@ -70,7 +70,7 @@ export function ImportFavoritesDialog({ open, onClose }: { open: boolean; onClos
       onClick={close}
     >
       <div
-        className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-[22px] border border-white/[0.08] bg-[#0c0e0a] p-5 shadow-2xl sm:rounded-[22px]"
+        className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-[22px] border border-border bg-card p-5 shadow-2xl sm:rounded-[22px]"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
@@ -85,7 +85,7 @@ export function ImportFavoritesDialog({ open, onClose }: { open: boolean; onClos
           <button
             type="button"
             onClick={close}
-            className="inline-flex size-8 items-center justify-center rounded-full bg-white/[0.06] text-muted-foreground transition-colors hover:text-foreground"
+            className="inline-flex size-8 items-center justify-center rounded-full bg-fill text-muted-foreground transition-colors hover:text-foreground"
             aria-label="Cerrar"
           >
             <X className="size-4" />
@@ -97,7 +97,7 @@ export function ImportFavoritesDialog({ open, onClose }: { open: boolean; onClos
           buscamos en Marea y las guardamos en Me gusta (hasta 40 por importación).
         </p>
 
-        <div className="mt-4 inline-flex rounded-[10px] bg-white/[0.05] p-1">
+        <div className="mt-4 inline-flex rounded-[10px] bg-fill p-1">
           {(
             [
               { id: "link", label: "Enlace" },
@@ -112,7 +112,7 @@ export function ImportFavoritesDialog({ open, onClose }: { open: boolean; onClos
               className={cn(
                 "h-8 rounded-[8px] px-3.5 text-[12.5px] font-semibold transition-colors",
                 mode === item.id
-                  ? "bg-headline text-[#111308]"
+                  ? "bg-headline text-background"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
@@ -132,7 +132,7 @@ export function ImportFavoritesDialog({ open, onClose }: { open: boolean; onClos
                 onChange={(event) => setUrl(event.target.value)}
                 inputMode="url"
                 placeholder="https://open.spotify.com/playlist/…"
-                className="h-11 w-full rounded-[10px] border border-white/10 bg-white/[0.04] px-3 text-[14px] outline-none transition placeholder:text-muted-foreground/50 focus:border-white/25"
+                className="h-11 w-full rounded-[10px] border border-border bg-fill px-3 text-[14px] outline-none transition placeholder:text-muted-foreground/50 focus:border-ring"
               />
             </label>
             <p className="mt-2 flex items-center gap-1.5 text-[11.5px] text-muted-foreground/70">
@@ -150,20 +150,20 @@ export function ImportFavoritesDialog({ open, onClose }: { open: boolean; onClos
               onChange={(event) => setText(event.target.value)}
               rows={7}
               placeholder={"Canción - Artista\nOtra canción - Otro artista"}
-              className="w-full resize-none rounded-[10px] border border-white/10 bg-white/[0.04] px-3 py-2 text-[14px] outline-none transition placeholder:text-muted-foreground/50 focus:border-white/25"
+              className="w-full resize-none rounded-[10px] border border-border bg-fill px-3 py-2 text-[14px] outline-none transition placeholder:text-muted-foreground/50 focus:border-ring"
             />
           </label>
         )}
 
         {busy && (
-          <div className="mt-4 rounded-[10px] border border-white/[0.07] bg-white/[0.03] p-3">
+          <div className="mt-4 rounded-[10px] border border-border bg-fill p-3">
             <div className="flex items-center justify-between text-[11.5px] text-muted-foreground">
               <span className="truncate">{label || "Buscando canciones…"}</span>
               <span className="ml-3 shrink-0 tabular-nums">
                 {done}/{total || "?"}
               </span>
             </div>
-            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/[0.07]">
+            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-fill">
               <div
                 className="h-full rounded-full bg-accent transition-[width] duration-300"
                 style={{ width: `${percent}%` }}
@@ -194,7 +194,7 @@ export function ImportFavoritesDialog({ open, onClose }: { open: boolean; onClos
             type="button"
             onClick={() => void run()}
             disabled={busy || (mode === "link" ? url.trim().length < 10 : text.trim().length < 3)}
-            className="inline-flex h-10 items-center gap-2 rounded-[9px] bg-headline px-4 text-[13px] font-semibold text-[#111308] transition-transform active:scale-[0.97] disabled:opacity-40"
+            className="inline-flex h-10 items-center gap-2 rounded-[9px] bg-headline px-4 text-[13px] font-semibold text-background transition-transform active:scale-[0.97] disabled:opacity-40"
           >
             {busy ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
             Importar

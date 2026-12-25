@@ -131,10 +131,10 @@ export function InstallAppPrompt() {
       aria-label={copy.title}
       className="fixed inset-0 z-[80] flex items-end justify-center bg-black/60 p-4 sm:items-center"
     >
-      <div className="w-full max-w-sm rounded-[20px] border border-white/[0.08] bg-[#0f120f] p-5 shadow-2xl">
+      <div className="w-full max-w-sm rounded-[20px] border border-border bg-card p-5 shadow-2xl">
         <div className="flex items-start justify-between gap-3">
           <span className="flex items-center gap-2.5">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-white/[0.06]">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-[12px] bg-fill">
               <Smartphone className="size-5 text-muted-foreground" />
             </span>
             <span>
@@ -148,7 +148,7 @@ export function InstallAppPrompt() {
             type="button"
             onClick={close}
             aria-label="Cerrar"
-            className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-white/[0.06] hover:text-foreground"
+            className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-fill-hover hover:text-foreground"
           >
             <X className="size-4" />
           </button>
@@ -187,7 +187,7 @@ export function InstallAppPrompt() {
             type="button"
             onClick={close}
             className={cn(
-              "inline-flex h-10 items-center justify-center rounded-[12px] border border-white/[0.08] px-4 text-[14px] text-muted-foreground transition-colors hover:bg-white/[0.04]",
+              "inline-flex h-10 items-center justify-center rounded-[12px] border border-border px-4 text-[14px] text-muted-foreground transition-colors hover:bg-fill-hover",
               state === "ios" ? "flex-1" : "",
             )}
           >

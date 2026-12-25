@@ -55,7 +55,7 @@ export function UsernameGate({
       aria-modal="true"
       aria-labelledby="username-gate-title"
     >
-      <div className="w-full max-w-md overflow-hidden rounded-[22px] border border-white/[0.1] bg-[#0d0f0c] shadow-[0_40px_120px_-40px_rgba(0,0,0,0.95)]">
+      <div className="w-full max-w-md overflow-hidden rounded-[22px] border border-border bg-card shadow-[0_40px_120px_-40px_rgba(0,0,0,0.95)]">
         <div className="relative overflow-hidden px-5 pb-4 pt-5">
           <div
             aria-hidden
@@ -70,7 +70,7 @@ export function UsernameGate({
           >
             Elige tu usuario
           </h2>
-          <p className="relative mt-1.5 text-[12.5px] leading-relaxed text-white/50">
+          <p className="relative mt-1.5 text-[12.5px] leading-relaxed text-muted-foreground">
             Es el nombre con el que te encontrarán en Marea. Podrás cambiarlo cuando quieras desde
             Ajustes.
           </p>
@@ -102,8 +102,8 @@ export function UsernameGate({
                 placeholder="tu_usuario"
                 aria-invalid={Boolean(error)}
                 className={cn(
-                  "h-12 w-full rounded-[10px] border bg-white/[0.05] pl-9 pr-10 text-[15px] outline-none transition placeholder:text-muted-foreground/50",
-                  error ? "border-destructive/60" : "border-white/12 focus:border-white/30",
+                  "h-12 w-full rounded-[10px] border bg-fill pl-9 pr-10 text-[15px] outline-none transition placeholder:text-muted-foreground/50",
+                  error ? "border-destructive/60" : "border-border focus:border-ring",
                 )}
               />
               {valid && !update.isPending && (
@@ -119,7 +119,7 @@ export function UsernameGate({
             type="button"
             onClick={submit}
             disabled={!valid || update.isPending}
-            className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-headline text-[14px] font-semibold text-[#111308] transition-transform active:scale-[0.98] disabled:opacity-40"
+            className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-headline text-[14px] font-semibold text-background transition-transform active:scale-[0.98] disabled:opacity-40"
           >
             {update.isPending && <Loader2 className="size-4 animate-spin" />}
             Entrar en Marea
