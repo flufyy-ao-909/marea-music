@@ -1,6 +1,20 @@
 {
   "entries": [
     {
+      "id": "2026-12-25-liquid-glass-karaoke-y-movil",
+      "date": "2026-12-25",
+      "title": "Liquid glass, modo karaoke y una interfaz más cómoda en el móvil",
+      "url": "https://marea.flufyy.workers.dev/",
+      "summary": "El reproductor estrena vidrio líquido y modo karaoke, las canciones siguen sonando en segundo plano y la interfaz se adapta mejor al móvil.",
+      "changes": [
+        "Liquid glass en el mini reproductor, la pantalla completa, los botones y la barra inferior.",
+        "Nuevo modo karaoke: la letra se ve grande y se ilumina palabra a palabra.",
+        "Todas las canciones siguen sonando en segundo plano, también las de YouTube.",
+        "Interfaz móvil más cómoda: botones más grandes, listas más altas y campos que no hacen zoom en iPhone.",
+        "El instalador de Windows usa el icono correcto de Marea en el acceso directo y en la barra de tareas."
+      ]
+    },
+    {
       "id": "2026-12-23-cola-inteligente-y-mixes",
       "date": "2026-12-23",
       "title": "Cola inteligente y mixes más variados",
