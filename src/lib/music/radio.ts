@@ -428,8 +428,8 @@ function prepare(tracks: Track[], blocked: ReadonlySet<string>): Track[] {
 function hitsFor(station: RadioStation, variety: number): string[] {
   const total = station.hits.length;
   if (!total) return [];
-  const start = (variety * 3) % total;
-  return Array.from({ length: Math.min(3, total) }, (_, offset) => {
+  const start = (variety * 4) % total;
+  return Array.from({ length: Math.min(4, total) }, (_, offset) => {
     return station.hits[(start + offset) % total] as string;
   });
 }
@@ -453,10 +453,10 @@ export async function loadStation(
     .map((result) => result?.items.find((item) => item.type === "track")?.id)
     .filter((id): id is string => Boolean(id));
 
-  const radios = await Promise.all(seedIds.map((id) => catalog.radio(id, 30).catch(() => null)));
+  const radios = await Promise.all(seedIds.map((id) => catalog.radio(id, 20).catch(() => null)));
 
   const knownSeeds = searches
-    .flatMap((result) => (result?.items ?? []).slice(0, 1))
+    .flatMap((result) => (result?.items ?? []).slice(0, 2))
     .map(toClientTrack);
   const fromRadio = radios.flatMap((radio) => (radio?.items ?? []).map(toClientTrack));
 
@@ -487,7 +487,7 @@ export async function loadMoreTracks(
   // Start from the last songs that are playing, then rotate the known hits.
   const last = current[current.length - 1];
   if (last) {
-    const radio = await catalog.radio(last.id, 25).catch(() => null);
+    const radio = await catalog.radio(last.id, 20).catch(() => null);
     collected.push(...(radio?.items ?? []).map(toClientTrack));
   }
 
@@ -498,7 +498,7 @@ export async function loadMoreTracks(
   const seedIds = searches
     .map((result) => result?.items.find((item) => item.type === "track")?.id)
     .filter((id): id is string => Boolean(id));
-  const radios = await Promise.all(seedIds.map((id) => catalog.radio(id, 25).catch(() => null)));
+  const radios = await Promise.all(seedIds.map((id) => catalog.radio(id, 20).catch(() => null)));
   collected.push(...radios.flatMap((radio) => (radio?.items ?? []).map(toClientTrack)));
 
   if (collected.length < 10) {
