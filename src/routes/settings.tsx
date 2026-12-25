@@ -19,7 +19,7 @@ import { toast } from "sonner";
 import { UserAvatar } from "@/components/app/UserAvatar";
 import { LyricsStyleButton } from "@/components/app/LyricsStyleMenu";
 import { Switch } from "@/components/ui/switch";
-import { signOut } from "@/lib/auth/actions";
+import { signOut, linkDiscord } from "@/lib/auth/actions";
 import { getSupabase } from "@/lib/auth/client";
 import { useAuth } from "@/lib/auth/use-auth";
 import { discordIdentity, userFromSupabase } from "@/lib/auth/user";
@@ -107,10 +107,23 @@ function Settings() {
     const linkedName = query.get("discord_username") ?? "";
     if ((result === "joined" || result === "already") && /^[0-9]{5,25}$/.test(linkedId)) {
       void linkDiscordAccount(linkedId, linkedName)
-        .then(() => {
+        .then(async () => {
           void qc.invalidateQueries({ queryKey: ["social"] });
           void qc.invalidateQueries({ queryKey: ["library"] });
           toast.success("Cuenta de Discord vinculada y verificada");
+          // Link the Supabase identity too, so this account can later sign in
+          // with Discord even if it was created with email and password.
+          if (!discordIdentity(user)) {
+            try {
+              await linkDiscord(`${window.location.origin}/settings?discord_linked=1`);
+            } catch (error: unknown) {
+              toast.error(
+                error instanceof Error
+                  ? error.message
+                  : "No se pudo vincular el inicio de sesión con Discord.",
+              );
+            }
+          }
         })
         .catch((error: unknown) => {
           toast.error(
@@ -149,6 +162,44 @@ function Settings() {
       `${window.location.pathname}${search ? `?${search}` : ""}`,
     );
   }, [qc, t]);
+
+  // Finish a Supabase identity-linking redirect started from the Discord flow.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const query = new URLSearchParams(window.location.search);
+    if (!query.get("discord_linked")) return;
+    toast.success("Inicio de sesión con Discord vinculado");
+    query.delete("discord_linked");
+    const search = query.toString();
+    window.history.replaceState(
+      null,
+      "",
+      `${window.location.pathname}${search ? `?${search}` : ""}`,
+    );
+  }, []);
+
+  // Accounts created with email that already verified Discord can also sign in
+  // with Discord once their Supabase identity is linked.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (!user || discordIdentity(user)) return;
+    if (!profile.data?.verified_at && !profile.data?.discord_username) return;
+    try {
+      if (window.sessionStorage.getItem("marea:discord-identity-link-attempted") === "1") return;
+      window.sessionStorage.setItem("marea:discord-identity-link-attempted", "1");
+    } catch {
+      // Private mode: best effort.
+    }
+    void linkDiscord(`${window.location.origin}/settings?discord_linked=1`).catch(
+      (error: unknown) => {
+        toast.error(
+          error instanceof Error
+            ? error.message
+            : "No se pudo vincular el inicio de sesión con Discord.",
+        );
+      },
+    );
+  }, [user, profile.data?.verified_at, profile.data?.discord_username]);
 
   const name =
     account?.displayName || account?.username || account?.email || t("settings.yourAccount");

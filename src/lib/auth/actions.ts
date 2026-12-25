@@ -60,12 +60,12 @@ export async function sendPasswordReset(email: string): Promise<void> {
   if (error) throw error;
 }
 
-export async function linkDiscord(): Promise<void> {
+export async function linkDiscord(redirectTo?: string): Promise<void> {
   if (!isAuthConfigured()) throw new Error("Supabase no está configurado.");
   const { error } = await getSupabase().auth.linkIdentity({
     provider: "discord",
     options: {
-      redirectTo: origin(),
+      redirectTo: redirectTo ?? origin(),
       scopes: "identify email guilds guilds.join",
     },
   });
