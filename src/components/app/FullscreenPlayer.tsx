@@ -149,17 +149,17 @@ function ControlsDock({
         )}
         {error && <p className="mb-2 text-[13px] text-destructive">{error}</p>}
         <Timeline big />
-        <div className="mt-3 flex items-center justify-between">
-          <ShuffleButton className="size-10" />
-          <div className="flex items-center gap-3.5">
-            <SkipButton dir="prev" className="size-12" iconClass="size-6" />
+        <div className="mt-3 flex items-center justify-between gap-1">
+          <ShuffleButton className="size-9 md:size-10" />
+          <div className="flex items-center gap-1.5 sm:gap-3.5">
+            <SkipButton dir="prev" className="size-10 md:size-12" iconClass="size-5 md:size-6" />
             <PlayPauseButton
-              className="size-[64px] shadow-[0_12px_34px_-12px_rgba(0,0,0,0.9)] md:size-[70px]"
-              iconClass="size-8"
+              className="size-[58px] shadow-[0_12px_34px_-12px_rgba(0,0,0,0.9)] md:size-[70px]"
+              iconClass="size-7 md:size-8"
             />
-            <SkipButton dir="next" className="size-12" iconClass="size-6" />
+            <SkipButton dir="next" className="size-10 md:size-12" iconClass="size-5 md:size-6" />
           </div>
-          <RepeatButton className="size-10" />
+          <RepeatButton className="size-9 md:size-10" />
         </div>
         <div className="mt-2.5 flex items-center justify-between gap-2">
           <VolumeControl className="max-md:hidden" />
@@ -236,15 +236,15 @@ function LyricsNowPlaying({ track, error }: { track: Track; error: string | null
       </div>
       {error && <p className="mt-3 text-[12px] leading-relaxed text-destructive">{error}</p>}
       <Timeline big className="mt-5" />
-      <div className="mt-4 flex items-center justify-between">
+      <div className="mt-4 flex items-center justify-between gap-1">
         <ShuffleButton className="size-9" />
-        <div className="flex items-center gap-3">
-          <SkipButton dir="prev" className="size-11" iconClass="size-5" />
+        <div className="flex items-center gap-1.5 sm:gap-3">
+          <SkipButton dir="prev" className="size-10 md:size-11" iconClass="size-5" />
           <PlayPauseButton
             className="size-[56px] shadow-[0_14px_38px_-14px_rgba(0,0,0,0.9)]"
             iconClass="size-6"
           />
-          <SkipButton dir="next" className="size-11" iconClass="size-5" />
+          <SkipButton dir="next" className="size-10 md:size-11" iconClass="size-5" />
         </div>
         <RepeatButton className="size-9" />
       </div>
@@ -302,7 +302,7 @@ export function FullscreenPlayer() {
       role="dialog"
       aria-modal="true"
       aria-label={t("player.player")}
-      className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-background animate-in fade-in duration-300"
+      className="safe-x fixed inset-0 z-50 flex flex-col overflow-hidden bg-background animate-in fade-in duration-300"
     >
       <AmbientStage src={big || undefined} animated={animatedBackground} variant="stage" />
 

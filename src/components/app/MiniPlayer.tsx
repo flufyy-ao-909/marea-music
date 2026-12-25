@@ -65,7 +65,7 @@ export function MiniPlayer() {
           const end = event.changedTouches[0]?.clientY ?? start;
           if (start - end > 45) open();
         }}
-        className="grid h-[58px] grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-3 md:h-[68px] md:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)_minmax(0,1fr)] md:px-4"
+        className="grid h-[64px] grid-cols-[minmax(0,1fr)_auto] items-center gap-2.5 px-3 md:h-[68px] md:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)_minmax(0,1fr)] md:gap-3 md:px-4"
       >
         <div className="flex min-w-0 items-center gap-3">
           <Link
@@ -85,7 +85,7 @@ export function MiniPlayer() {
             type="button"
             onClick={open}
             aria-label={t("common.openPlayer")}
-            className="relative size-[36px] shrink-0 overflow-hidden rounded-[10px] outline-none ring-1 ring-white/15 focus-visible:ring-2 focus-visible:ring-headline md:size-[40px]"
+            className="relative size-[40px] shrink-0 overflow-hidden rounded-[10px] outline-none ring-1 ring-white/15 focus-visible:ring-2 focus-visible:ring-headline md:size-[40px]"
           >
             <Cover src={track.coverUrl} alt={track.title} className="size-full rounded-[10px]" />
           </button>
@@ -115,11 +115,11 @@ export function MiniPlayer() {
 
         <div className="hidden flex-col items-center gap-1 md:flex">
           <div className="flex items-center gap-0.5">
-            <ShuffleButton className="size-7" />
-            <SkipButton dir="prev" className="size-7" iconClass="size-4" />
-            <PlayPauseButton className="size-9" iconClass="size-3.5" />
-            <SkipButton dir="next" className="size-7" iconClass="size-4" />
-            <RepeatButton className="size-7" />
+            <ShuffleButton className="size-8" />
+            <SkipButton dir="prev" className="size-8" iconClass="size-4" />
+            <PlayPauseButton className="size-10" iconClass="size-4" />
+            <SkipButton dir="next" className="size-8" iconClass="size-4" />
+            <RepeatButton className="size-8" />
           </div>
           <Timeline className="w-full max-w-[440px]" />
         </div>
@@ -161,9 +161,9 @@ export function MiniPlayer() {
         </div>
 
         <div className="flex items-center gap-0.5 md:hidden">
-          <LikeButton track={track} className="size-8" size="size-4" />
-          <PlayPauseButton className="size-8" iconClass="size-3.5" />
-          <SkipButton dir="next" className="size-8" iconClass="size-4" />
+          <LikeButton track={track} className="size-9" size="size-[17px]" />
+          <PlayPauseButton className="size-10" iconClass="size-4" />
+          <SkipButton dir="next" className="size-9" iconClass="size-[18px]" />
         </div>
       </div>
     </div>

@@ -83,7 +83,7 @@ function Home() {
               type="button"
               disabled={!quickTracks.length}
               onClick={play}
-              className="inline-flex h-8 min-w-[84px] items-center justify-center gap-1.5 rounded-[6px] bg-headline px-3.5 text-[12px] font-semibold text-[#0f120a] transition duration-200 active:scale-[0.97] disabled:opacity-40"
+              className="inline-flex h-9 min-w-[92px] items-center justify-center gap-1.5 rounded-[6px] bg-headline px-4 text-[12.5px] font-semibold text-[#0f120a] transition duration-200 active:scale-[0.97] disabled:opacity-40 md:h-8 md:min-w-[84px] md:px-3.5 md:text-[12px]"
             >
               <Play className="size-3 fill-current" />
               {t("home.play")}
@@ -93,7 +93,7 @@ function Home() {
               aria-label={t("settings.taste")}
               title={t("settings.taste")}
               onClick={() => setUi({ tasteOpen: true })}
-              className="flex size-8 items-center justify-center rounded-[6px] bg-white/[0.07] text-white/70 transition-colors hover:bg-white/[0.11] hover:text-white"
+              className="flex size-9 items-center justify-center rounded-[6px] bg-white/[0.07] text-white/70 transition-colors hover:bg-white/[0.11] hover:text-white md:size-8"
             >
               <SlidersHorizontal className="size-[15px]" />
             </button>

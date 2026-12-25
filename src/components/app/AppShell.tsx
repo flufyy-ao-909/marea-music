@@ -272,7 +272,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="relative flex h-dvh flex-col overflow-hidden">
+    <div className="safe-x relative flex h-dvh flex-col overflow-hidden">
       <PageBackdrop />
       <div className="relative flex min-h-0 flex-1">
         <Sidebar />

@@ -21,7 +21,7 @@ export function AddToPlaylistDialog() {
         if (!v) close();
       }}
     >
-      <DialogContent className="max-w-[400px] rounded-[20px] border-border bg-popover/90 backdrop-blur-2xl">
+      <DialogContent className="max-w-[400px] rounded-[20px] border-border bg-popover/90 backdrop-blur-2xl max-sm:bottom-0 max-sm:top-auto max-sm:max-h-[calc(100dvh-16px)] max-sm:translate-y-0 max-sm:overflow-y-auto max-sm:rounded-b-none">
         <DialogTitle>Añadir a una lista</DialogTitle>
         <DialogDescription className="truncate">
           {track ? `${track.title} · ${track.artists}` : ""}
@@ -42,12 +42,12 @@ export function AddToPlaylistDialog() {
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Nueva lista"
             maxLength={100}
-            className="h-10 flex-1 rounded-[10px] bg-fill px-3 text-[14px] outline-none focus:bg-fill-hover"
+            className="h-11 flex-1 rounded-[10px] bg-fill px-3 text-[14px] outline-none focus:bg-fill-hover md:h-10"
           />
           <button
             type="submit"
             disabled={!title.trim() || create.isPending}
-            className="inline-flex h-10 items-center gap-1.5 rounded-[10px] bg-foreground px-3 text-[13px] font-semibold text-background disabled:opacity-40"
+            className="inline-flex h-11 items-center gap-1.5 rounded-[10px] bg-foreground px-3.5 text-[13px] font-semibold text-background disabled:opacity-40 md:h-10 md:px-3"
           >
             {create.isPending ? (
               <Loader2 className="size-4 animate-spin" />
@@ -69,7 +69,7 @@ export function AddToPlaylistDialog() {
                 if (track) add.mutate({ playlistId: pl.id, track, title: pl.title });
                 close();
               }}
-              className="flex w-full items-center gap-3 rounded-[12px] px-2 py-2 text-left hover:bg-fill-hover"
+              className="flex w-full items-center gap-3 rounded-[12px] px-2 py-2.5 text-left hover:bg-fill-hover md:py-2"
             >
               {pl.coverUrls?.[0] ? (
                 <Cover src={mediaUrl(pl.coverUrls[0])} className="size-11 rounded-[8px]" />

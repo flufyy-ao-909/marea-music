@@ -52,12 +52,12 @@ export function LaunchStrip() {
         <div className="flex items-center gap-2 sm:flex-col sm:items-stretch">
           <Link
             to="/invite"
-            className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-[9px] bg-headline px-3 text-[12.5px] font-semibold text-[#111308] transition-transform active:scale-[0.97] sm:flex-none"
+            className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-[9px] bg-headline px-3 text-[12.5px] font-semibold text-[#111308] transition-transform active:scale-[0.97] sm:h-9 sm:flex-none"
           >
             <Gift className="size-3.5" /> Invitar
             <ArrowUpRight className="size-3.5" />
           </Link>
-          <span className="inline-flex h-9 items-center justify-center gap-1.5 rounded-[9px] border border-white/10 px-3 text-[11.5px] text-muted-foreground">
+          <span className="inline-flex h-10 items-center justify-center gap-1.5 rounded-[9px] border border-white/10 px-3 text-[11.5px] text-muted-foreground sm:h-9">
             <Sparkles className="size-3.5 text-accent" />
             {invites.data?.count ?? 0} invitaciones
           </span>

@@ -172,7 +172,7 @@ export function BottomNav() {
       style={{ paddingBottom: "max(env(safe-area-inset-bottom), 6px)" }}
     >
       <nav
-        className="flex items-stretch justify-around px-2 pb-1 pt-1.5"
+        className="no-scrollbar flex items-stretch gap-0.5 overflow-x-auto px-1.5 pb-1 pt-1.5"
         aria-label={t("nav.main")}
       >
         {NAV.map(({ to, label, Icon, exact }) => (
@@ -180,7 +180,7 @@ export function BottomNav() {
             key={to}
             to={to}
             activeOptions={{ exact }}
-            className="group flex flex-1 flex-col items-center gap-1 rounded-[7px] py-1 text-[9px] font-medium text-white/38 outline-none transition-colors active:scale-[0.97]"
+            className="group flex min-w-[44px] flex-1 shrink-0 flex-col items-center gap-1 rounded-[9px] px-1 py-1.5 text-[9px] font-medium text-white/38 outline-none transition-colors active:scale-[0.97]"
             activeProps={{ className: "!text-headline [&_svg]:text-headline" }}
           >
             <Icon className="size-[20px]" />

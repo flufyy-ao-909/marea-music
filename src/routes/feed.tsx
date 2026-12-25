@@ -224,7 +224,7 @@ function Feed() {
             onClick={() => setFilter(tab.id)}
             aria-pressed={filter === tab.id}
             className={cn(
-              "h-8 rounded-[9px] px-3.5 text-[12.5px] font-semibold transition-colors",
+              "h-9 rounded-[9px] px-3.5 text-[12.5px] font-semibold transition-colors sm:h-8",
               filter === tab.id
                 ? "bg-white/[0.1] text-white"
                 : "text-muted-foreground hover:text-foreground",

@@ -31,7 +31,7 @@ export function ListeningNow({ tracks, context }: { tracks: Track[]; context: st
               aria-label={
                 active && playing.isPlaying ? `Pausar ${track.title}` : `Reproducir ${track.title}`
               }
-              className="relative size-9 shrink-0 overflow-hidden rounded-[3px] outline-none focus-visible:ring-2 focus-visible:ring-headline"
+              className="relative size-10 shrink-0 overflow-hidden rounded-[5px] outline-none focus-visible:ring-2 focus-visible:ring-headline md:size-9 md:rounded-[3px]"
             >
               <Cover src={track.coverUrl} alt={track.title} className="size-full rounded-[3px]" />
               <span
@@ -61,7 +61,7 @@ export function ListeningNow({ tracks, context }: { tracks: Track[]; context: st
             <span className="shrink-0 text-[10.5px] tabular-nums text-white/38">
               {formatTime(track.durationMs)}
             </span>
-            <TrackMenu track={track} className="size-7 shrink-0 text-white/38" />
+            <TrackMenu track={track} className="size-9 shrink-0 text-white/38 md:size-7" />
           </div>
         );
       })}

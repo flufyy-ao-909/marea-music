@@ -70,7 +70,7 @@ function Search() {
         <h1 className="font-display text-[24px] font-semibold tracking-[-0.025em] md:text-[28px]">
           {t("search.title")}
         </h1>
-        <label className="mt-2.5 flex h-9 max-w-2xl items-center gap-2.5 rounded-[6px] bg-white/[0.05] px-3 transition-colors focus-within:bg-white/[0.075]">
+        <label className="mt-2.5 flex h-10 max-w-2xl items-center gap-2.5 rounded-[8px] bg-white/[0.05] px-3 transition-colors focus-within:bg-white/[0.075] md:h-9 md:rounded-[6px]">
           <SearchIcon className="size-4 shrink-0 text-muted-foreground" />
           <input
             type="search"
@@ -86,7 +86,7 @@ function Search() {
               type="button"
               onClick={() => setQ("")}
               aria-label={t("search.clear")}
-              className="flex size-6 items-center justify-center rounded-full bg-white/10 text-muted-foreground transition-colors hover:text-foreground"
+              className="flex size-8 items-center justify-center rounded-full bg-white/10 text-muted-foreground transition-colors hover:text-foreground md:size-6"
             >
               <X className="size-3" />
             </button>
@@ -100,7 +100,7 @@ function Search() {
               onClick={() => setFilter(item.id)}
               aria-pressed={filter === item.id}
               className={cn(
-                "h-7 shrink-0 rounded-[6px] px-3 text-[11.5px] font-medium transition-colors",
+                "h-9 shrink-0 rounded-[7px] px-3.5 text-[12px] font-medium transition-colors md:h-7 md:rounded-[6px] md:px-3 md:text-[11.5px]",
                 filter === item.id
                   ? "bg-white/[0.09] text-white ring-1 ring-inset ring-white/10"
                   : "bg-white/[0.045] text-muted-foreground hover:bg-white/[0.075] hover:text-foreground",
@@ -123,7 +123,7 @@ function Search() {
                 key={suggestion}
                 type="button"
                 onClick={() => setQ(suggestion)}
-                className="h-8 rounded-[6px] bg-white/[0.05] px-3 text-[12px] text-muted-foreground transition-colors hover:bg-white/[0.08] hover:text-foreground"
+                className="h-9 rounded-[7px] bg-white/[0.05] px-3.5 text-[12.5px] text-muted-foreground transition-colors hover:bg-white/[0.08] hover:text-foreground md:h-8 md:rounded-[6px] md:px-3 md:text-[12px]"
               >
                 {suggestion}
               </button>

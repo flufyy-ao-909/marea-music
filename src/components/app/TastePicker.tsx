@@ -134,7 +134,7 @@ export function TastePicker({ onClose }: { onClose: () => void }) {
           <h2 className="text-[13.5px] font-semibold">{t("taste.artistsTitle")}</h2>
           <p className="mt-0.5 text-[11.5px] text-muted-foreground">{t("taste.artistsHint")}</p>
 
-          <label className="mt-3 flex h-9 max-w-[420px] items-center gap-2 rounded-[6px] border border-white/[0.07] bg-white/[0.05] px-3">
+          <label className="mt-3 flex h-10 max-w-[420px] items-center gap-2 rounded-[8px] border border-white/[0.07] bg-white/[0.05] px-3 sm:h-9 sm:rounded-[6px]">
             <Search className="size-4 shrink-0 text-muted-foreground" />
             <input
               type="search"

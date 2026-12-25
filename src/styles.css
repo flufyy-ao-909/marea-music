@@ -146,6 +146,8 @@
 
   html {
     color-scheme: dark;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
 
   body {
@@ -211,6 +213,11 @@
 
 @utility safe-bottom {
   padding-bottom: max(env(safe-area-inset-bottom), 0px);
+}
+
+@utility safe-x {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
 }
 
 @utility marea-card {
@@ -1380,6 +1387,16 @@ input[type="range"].marea-range::-moz-range-thumb {
   .marea-liquid::after,
   .marea-liquid-strong::after {
     animation: none !important;
+  }
+}
+
+/* Mobile ergonomics: iOS zooms the page when a field has a font under 16px,
+   so fields grow to 16px on phones while the desktop keeps its compact size. */
+@media (max-width: 767px) {
+  input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  textarea,
+  select {
+    font-size: 16px;
   }
 }
 

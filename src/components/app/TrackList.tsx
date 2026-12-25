@@ -51,14 +51,14 @@ export function TrackList({
                 }
               }}
               className={cn(
-                "group relative grid h-[48px] cursor-pointer select-none grid-cols-[auto_1fr_auto] items-center gap-2.5 rounded-[6px] px-2 outline-none transition-colors hover:bg-white/[0.04] focus-visible:bg-white/[0.04] md:h-[50px]",
+                "group relative grid h-[56px] cursor-pointer select-none grid-cols-[auto_1fr_auto] items-center gap-2 rounded-[8px] px-2.5 outline-none transition-colors hover:bg-white/[0.04] focus-visible:bg-white/[0.04] md:h-[50px] md:gap-2.5 md:rounded-[6px] md:px-2",
                 showAlbum && "md:grid-cols-[auto_1.4fr_1fr_auto]",
                 active && "bg-white/[0.05]",
               )}
             >
               <div className="relative">
                 {numbered ? (
-                  <div className="flex size-9 items-center justify-center text-[12px] tabular-nums text-white/38">
+                  <div className="flex size-10 items-center justify-center text-[12px] tabular-nums text-white/38 md:size-9">
                     <span className={cn("group-hover:hidden", active && "hidden")}>
                       {index + 1}
                     </span>
@@ -80,11 +80,11 @@ export function TrackList({
                     <Cover
                       src={track.coverUrl}
                       alt={track.title}
-                      className="size-9 rounded-[3px]"
+                      className="size-10 rounded-[5px] md:size-9 md:rounded-[3px]"
                     />
                     <div
                       className={cn(
-                        "absolute inset-0 hidden items-center justify-center rounded-[3px] bg-black/45 text-white group-hover:flex",
+                        "absolute inset-0 hidden items-center justify-center rounded-[5px] bg-black/45 text-white group-hover:flex md:rounded-[3px]",
                         active && "flex",
                       )}
                     >
@@ -100,7 +100,7 @@ export function TrackList({
               <div className="min-w-0">
                 <p
                   className={cn(
-                    "truncate text-[12.5px] font-medium tracking-[-0.005em] md:text-[13px]",
+                    "truncate text-[13px] font-medium tracking-[-0.005em] md:text-[13px]",
                     active && "text-headline",
                   )}
                 >
@@ -127,8 +127,8 @@ export function TrackList({
               <div className="flex items-center gap-0.5">
                 <LikeButton
                   track={track}
-                  className="size-7 md:opacity-0 md:group-hover:opacity-100 md:aria-pressed:opacity-100"
-                  size="size-3.5"
+                  className="size-9 md:size-7 md:opacity-0 md:group-hover:opacity-100 md:aria-pressed:opacity-100"
+                  size="size-4 md:size-3.5"
                 />
                 <span className="w-9 text-right text-[11px] tabular-nums text-white/38">
                   {formatTime(track.durationMs)}
@@ -136,7 +136,7 @@ export function TrackList({
                 <TrackMenu
                   track={track}
                   onRemove={onRemove ? () => onRemove(track) : undefined}
-                  className="size-7 text-white/35"
+                  className="size-9 text-white/35 md:size-7"
                 />
               </div>
             </div>

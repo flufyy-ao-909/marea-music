@@ -109,7 +109,7 @@ export function MediaCard({
             type="button"
             aria-label={`Reproducir ${title}`}
             onClick={onPlay}
-            className="absolute bottom-1.5 right-1.5 flex size-8 translate-y-1 items-center justify-center rounded-full bg-headline text-[#0f120a] opacity-0 shadow-[0_6px_16px_-8px_rgba(0,0,0,0.8)] transition-all duration-200 hover:brightness-105 active:scale-95 group-hover:translate-y-0 group-hover:opacity-100"
+            className="absolute bottom-1.5 right-1.5 flex size-9 translate-y-0 items-center justify-center rounded-full bg-headline text-[#0f120a] opacity-100 shadow-[0_6px_16px_-8px_rgba(0,0,0,0.8)] transition-all duration-200 hover:brightness-105 active:scale-95 md:size-8 md:translate-y-1 md:opacity-0 md:group-hover:translate-y-0 md:group-hover:opacity-100"
           >
             <Play className="size-3 translate-x-px fill-current" />
           </button>
@@ -118,7 +118,7 @@ export function MediaCard({
       <Link {...link} className="mt-2 block rounded-[6px] outline-none focus-visible:underline">
         <p
           className={cn(
-            "truncate text-[12.5px] font-medium tracking-[-0.005em] text-white/90",
+            "truncate text-[13px] font-medium tracking-[-0.005em] text-white/90",
             round && "text-center",
           )}
         >
