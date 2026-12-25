@@ -1,5 +1,7 @@
 delete process.env.NODE_OPTIONS;
 const { app, BrowserWindow, Menu } = require('electron');
+app.setAppUserModelId('com.marea.app');
+app.setName('Marea');
 const path = require('path');
 const { spawn } = require('child_process');
 const http = require('http');
@@ -60,7 +62,7 @@ function createWindow() {
     minHeight: 600,
     center: true,
     title: 'Marea',
-    icon: path.join(__dirname, 'icon.ico'),
+    icon: path.join(process.resourcesPath && require('fs').existsSync(path.join(process.resourcesPath, 'icon.ico')) ? process.resourcesPath : __dirname, 'icon.ico'),
     backgroundColor: '#0b0b0f',
     autoHideMenuBar: true,
     webPreferences: {
