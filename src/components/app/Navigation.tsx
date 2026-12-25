@@ -1,18 +1,19 @@
 import { Link } from "@tanstack/react-router";
+import type { ComponentType } from "react";
 import {
-  Compass,
-  Heart,
-  Home,
-  Library,
-  ListMusic,
-  MessageSquare,
-  Radio,
-  Rss,
-  Search,
-  Settings,
-  Target,
-  Upload,
-} from "lucide-react";
+  ChatDotsOutlineIcon,
+  CompassOutlineIcon,
+  FeedOutlineIcon,
+  HeartBoldIcon,
+  HomeOutlineIcon,
+  LibraryOutlineIcon,
+  MagnifierOutlineIcon,
+  PlaylistOutlineIcon,
+  RadioOutlineIcon,
+  SettingsOutlineIcon,
+  TargetOutlineIcon,
+  UploadOutlineIcon,
+} from "@solar-icons/react";
 import { Cover } from "./Cover";
 import { usePlaylists } from "@/lib/library/queries";
 import { mediaUrl } from "@/lib/music/model";
@@ -23,16 +24,16 @@ import { cn } from "@/lib/utils";
 const NAV: readonly {
   to: "/" | "/search" | "/library" | "/feed" | "/missions" | "/messages" | "/settings";
   label: MessageKey;
-  Icon: typeof Home;
+  Icon: ComponentType<{ size?: number | string; className?: string }>;
   exact: boolean;
 }[] = [
-  { to: "/", label: "nav.home", Icon: Home, exact: true },
-  { to: "/search", label: "nav.search", Icon: Search, exact: false },
-  { to: "/library", label: "nav.library", Icon: Library, exact: false },
-  { to: "/feed", label: "nav.feed", Icon: Rss, exact: false },
-  { to: "/missions", label: "nav.missions", Icon: Target, exact: false },
-  { to: "/messages", label: "nav.messages", Icon: MessageSquare, exact: false },
-  { to: "/settings", label: "nav.settings", Icon: Settings, exact: false },
+  { to: "/", label: "nav.home", Icon: HomeOutlineIcon, exact: true },
+  { to: "/search", label: "nav.search", Icon: MagnifierOutlineIcon, exact: false },
+  { to: "/library", label: "nav.library", Icon: LibraryOutlineIcon, exact: false },
+  { to: "/feed", label: "nav.feed", Icon: FeedOutlineIcon, exact: false },
+  { to: "/missions", label: "nav.missions", Icon: TargetOutlineIcon, exact: false },
+  { to: "/messages", label: "nav.messages", Icon: ChatDotsOutlineIcon, exact: false },
+  { to: "/settings", label: "nav.settings", Icon: SettingsOutlineIcon, exact: false },
 ];
 
 function RailTip({ children }: { children: string }) {
@@ -77,7 +78,7 @@ export function Sidebar() {
                 className: "!bg-white/[0.08] !text-white",
               }}
             >
-              <Icon className="size-[17px]" />
+              <Icon size={17} />
               <RailTip>{name}</RailTip>
             </Link>
           );
@@ -95,7 +96,7 @@ export function Sidebar() {
             className: "!bg-white/[0.08] !text-white",
           }}
         >
-          <Radio className="size-[17px]" />
+          <RadioOutlineIcon size={17} />
           <RailTip>Radios</RailTip>
         </Link>
         <Link
@@ -106,7 +107,7 @@ export function Sidebar() {
             className: "!bg-white/[0.08] !text-white",
           }}
         >
-          <Upload className="size-[17px]" />
+          <UploadOutlineIcon size={17} />
           <RailTip>Subidas</RailTip>
         </Link>
       </div>
@@ -117,7 +118,7 @@ export function Sidebar() {
           aria-label={t("nav.liked")}
           className="group relative flex size-8 items-center justify-center overflow-hidden rounded-[7px] bg-[linear-gradient(145deg,#8f83e8,#5b4ea8_58%,#3f3478)] text-white shadow-[0_6px_14px_-8px_rgba(0,0,0,0.8)] outline-none transition-transform hover:scale-[1.03] focus-visible:ring-2 focus-visible:ring-headline"
         >
-          <Heart className="size-3.5 fill-current" />
+          <HeartBoldIcon size={14} />
           <RailTip>{t("nav.liked")}</RailTip>
         </Link>
 
@@ -139,7 +140,7 @@ export function Sidebar() {
                   />
                 ) : (
                   <span className="flex size-[25px] items-center justify-center rounded-[4px] bg-[#1a1c17]">
-                    <ListMusic className="size-3 text-white/55" />
+                    <PlaylistOutlineIcon size={12} />
                   </span>
                 )}
                 <RailTip>{playlist.title}</RailTip>
@@ -156,7 +157,7 @@ export function Sidebar() {
           className="group rail-button opacity-40 outline-none transition-opacity hover:opacity-100 focus-visible:opacity-100"
           activeProps={{ className: "!opacity-100 !bg-white/[0.08] !text-white" }}
         >
-          <Compass className="size-[16px]" />
+          <CompassOutlineIcon size={16} />
           <RailTip>El archivo</RailTip>
         </Link>
       </div>
@@ -183,7 +184,7 @@ export function BottomNav({ glass = true }: { glass?: boolean }) {
             className="group flex min-w-[44px] flex-1 shrink-0 flex-col items-center gap-1 rounded-[9px] px-1 py-1.5 text-[9px] font-medium text-white/38 outline-none transition-colors active:scale-[0.97]"
             activeProps={{ className: "!text-headline [&_svg]:text-headline" }}
           >
-            <Icon className="size-[20px]" />
+            <Icon size={20} />
             {t(label)}
           </Link>
         ))}
