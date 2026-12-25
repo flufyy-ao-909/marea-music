@@ -168,7 +168,7 @@ export function BottomNav() {
   const t = useT();
   return (
     <div
-      className="relative z-20 shrink-0 border-t border-white/[0.055] bg-[#090b09] md:hidden"
+      className="marea-liquid relative z-20 shrink-0 rounded-t-[22px] md:hidden"
       style={{ paddingBottom: "max(env(safe-area-inset-bottom), 6px)" }}
     >
       <nav

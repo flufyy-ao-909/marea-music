@@ -273,6 +273,8 @@ export const ja: Record<MessageKey, string> = {
   "lyricsStyle.clean.hint": "直接白、色なし",
   "lyricsStyle.minimal.name": "最小限",
   "lyricsStyle.minimal.hint": "タイポグラフィーのみ、エフェクトなし",
+  "lyricsStyle.karaoke.name": "カラオケ",
+  "lyricsStyle.karaoke.hint": "大きな行を一語ずつ",
   "lyricsStyle.montserrat": "丸くてニュートラル",
   "lyricsStyle.grotesk": "テクニカル、やや狭い",
   "lyricsStyle.sora": "幾何学模様ですっきりとした",

@@ -290,6 +290,8 @@ export const pt: Record<MessageKey, string> = {
   "lyricsStyle.clean.hint": "Branco direto, sem cor",
   "lyricsStyle.minimal.name": "Mínimo",
   "lyricsStyle.minimal.hint": "Somente tipografia, sem efeitos",
+  "lyricsStyle.karaoke.name": "Karaokê",
+  "lyricsStyle.karaoke.hint": "Linha grande, palavra a palavra",
   "lyricsStyle.montserrat": "Redondo e neutro",
   "lyricsStyle.grotesk": "Técnico, um tanto estreito",
   "lyricsStyle.sora": "Geométrico e limpo",

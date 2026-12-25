@@ -39,7 +39,7 @@ export function PlayPauseButton({
         player().toggle();
       }}
       className={cn(
-        "flex items-center justify-center rounded-full bg-headline text-[#0f120a] transition duration-200 hover:brightness-105 active:scale-95",
+        "flex items-center justify-center rounded-full bg-headline text-[#0f120a] shadow-[0_10px_28px_-10px_rgba(0,0,0,0.85)] ring-1 ring-white/25 transition duration-200 hover:brightness-105 active:scale-95",
         className,
       )}
     >
@@ -75,7 +75,7 @@ export function SkipButton({
         else player().next();
       }}
       className={cn(
-        "flex items-center justify-center rounded-full text-white/70 transition duration-200 hover:bg-white/[0.06] hover:text-white active:scale-95",
+        "flex items-center justify-center rounded-full text-white/70 transition duration-200 hover:bg-white/[0.1] hover:text-white active:scale-95",
         className,
       )}
     >

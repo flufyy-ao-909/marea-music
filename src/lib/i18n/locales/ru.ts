@@ -278,6 +278,8 @@ export const ru: Record<MessageKey, string> = {
   "lyricsStyle.clean.hint": "Прямой белый, без цвета",
   "lyricsStyle.minimal.name": "Минимальный",
   "lyricsStyle.minimal.hint": "Только типографика, без эффектов",
+  "lyricsStyle.karaoke.name": "Караоке",
+  "lyricsStyle.karaoke.hint": "Крупная строка, слово за словом",
   "lyricsStyle.montserrat": "Круглый и нейтральный",
   "lyricsStyle.grotesk": "Технический, несколько узкий",
   "lyricsStyle.sora": "Геометричный и чистый",

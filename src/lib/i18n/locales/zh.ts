@@ -269,6 +269,8 @@ export const zh: Record<MessageKey, string> = {
   "lyricsStyle.clean.hint": "直接白色，无颜色",
   "lyricsStyle.minimal.name": "最小",
   "lyricsStyle.minimal.hint": "仅排版，无效果",
+  "lyricsStyle.karaoke.name": "卡拉OK",
+  "lyricsStyle.karaoke.hint": "大字逐词高亮",
   "lyricsStyle.montserrat": "圆形和中性",
   "lyricsStyle.grotesk": "技术性的，有点狭窄",
   "lyricsStyle.sora": "几何且干净",

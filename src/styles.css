@@ -261,6 +261,108 @@
   border: 1px solid var(--border);
 }
 
+/* Liquid glass: layered translucency, a soft specular sheen and a crisp rim.
+   Used by the playback bars and the floating controls. */
+@utility marea-liquid {
+  position: relative;
+  background:
+    linear-gradient(
+      135deg,
+      oklch(1 0 0 / 24%) 0%,
+      oklch(1 0 0 / 9%) 24%,
+      oklch(1 0 0 / 3%) 50%,
+      oklch(1 0 0 / 11%) 74%,
+      oklch(1 0 0 / 18%) 100%
+    ),
+    radial-gradient(
+      120% 140% at 8% 0%,
+      color-mix(in oklab, var(--headline) 20%, transparent),
+      transparent 62%
+    ),
+    oklch(0.16 0.006 130 / 34%);
+  -webkit-backdrop-filter: blur(36px) saturate(1.9) brightness(1.12);
+  backdrop-filter: blur(36px) saturate(1.9) brightness(1.12);
+  border: 1px solid oklch(1 0 0 / 24%);
+  box-shadow:
+    inset 0 1px 0 oklch(1 0 0 / 48%),
+    inset 0 -1px 0 oklch(0 0 0 / 32%),
+    inset 0 0 28px oklch(1 0 0 / 6%),
+    0 20px 60px -24px rgba(0, 0, 0, 0.9),
+    0 2px 10px -4px rgba(0, 0, 0, 0.55);
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(
+      105deg,
+      transparent 22%,
+      oklch(1 0 0 / 26%) 44%,
+      oklch(1 0 0 / 8%) 52%,
+      transparent 64%
+    );
+    background-size: 220% 100%;
+    animation: marea-liquid-flow 16s ease-in-out infinite alternate;
+  }
+}
+
+/* Thicker version for the full-screen control dock. */
+@utility marea-liquid-strong {
+  position: relative;
+  background:
+    linear-gradient(
+      155deg,
+      oklch(1 0 0 / 28%) 0%,
+      oklch(1 0 0 / 10%) 28%,
+      oklch(1 0 0 / 4%) 54%,
+      oklch(1 0 0 / 12%) 78%,
+      oklch(1 0 0 / 20%) 100%
+    ),
+    radial-gradient(
+      110% 130% at 12% 0%,
+      color-mix(in oklab, var(--headline) 22%, transparent),
+      transparent 64%
+    ),
+    oklch(0.15 0.006 130 / 32%);
+  -webkit-backdrop-filter: blur(48px) saturate(2.05) brightness(1.14);
+  backdrop-filter: blur(48px) saturate(2.05) brightness(1.14);
+  border: 1px solid oklch(1 0 0 / 28%);
+  box-shadow:
+    inset 0 1px 0 oklch(1 0 0 / 55%),
+    inset 0 -1px 0 oklch(0 0 0 / 34%),
+    inset 0 0 32px oklch(1 0 0 / 7%),
+    0 30px 90px -30px rgba(0, 0, 0, 0.95),
+    0 4px 18px -6px rgba(0, 0, 0, 0.6);
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(
+      105deg,
+      transparent 18%,
+      oklch(1 0 0 / 28%) 42%,
+      oklch(1 0 0 / 9%) 52%,
+      transparent 66%
+    );
+    background-size: 220% 100%;
+    animation: marea-liquid-flow 18s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes marea-liquid-flow {
+  from {
+    background-position: 0% 50%;
+  }
+  to {
+    background-position: 100% 50%;
+  }
+}
+
 @keyframes marea-drift {
   0%,
   100% {
@@ -687,6 +789,68 @@
 .lyrics-mode-minimal .lyrics-line {
   --lyric-font-weight: 500;
   --lyric-tracking: -0.018em;
+}
+
+/* Karaoke: a big centred line leads the stage and lights up word by word. */
+.lyrics-mode-karaoke {
+  --lyric-sung: #ffffff;
+  --lyric-sung-a: #ffffff;
+  --lyric-sung-b: color-mix(in oklab, var(--ambient-a, var(--accent)) 78%, white);
+  --lyric-sung-c: color-mix(in oklab, var(--ambient-b, var(--accent)) 74%, white);
+  --lyric-unsung: color-mix(in oklab, var(--foreground) 34%, transparent);
+  --lyric-font-weight: 700;
+  --lyric-tracking: -0.02em;
+}
+
+.lyrics-mode-karaoke .lyrics-line {
+  margin-inline: auto;
+  max-width: 24ch;
+  text-align: center;
+  font-size: calc(clamp(30px, 3vw, 46px) * var(--lyric-scale) * var(--lyric-font-scale));
+  line-height: 1.18;
+  opacity: 0.24;
+  transform: scale(0.88);
+  transform-origin: center;
+  transition:
+    opacity 480ms var(--lyric-ease),
+    transform 520ms var(--lyric-ease),
+    filter 520ms var(--lyric-ease);
+}
+
+.lyrics-mode-karaoke .lyrics-line[data-background="true"] {
+  max-width: 30ch;
+  font-size: calc(clamp(18px, 1.7vw, 24px) * var(--lyric-scale) * var(--lyric-font-scale));
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.lyrics-mode-karaoke .lyrics-word {
+  display: inline-block;
+  white-space: pre;
+  transition:
+    --word-fill 220ms linear,
+    transform 300ms var(--lyric-ease),
+    text-shadow 520ms var(--lyric-ease);
+}
+
+.lyrics-mode-karaoke .lyrics-line.is-active {
+  opacity: 1;
+  transform: scale(1);
+  filter: drop-shadow(0 10px 30px rgba(0, 0, 0, 0.55));
+  text-shadow:
+    0 0 28px color-mix(in oklab, var(--ambient-a, var(--accent)) 36%, transparent),
+    0 2px 26px rgba(0, 0, 0, 0.55);
+}
+
+.lyrics-mode-karaoke .lyrics-line.is-active .lyrics-word[data-word-current="true"] {
+  transform: translateY(-0.05em) scale(1.08);
+  text-shadow:
+    0 0 18px color-mix(in oklab, var(--ambient-a, var(--accent)) 68%, transparent),
+    0 0 44px color-mix(in oklab, var(--ambient-b, var(--accent)) 42%, transparent);
+}
+
+.lyrics-mode-karaoke .lyrics-line .lyrics-translation {
+  font-size: 0.42em;
 }
 
 /* Neón: high-contrast glow borrowed from club signage, without hiding the
@@ -1146,6 +1310,8 @@ input[type="range"].marea-range::-moz-range-thumb {
    phones. Keep the look with static gradients and cheaper blur radii there. */
 @supports (-moz-appearance: none) {
   .marea-glass,
+  .marea-liquid,
+  .marea-liquid-strong,
   .backdrop-blur,
   .backdrop-blur-sm,
   .backdrop-blur-md,
@@ -1210,7 +1376,9 @@ input[type="range"].marea-range::-moz-range-thumb {
   .animate-drift,
   .animate-sheen,
   .lyric-line-enter,
-  .lyric-dust {
+  .lyric-dust,
+  .marea-liquid::after,
+  .marea-liquid-strong::after {
     animation: none !important;
   }
 }

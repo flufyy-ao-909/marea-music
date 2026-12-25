@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 
 export type LyricsMode =
-  "effects" | "default" | "minimal" | "neon" | "retro" | "aurora" | "vapor" | "cine";
+  "effects" | "karaoke" | "default" | "minimal" | "neon" | "retro" | "aurora" | "vapor" | "cine";
 
 export type LyricsFont = "montserrat" | "grotesk" | "sora" | "syne" | "unbounded" | "serif";
 
@@ -19,6 +19,7 @@ export interface LyricsStyle {
 
 export const LYRICS_MODE_ORDER: LyricsMode[] = [
   "effects",
+  "karaoke",
   "neon",
   "aurora",
   "vapor",
@@ -30,6 +31,7 @@ export const LYRICS_MODE_ORDER: LyricsMode[] = [
 
 export const LYRICS_MODE_LABELS: Record<LyricsMode, { name: string; hint: string }> = {
   effects: { name: "Marea", hint: "Color de portada y pulso" },
+  karaoke: { name: "Karaoke", hint: "Línea grande y palabra a palabra" },
   neon: { name: "Neón", hint: "Brillo de club y contorno" },
   aurora: { name: "Aurora", hint: "Degradado suave en movimiento" },
   vapor: { name: "Vapor", hint: "Cromado rosa y cian" },

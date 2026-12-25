@@ -275,10 +275,10 @@ export function LyricsView({ track, immersive = false }: { track: Track; immersi
     const target =
       container.scrollTop +
       (lineRect.top - containerRect.top) -
-      container.clientHeight * (immersive ? 0.48 : 0.4) +
+      container.clientHeight * (style.mode === "karaoke" ? 0.5 : immersive ? 0.48 : 0.4) +
       lineRect.height / 2;
     container.scrollTo({ top: Math.max(0, target), behavior: "smooth" });
-  }, [current, following, lines.length, immersive]);
+  }, [current, following, lines.length, immersive, style.mode]);
 
   useEffect(() => {
     return () => {

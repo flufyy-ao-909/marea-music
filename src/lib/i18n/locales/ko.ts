@@ -274,6 +274,8 @@ export const ko: Record<MessageKey, string> = {
   "lyricsStyle.clean.hint": "흰색, 무색",
   "lyricsStyle.minimal.name": "최소",
   "lyricsStyle.minimal.hint": "타이포그래피만 있고 효과는 없습니다.",
+  "lyricsStyle.karaoke.name": "노래방",
+  "lyricsStyle.karaoke.hint": "큰 글씨로 한 단어씩",
   "lyricsStyle.montserrat": "원형 및 중립",
   "lyricsStyle.grotesk": "기술적, 다소 좁음",
   "lyricsStyle.sora": "기하학적이고 깔끔함",

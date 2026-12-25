@@ -7,7 +7,7 @@ import { LikeButton } from "./LikeButton";
 import { DislikeButton } from "./DislikeButton";
 import { TrackMenu } from "./TrackMenu";
 import { LyricsView } from "./Lyrics";
-import { LyricsStyleButton } from "./LyricsStyleMenu";
+import { KaraokeButton, LyricsStyleButton } from "./LyricsStyleMenu";
 import { AmbientStage } from "./Backdrop";
 import {
   PlayPauseButton,
@@ -133,7 +133,7 @@ function ControlsDock({
       style={{ paddingBottom: "max(env(safe-area-inset-bottom), 14px)" }}
       className="relative z-10 mx-auto w-full max-w-[780px] shrink-0 px-3 pt-2 md:px-6 md:pb-6"
     >
-      <div className="rounded-[24px] border border-white/[0.09] bg-[#090a08]/92 px-3.5 py-3 shadow-[0_24px_70px_-28px_rgba(0,0,0,0.95)] backdrop-blur-2xl md:rounded-[28px] md:px-5 md:py-4">
+      <div className="marea-liquid-strong rounded-[28px] px-4 py-3.5 md:rounded-[36px] md:px-6 md:py-5">
         {panel === "queue" && (
           <div className="mb-3 flex items-center gap-3 md:hidden">
             <Cover src={track.coverUrl} className="size-10 rounded-[8px]" />
@@ -215,7 +215,7 @@ function LyricsNowPlaying({ track, error }: { track: Track; error: string | null
         src={big}
         priority
         sizes="(min-width: 1024px) 30vw, 320px"
-        className="aspect-square w-full max-w-[min(100%,40vh)] rounded-[16px] shadow-[0_30px_90px_-25px_rgba(0,0,0,0.9)]"
+        className="aspect-square w-full max-w-[min(100%,40vh)] rounded-[22px] shadow-[0_30px_90px_-25px_rgba(0,0,0,0.9)] ring-1 ring-white/12"
       />
       <div className="mt-5 flex w-full items-start justify-between gap-3">
         <div className="min-w-0">
@@ -230,7 +230,7 @@ function LyricsNowPlaying({ track, error }: { track: Track; error: string | null
         </div>
         <LikeButton
           track={track}
-          className="size-10 shrink-0 border border-white/10 bg-black/20 backdrop-blur-xl"
+          className="marea-liquid size-11 shrink-0 rounded-full"
           size="size-[18px]"
         />
       </div>
@@ -317,7 +317,7 @@ export function FullscreenPlayer() {
           type="button"
           aria-label={t("player.close")}
           onClick={() => setPlayerState({ fullscreen: false })}
-          className="flex size-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-black/20 backdrop-blur-xl transition-colors hover:bg-white/10"
+          className="marea-liquid flex size-11 shrink-0 items-center justify-center rounded-full transition-colors hover:brightness-110"
         >
           <ChevronDown className="size-5" />
         </button>
@@ -330,21 +330,19 @@ export function FullscreenPlayer() {
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
+          {lyricsStage && <KaraokeButton compact />}
           {lyricsStage && <LyricsStyleButton compact />}
           {lyricsStage && (
             <button
               type="button"
               aria-label={t("common.queue")}
               onClick={() => toggle("queue")}
-              className="hidden size-10 items-center justify-center rounded-full border border-white/10 bg-black/20 text-muted-foreground backdrop-blur-xl transition-colors hover:bg-white/10 hover:text-foreground lg:flex"
+              className="marea-liquid hidden size-11 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground lg:flex"
             >
               <ListMusic className="size-[18px]" />
             </button>
           )}
-          <TrackMenu
-            track={track}
-            className="size-10 border border-white/10 bg-black/20 backdrop-blur-xl"
-          />
+          <TrackMenu track={track} className="marea-liquid size-11 rounded-full" />
         </div>
       </header>
 
@@ -380,7 +378,7 @@ export function FullscreenPlayer() {
                 src={big}
                 priority
                 sizes="(max-width: 768px) 70vw, 390px"
-                className="aspect-square w-full max-w-[min(70vw,34vh)] rounded-[18px] shadow-[0_30px_90px_-25px_rgba(0,0,0,0.85)] md:max-w-[min(390px,42vh)]"
+                className="aspect-square w-full max-w-[min(70vw,34vh)] rounded-[24px] shadow-[0_30px_90px_-25px_rgba(0,0,0,0.85)] ring-1 ring-white/12 md:max-w-[min(390px,42vh)]"
               />
               <div className="mt-5 flex w-full max-w-[390px] items-center justify-between gap-3">
                 <div className="min-w-0">
@@ -398,12 +396,12 @@ export function FullscreenPlayer() {
                 <div className="flex shrink-0 items-center gap-1">
                   <LikeButton
                     track={track}
-                    className="size-10 border border-white/10 bg-black/20 backdrop-blur-xl"
+                    className="marea-liquid size-11 rounded-full"
                     size="size-[18px]"
                   />
                   <DislikeButton
                     track={track}
-                    className="size-10 border border-white/10 bg-black/20 backdrop-blur-xl"
+                    className="marea-liquid size-11 rounded-full"
                     size="size-[18px]"
                   />
                 </div>

@@ -291,6 +291,8 @@ export const de: Record<MessageKey, string> = {
   "lyricsStyle.clean.hint": "Direktes Weiß, keine Farbe",
   "lyricsStyle.minimal.name": "Minimal",
   "lyricsStyle.minimal.hint": "Nur Typografie, keine Effekte",
+  "lyricsStyle.karaoke.name": "Karaoke",
+  "lyricsStyle.karaoke.hint": "Große Zeile, Wort für Wort",
   "lyricsStyle.montserrat": "Rund und neutral",
   "lyricsStyle.grotesk": "Technisch, etwas eng",
   "lyricsStyle.sora": "Geometrisch und klar",

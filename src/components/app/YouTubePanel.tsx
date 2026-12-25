@@ -23,8 +23,10 @@ export function YouTubePanel() {
           : "bottom-[calc(122px+env(safe-area-inset-bottom))] md:bottom-[76px]",
       )}
     >
-      <div className="overflow-hidden rounded-[12px] border border-white/10 bg-black shadow-[0_18px_60px_-18px_rgba(0,0,0,0.9)]">
-        <div id="marea-yt-player" className="h-[200px] w-full sm:h-[225px]" />
+      <div className="marea-liquid-strong rounded-[20px] p-1.5">
+        <div className="overflow-hidden rounded-[14px] bg-black shadow-[0_18px_60px_-18px_rgba(0,0,0,0.9)]">
+          <div id="marea-yt-player" className="h-[200px] w-full sm:h-[225px]" />
+        </div>
       </div>
       <p className="mt-1.5 flex items-center justify-center gap-1.5 rounded-[6px] bg-black/80 px-2 py-1 text-center text-[10.5px] leading-snug text-white/65 backdrop-blur">
         <Monitor className="size-3 shrink-0" aria-hidden />

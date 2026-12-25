@@ -2,6 +2,7 @@ import {
   Check,
   Feather,
   Film,
+  MicVocal,
   RotateCcw,
   SlidersHorizontal,
   Sparkles,
@@ -30,6 +31,7 @@ import { cn } from "@/lib/utils";
 
 const MODE_ICONS: Record<LyricsMode, typeof Sparkles> = {
   effects: Sparkles,
+  karaoke: MicVocal,
   neon: Zap,
   aurora: Sun,
   vapor: Waves,
@@ -41,6 +43,7 @@ const MODE_ICONS: Record<LyricsMode, typeof Sparkles> = {
 
 const MODE_KEYS: Record<LyricsMode, { name: MessageKey; hint: MessageKey }> = {
   effects: { name: "lyricsStyle.effects.name", hint: "lyricsStyle.effects.hint" },
+  karaoke: { name: "lyricsStyle.karaoke.name", hint: "lyricsStyle.karaoke.hint" },
   neon: { name: "lyricsStyle.neon.name", hint: "lyricsStyle.neon.hint" },
   aurora: { name: "lyricsStyle.aurora.name", hint: "lyricsStyle.aurora.hint" },
   vapor: { name: "lyricsStyle.vapor.name", hint: "lyricsStyle.vapor.hint" },
@@ -285,6 +288,33 @@ export function LyricsStylePanel() {
         <RotateCcw className="size-3" /> {t("lyricsStyle.reset")}
       </button>
     </div>
+  );
+}
+
+// One-tap karaoke: switches to the karaoke lyric scene and back to Marea.
+export function KaraokeButton({ className, compact }: { className?: string; compact?: boolean }) {
+  const { t } = useI18n();
+  const style = useLyricsStyle();
+  const active = style.mode === "karaoke";
+  return (
+    <button
+      type="button"
+      aria-label={t("lyricsStyle.karaoke.name")}
+      aria-pressed={active}
+      title={t("lyricsStyle.karaoke.name")}
+      onClick={() => setLyricsStyle({ mode: active ? "effects" : "karaoke" })}
+      className={cn(
+        "inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full text-[12px] font-semibold transition-all active:scale-95",
+        active
+          ? "bg-accent px-3 text-accent-foreground shadow-[0_8px_24px_-8px_var(--accent)]"
+          : "marea-liquid text-foreground hover:brightness-110",
+        compact ? "px-3" : "px-3.5",
+        className,
+      )}
+    >
+      <MicVocal className="size-4" />
+      {!compact && <span>{t("lyricsStyle.karaoke.name")}</span>}
+    </button>
   );
 }
 

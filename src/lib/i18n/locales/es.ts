@@ -287,6 +287,8 @@ export const es = {
   "lyricsStyle.clean.hint": "Blanco directo, sin color",
   "lyricsStyle.minimal.name": "Minimal",
   "lyricsStyle.minimal.hint": "Solo tipografía, sin efectos",
+  "lyricsStyle.karaoke.name": "Karaoke",
+  "lyricsStyle.karaoke.hint": "Línea grande y palabra a palabra",
   "lyricsStyle.montserrat": "Redonda y neutra",
   "lyricsStyle.grotesk": "Técnica, algo estrecha",
   "lyricsStyle.sora": "Geométrica y limpia",

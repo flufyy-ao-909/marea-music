@@ -46,7 +46,7 @@ export function MiniPlayer() {
   const progress = dur > 0 ? Math.min(100, (pos / dur) * 100) : 0;
 
   return (
-    <div className="pointer-events-auto border-t border-white/[0.06] bg-[#090b09]/95 backdrop-blur-2xl">
+    <div className="pointer-events-auto marea-liquid rounded-t-[22px]">
       <div className="relative h-[2px] w-full bg-white/[0.055] md:hidden">
         <div
           className="h-full bg-headline transition-[width] duration-500"
@@ -71,7 +71,7 @@ export function MiniPlayer() {
           <Link
             to="/settings"
             aria-label={t("nav.settings")}
-            className="hidden size-8 shrink-0 overflow-hidden rounded-[6px] bg-[#e7eae1] text-[#0c0e09] shadow-[0_4px_12px_-8px_rgba(0,0,0,0.8)] outline-none ring-offset-2 ring-offset-[#090b09] focus-visible:ring-2 focus-visible:ring-headline md:block"
+            className="hidden size-8 shrink-0 overflow-hidden rounded-full bg-[#e7eae1] text-[#0c0e09] shadow-[0_4px_12px_-8px_rgba(0,0,0,0.8)] outline-none ring-1 ring-white/20 ring-offset-2 ring-offset-transparent focus-visible:ring-2 focus-visible:ring-headline md:block"
           >
             {avatar ? (
               <Cover src={avatar} alt="" className="size-full" />
@@ -85,9 +85,9 @@ export function MiniPlayer() {
             type="button"
             onClick={open}
             aria-label={t("common.openPlayer")}
-            className="relative size-[36px] shrink-0 overflow-hidden rounded-[4px] outline-none focus-visible:ring-2 focus-visible:ring-headline md:size-[38px]"
+            className="relative size-[36px] shrink-0 overflow-hidden rounded-[10px] outline-none ring-1 ring-white/15 focus-visible:ring-2 focus-visible:ring-headline md:size-[40px]"
           >
-            <Cover src={track.coverUrl} alt={track.title} className="size-full rounded-[4px]" />
+            <Cover src={track.coverUrl} alt={track.title} className="size-full rounded-[10px]" />
           </button>
           <div className="min-w-0">
             <button
@@ -117,14 +117,14 @@ export function MiniPlayer() {
           <div className="flex items-center gap-0.5">
             <ShuffleButton className="size-7" />
             <SkipButton dir="prev" className="size-7" iconClass="size-4" />
-            <PlayPauseButton className="size-8" iconClass="size-3.5" />
+            <PlayPauseButton className="size-9" iconClass="size-3.5" />
             <SkipButton dir="next" className="size-7" iconClass="size-4" />
             <RepeatButton className="size-7" />
           </div>
           <Timeline className="w-full max-w-[440px]" />
         </div>
 
-        <div className="hidden items-center justify-end gap-0.5 md:flex">
+        <div className="hidden items-center justify-end gap-1 md:flex">
           <button
             type="button"
             aria-label={t("common.equalizer")}
