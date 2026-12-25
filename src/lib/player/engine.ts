@@ -10,6 +10,12 @@ import { YoutubeBackend } from "./youtube";
 import { PlayTracker } from "./telemetry";
 import { isIOSDevice, isMobilePlaybackDevice } from "./platform";
 import { isLoopWrap } from "./loop";
+import {
+  androidAutoControl,
+  initAndroidAuto,
+  releaseAndroidAuto,
+  type AndroidAutoState,
+} from "./android-auto";
 
 interface PrefetchedStream {
   trackId: string;
@@ -270,6 +276,7 @@ class PlayerEngine {
     });
     this.applyVolume();
     this.setupMediaSession();
+    initAndroidAuto((state) => this.adoptAndroidAutoState(state));
   }
 
   private src() {
@@ -480,6 +487,7 @@ class PlayerEngine {
     const list = tracks.filter((t) => t.id);
     if (!list.length) return;
     this.unlock();
+    releaseAndroidAuto();
     this.prefetched = null;
     const { shuffle } = getPlayerState();
     const start = Math.min(Math.max(0, startIndex), list.length - 1);
@@ -492,6 +500,7 @@ class PlayerEngine {
     const { queue } = getPlayerState();
     if (!queue[index]) return;
     this.unlock();
+    releaseAndroidAuto();
     this.prefetched = null;
     setPlayerState({ index });
     void this.load();
@@ -861,6 +870,10 @@ class PlayerEngine {
   }
 
   pause() {
+    if (androidAutoControl("pause")) {
+      setPlayerState({ isPlaying: false });
+      return;
+    }
     this.explicitPause = true;
     this.stopKeepAlive();
     if (this.src() === "youtube") this.yt.pause();
@@ -868,6 +881,10 @@ class PlayerEngine {
   }
 
   resume() {
+    if (androidAutoControl("play")) {
+      setPlayerState({ isPlaying: true });
+      return;
+    }
     this.unlock();
     const s = getPlayerState();
     if (s.source === "youtube") this.yt.play();
@@ -880,6 +897,7 @@ class PlayerEngine {
   }
 
   next(auto = false, force = false) {
+    if (!auto && androidAutoControl("next")) return;
     const s = getPlayerState();
     if (!auto) this.unlock();
     const n = nextIndex(
@@ -942,6 +960,7 @@ class PlayerEngine {
   }
 
   previous() {
+    if (androidAutoControl("previous")) return;
     this.unlock();
     const s = getPlayerState();
     if (s.positionMs > 3000) {
@@ -954,6 +973,10 @@ class PlayerEngine {
   }
 
   seek(ms: number) {
+    if (androidAutoControl("seek", ms)) {
+      setPlayerState({ positionMs: ms });
+      return;
+    }
     this.manualSeekUntil = Date.now() + 1_500;
     const s = getPlayerState();
     if (ms < s.positionMs) this.tracker.seekBack();
@@ -1074,6 +1097,7 @@ class PlayerEngine {
   }
 
   stopAll() {
+    releaseAndroidAuto();
     this.tracker.flush();
     this.stopBackends();
     this.stopKeepAlive();
@@ -1104,6 +1128,36 @@ class PlayerEngine {
       positionMs: 0,
       fullscreen: false,
     });
+  }
+
+  // ---- Android Auto (native Media3 player in the wrapper) -----------------
+  // The car player owns the audio while it is in charge: silence this element
+  // without treating it as a user pause, then mirror what the car is playing.
+  private adoptAndroidAutoState(state: AndroidAutoState) {
+    const s = getPlayerState();
+    this.explicitPause = true;
+    this.stopKeepAlive();
+    this.audio.pause();
+    this.yt.pause();
+    if (this.ytTimer) {
+      clearInterval(this.ytTimer);
+      this.ytTimer = null;
+    }
+    const index = state.index >= 0 && state.index < s.queue.length ? state.index : s.index;
+    const track = s.queue[index] ?? null;
+    setPlayerState({
+      ...(index !== s.index ? { index } : {}),
+      isPlaying: state.playing,
+      buffering: state.playing && state.buffering,
+      positionMs: state.positionMs,
+      ...(state.durationMs > 0
+        ? { durationMs: state.durationMs }
+        : track
+          ? { durationMs: track.durationMs }
+          : {}),
+      error: null,
+    });
+    if (track) this.updateMetadata(track);
   }
 
   // ---- system media controls (lock screen, headphones, keyboard) ---------
