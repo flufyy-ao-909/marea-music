@@ -82,7 +82,7 @@ function StationCard({
           className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/55 via-black/10 to-transparent"
         />
         <span className="pointer-events-none absolute inset-x-0 bottom-2 flex items-baseline gap-1 px-2.5">
-          <span className="font-display text-[12px] font-extrabold uppercase leading-[0.9] tracking-[0.02em] text-foreground/70">
+          <span className="font-display text-[12px] font-extrabold uppercase leading-[0.9] tracking-[0.02em] text-white/70">
             Radio
           </span>
           <span className="font-display text-[30px] font-extrabold leading-[0.82] tracking-[-0.07em] text-white [text-shadow:0_2px_18px_rgba(0,0,0,0.35)] md:text-[34px]">
@@ -285,7 +285,7 @@ function Radio() {
                 className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/60 via-black/10 to-transparent"
               />
               <span className="pointer-events-none absolute inset-x-0 bottom-2 flex items-baseline gap-1 px-2.5">
-                <span className="font-display text-[12px] font-extrabold uppercase leading-[0.9] tracking-[0.02em] text-foreground/70">
+                <span className="font-display text-[12px] font-extrabold uppercase leading-[0.9] tracking-[0.02em] text-white/70">
                   Tu
                 </span>
                 <span className="font-display text-[30px] font-extrabold leading-[0.82] tracking-[-0.07em] text-white [text-shadow:0_2px_18px_rgba(0,0,0,0.35)] md:text-[34px]">
