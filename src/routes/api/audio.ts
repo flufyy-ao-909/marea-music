@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { isAllowedAudioUrl, upstreamRange } from "@/lib/player/audio-proxy";
 import { audioInfo, readAudioRange, STORED_AUDIO_TYPE } from "@/lib/catalog/audio-store";
+import { repairStoredAudio } from "@/lib/catalog/cloud-ingest";
 
 const PASS_HEADERS = [
   "content-type",
@@ -125,15 +126,25 @@ async function serveStored(id: string, request: Request): Promise<Response> {
 
   const chunked = info.chunked;
   // Wait until the requested bytes have been downloaded, but only while the
-  // download is still making progress.
-  const attemptDeadline = Date.now() + (wait ? WAIT_MAX_MS : 0);
+  // download is still making progress. A partial download that stopped (stale
+  // meta) is restarted instead of failing the request, so a phone that cached
+  // the stream URL of a failed download recovers on its own the next time.
+  let attemptDeadline = Date.now() + (wait ? WAIT_MAX_MS : 0);
   let served: { bytes: ArrayBuffer; end: number } | null = null;
   let currentInfo = info;
+  let repairing = false;
   for (;;) {
     served = await readAudioRange(id, start, end, chunked).catch(() => null);
     if (served && served.bytes.byteLength > 0) break;
     if (currentInfo.complete) break;
-    if (Date.now() - currentInfo.updated > STALE_MS) break;
+    if (Date.now() - currentInfo.updated > STALE_MS) {
+      if (!repairing) {
+        repairing = true;
+        void repairStoredAudio(id).catch(() => false);
+        if (wait) attemptDeadline = Date.now() + WAIT_MAX_MS;
+      }
+      if (!wait) break;
+    }
     if (Date.now() >= attemptDeadline) break;
     await new Promise((resolve) => setTimeout(resolve, WAIT_STEP_MS));
     const next = await audioInfo(id).catch(() => null);

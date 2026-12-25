@@ -155,6 +155,16 @@ async function downloadAudio(videoId: string): Promise<boolean> {
   return false;
 }
 
+// A partial download that stopped leaves the stored song unfinished. Restart it:
+// the home fetcher first, Browser Run if the home connection does not answer.
+export async function repairStoredAudio(id: string): Promise<boolean> {
+  const videoId = toVideoId(id);
+  if (!videoId) return false;
+  const home = await brokerStream(videoId).catch(() => null);
+  if (home) return true;
+  return prepareStoredAudio(videoId).catch(() => false);
+}
+
 export async function prepareStoredAudio(id: string): Promise<boolean> {
   const videoId = toVideoId(id);
   if (!videoId) return false;

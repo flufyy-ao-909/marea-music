@@ -63,8 +63,11 @@ function cachedStoredStream(id: string): CatalogAudioStream | null {
 
 function cacheStoredStream(id: string, stream: CatalogAudioStream): void {
   // Only Marea's own /api/audio?id=... URLs are permanent; signed googlevideo
-  // URLs and relay URLs expire and must not be reused.
+  // URLs and relay URLs expire and must not be reused. A `wait=1` URL belongs
+  // to a download that was still in progress, so remembering it pinned a phone
+  // to a partial song that never finished.
   if (!stream.url.startsWith("/api/audio?id=")) return;
+  if (/[?&]wait=1(&|$)/.test(stream.url)) return;
   if (typeof localStorage === "undefined") return;
   try {
     const store = readStreamCache();
