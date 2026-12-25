@@ -14,6 +14,8 @@ import { FullscreenPlayer } from "./FullscreenPlayer";
 import { EqualizerDialog } from "./Equalizer";
 import { AddToPlaylistDialog } from "./AddToPlaylistDialog";
 import { InstallAppPrompt } from "./InstallAppPrompt";
+import { GitHubStarPrompt } from "./GitHubStarPrompt";
+import { DiscordVerifyPrompt } from "./DiscordVerifyPrompt";
 import { PageBackdrop } from "./Backdrop";
 import { useAuth } from "@/lib/auth/use-auth";
 import { lastOAuthProvider } from "@/lib/auth/actions";
@@ -270,6 +272,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <LoginCard />
         </div>
         <InstallAppPrompt />
+        <GitHubStarPrompt />
       </main>
     );
   }
@@ -301,6 +304,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       <EqualizerDialog />
       <AddToPlaylistDialog />
       <InstallAppPrompt />
+      <GitHubStarPrompt />
+      <DiscordVerifyPrompt />
       {(tasteOpen || (needsTaste && !tasteDismissed)) && (
         <TastePicker
           onClose={() => {
