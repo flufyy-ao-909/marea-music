@@ -106,7 +106,8 @@ async function serveStored(id: string, request: Request): Promise<Response> {
     await new Promise((resolve) => setTimeout(resolve, WAIT_STEP_MS));
     info = await audioInfo(id).catch(() => null);
   }
-  if (!info) return new Response("Not found", { status: 404 });
+  if (!info)
+    return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
 
   const total = info.total;
   const rangeHeader = request.headers.get("range");
@@ -151,7 +152,10 @@ async function serveStored(id: string, request: Request): Promise<Response> {
     if (next) currentInfo = next;
   }
   if (!served || served.bytes.byteLength === 0) {
-    return new Response("Not ready", { status: 503, headers: { "retry-after": "2" } });
+    return new Response("Not ready", {
+      status: 503,
+      headers: { "retry-after": "2", "cache-control": "no-store" },
+    });
   }
   const last = served.end;
   const body = served.bytes;

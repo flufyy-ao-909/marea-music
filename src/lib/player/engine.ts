@@ -52,6 +52,7 @@ class PlayerEngine {
   private nativeProxied = false;
   private nativeDirect = false;
   private nativeToken = 0;
+  private storedRetries = 0;
   private readonly silenceUrl = "/audio/silence.wav";
 
   constructor() {
@@ -209,6 +210,25 @@ class PlayerEngine {
         });
         return;
       }
+      // A stored song that is still downloading can answer 503 while the
+      // remaining parts arrive. On phones a radio sends many of these fresh
+      // songs, and the media element does not retry by itself. Retry the same
+      // stored URL with a short backoff instead of jumping to the iframe or an
+      // error after one failed range request.
+      if (this.nativeUrl && this.isStoredUrl(this.nativeUrl) && !document.hidden) {
+        if (this.storedRetries < 3) {
+          this.storedRetries += 1;
+          const delay = 1_000 * 2 ** (this.storedRetries - 1);
+          const retryToken = this.token;
+          const retryUrl = this.nativeUrl;
+          setPlayerState({ buffering: true, isPlaying: false, error: null });
+          window.setTimeout(() => {
+            if (retryToken !== this.token || !this.isNative()) return;
+            void this.startNative(retryUrl, "stream", retryToken);
+          }, delay);
+          return;
+        }
+      }
       // Mobile audio is loaded straight from the signed stream so it is not tied
       // to the page or the worker while iOS is suspended. If that direct URL is
       // rejected, retry the same object through the same-origin relay. Community
@@ -286,6 +306,17 @@ class PlayerEngine {
   private isNative() {
     const source = this.src();
     return source === "stream";
+  }
+
+  // Stored audio served by Marea itself; these URLs can recover when a fresh
+  // download is still finishing.
+  private isStoredUrl(url: string): boolean {
+    try {
+      const parsed = new URL(url, window.location.origin);
+      return parsed.pathname === "/api/audio" && parsed.searchParams.has("id");
+    } catch {
+      return false;
+    }
   }
 
   // True while the element only holds the silent loop that primes iOS audio.
@@ -508,6 +539,7 @@ class PlayerEngine {
 
   private async load() {
     const token = ++this.token;
+    this.storedRetries = 0;
     const track = currentTrack();
     const keepAudio = this.shouldKeepAudioAlive();
     this.loading = true;
@@ -852,6 +884,7 @@ class PlayerEngine {
   // ---- events ------------------------------------------------------------
   private onPlaying() {
     this.backgroundSkips = 0;
+    this.storedRetries = 0;
     this.explicitPause = false;
     this.pausedBySystem = false;
     this.enablePlaybackAudioSession();

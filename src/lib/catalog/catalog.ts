@@ -153,12 +153,20 @@ export async function discovery(
 async function resolveCloudStream(id: string): Promise<CatalogAudioStream | null> {
   const videoId = id.replace(/^yt:/, "");
   if (!/^[A-Za-z0-9_-]{11}$/.test(videoId)) return null;
+  // A phone that loses the network mid-lookup must not stay buffering
+  // forever; give the resolver a bounded wait and let the caller fall back.
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 90_000);
   try {
     const res = await fetch(`/api/prepare?id=${encodeURIComponent(videoId)}`, {
       credentials: "omit",
       cache: "no-store",
+      signal: controller.signal,
     });
-    if (!res.ok || !res.body) return null;
+    if (!res.ok || !res.body) {
+      clearTimeout(timer);
+      return null;
+    }
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
     let buffer = "";
@@ -191,13 +199,19 @@ async function resolveCloudStream(id: string): Promise<CatalogAudioStream | null
     };
     const readerPromise = readLoop();
     // Wait until the first ready/failed decision or the stream closes.
-    while (result === null && !finished) {
+    while (result === null && !finished && !controller.signal.aborted) {
       await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    clearTimeout(timer);
+    if (controller.signal.aborted) {
+      void reader.cancel().catch(() => undefined);
+      return null;
     }
     // Keep draining the rest in the background so the download finishes.
     void readerPromise.catch(() => undefined);
     return result;
   } catch {
+    clearTimeout(timer);
     return null;
   }
 }
