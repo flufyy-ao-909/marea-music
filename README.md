@@ -49,22 +49,23 @@
 ## Capturas
 
 <p align="center">
-  <img src="docs/assets/screenshots/home-desktop.jpg" width="100%" alt="Inicio de Marea en escritorio: Mi Wave, mixes y canciones reales del catálogo" />
+  <img src="docs/assets/screenshots/v2/radio-desktop-es.png" width="100%" alt="Radios de Marea en escritorio: 22 emisoras con canciones que ya conoces" />
 </p>
-<p align="center"><sub>Escritorio · Mi Wave, mixes diarios y canciones reales del catálogo</sub></p>
+<p align="center"><sub>Escritorio · Radios con canciones conocidas y reproductor propio</sub></p>
 
 <p align="center">
-  <img src="docs/assets/screenshots/home.png" width="200" alt="Inicio en móvil: Tus mixes y Escuchando ahora con canciones reales" />
-  <img src="docs/assets/screenshots/search.jpg" width="200" alt="Búsqueda de Bad Bunny con canciones y portadas reales" />
-  <img src="docs/assets/screenshots/album.jpg" width="200" alt="Álbum DeBÍ TiRAR MáS FOToS, de Bad Bunny" />
-  <img src="docs/assets/screenshots/player.jpg" width="200" alt="Reproductor con NUEVAYoL, de Bad Bunny" />
+  <img src="docs/assets/screenshots/v2/home-es.png" width="170" alt="Inicio de Marea en móvil: Mi Wave, mixes y canciones reales" />
+  <img src="docs/assets/screenshots/v2/search-es.png" width="170" alt="Búsqueda de Bad Bunny con canciones y portadas reales" />
+  <img src="docs/assets/screenshots/v2/player-es.png" width="170" alt="Reproductor con «Tití Me Preguntó», de Bad Bunny" />
+  <img src="docs/assets/screenshots/v2/lyrics-es.png" width="170" alt="Letra sincronizada de «Tití Me Preguntó», de Bad Bunny" />
+  <img src="docs/assets/screenshots/v2/radio-es.png" width="170" alt="Radios en móvil: Pop del momento, Reggaetón y Perreo clásico" />
 </p>
-<p align="center"><sub>Móvil · Inicio, búsqueda, álbum y reproductor</sub></p>
+<p align="center"><sub>Móvil · Inicio, búsqueda, reproductor, letras y radios</sub></p>
 
 <p align="center">
-  <img src="docs/assets/screenshots/lyrics-desktop.jpg" width="92%" alt="Letra sincronizada de NUEVAYoL, de Bad Bunny, en el reproductor de Marea" />
+  <img src="docs/assets/screenshots/v2/lyrics-desktop-es.png" width="92%" alt="Letra sincronizada en el reproductor de Marea en escritorio" />
 </p>
-<p align="center"><sub>Reproductor con letra sincronizada de «NUEVAYoL» (Bad Bunny)</sub></p>
+<p align="center"><sub>Reproductor en escritorio con letra sincronizada</sub></p>
 
 ## Qué es Marea
 
