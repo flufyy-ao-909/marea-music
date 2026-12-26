@@ -53,6 +53,7 @@ class PlayerEngine {
   private nativeDirect = false;
   private nativeToken = 0;
   private storedRetries = 0;
+  private radioFailures = 0;
   private readonly silenceUrl = "/audio/silence.wav";
 
   constructor() {
@@ -212,11 +213,7 @@ class PlayerEngine {
           void this.startNative(retryUrl, "stream", retryToken, true, 0, true, true);
           return;
         }
-        setPlayerState({
-          buffering: false,
-          isPlaying: false,
-          error: "Esta canción no se puede reproducir.",
-        });
+        this.failOrSkip();
         return;
       }
       // A stored song that is still downloading can answer 503 while the
@@ -256,6 +253,10 @@ class PlayerEngine {
           void this.playIframe(this.fallbackVideoId, this.token);
           return;
         }
+        if (this.isRadioContext()) {
+          this.failOrSkip();
+          return;
+        }
         setPlayerState({
           buffering: false,
           isPlaying: false,
@@ -293,14 +294,9 @@ class PlayerEngine {
       },
       onError: () => {
         if (this.src() !== "youtube") return;
-        setPlayerState({
-          buffering: false,
-          isPlaying: false,
-          error: "Esta canción no se puede reproducir.",
-        });
-        setTimeout(() => {
-          if (this.src() === "youtube" && getPlayerState().error) this.next(true);
-        }, 1500);
+        // A radio moves on by itself; a single song stays stopped with the
+        // error so the listener decides what to do next.
+        this.failOrSkip();
       },
     });
     this.applyVolume();
@@ -315,6 +311,33 @@ class PlayerEngine {
   private isNative() {
     const source = this.src();
     return source === "stream";
+  }
+
+  // Radio stations use the "radio:<station>" context; single songs use other
+  // or no context.
+  private isRadioContext(): boolean {
+    return Boolean(getPlayerState().context?.startsWith("radio:"));
+  }
+
+  // A failed song in a radio skips to the next one instead of leaving the
+  // station stopped on the error. The cap stops a broken tanda from skipping
+  // forever. Single songs keep the error on screen.
+  private failOrSkip(message = "Esta canción no se puede reproducir.") {
+    const s = getPlayerState();
+    if (!currentTrack(s)) return;
+    if (!this.isRadioContext()) {
+      setPlayerState({ buffering: false, isPlaying: false, error: message });
+      return;
+    }
+    this.radioFailures += 1;
+    if (this.radioFailures > Math.min(Math.max(s.queue.length, 1), 8)) {
+      this.radioFailures = 0;
+      this.stopAtQueueEnd();
+      setPlayerState({ error: message });
+      return;
+    }
+    setPlayerState({ buffering: true, isPlaying: false, error: null });
+    this.next(true, true);
   }
 
   // Stored audio served by Marea itself; these URLs can recover when a fresh
@@ -526,6 +549,7 @@ class PlayerEngine {
   playTracks(tracks: Track[], startIndex = 0, context: string | null = null) {
     const list = tracks.filter((t) => t.id);
     if (!list.length) return;
+    this.radioFailures = 0;
     this.unlock();
     releaseAndroidAuto();
     this.prefetched = null;
@@ -539,6 +563,7 @@ class PlayerEngine {
   jumpTo(index: number) {
     const { queue } = getPlayerState();
     if (!queue[index]) return;
+    this.radioFailures = 0;
     this.unlock();
     releaseAndroidAuto();
     this.prefetched = null;
@@ -701,7 +726,7 @@ class PlayerEngine {
       // source swap, so stop any previous audio instead of leaving it playing.
       this.audio.pause();
       this.loading = false;
-      setPlayerState({ buffering: false, error: "Esta canción no se puede reproducir." });
+      this.failOrSkip();
       return;
     }
     this.fallbackVideoId = videoId;
@@ -724,6 +749,10 @@ class PlayerEngine {
     // is the fallback that keeps those songs playing.
     if (this.mobilePlayback && document.hidden) {
       this.loading = false;
+      if (this.isRadioContext()) {
+        this.failOrSkip();
+        return;
+      }
       setPlayerState({
         buffering: false,
         isPlaying: false,
@@ -869,8 +898,7 @@ class PlayerEngine {
     try {
       await this.yt.load(videoId, volume, muted);
     } catch {
-      if (token === this.token)
-        setPlayerState({ buffering: false, error: "No se pudo cargar la canción." });
+      if (token === this.token) this.failOrSkip("No se pudo cargar la canción.");
       return;
     }
     if (token !== this.token) return;
@@ -894,6 +922,7 @@ class PlayerEngine {
   private onPlaying() {
     this.backgroundSkips = 0;
     this.storedRetries = 0;
+    this.radioFailures = 0;
     this.explicitPause = false;
     this.pausedBySystem = false;
     this.enablePlaybackAudioSession();
@@ -966,7 +995,10 @@ class PlayerEngine {
   next(auto = false, force = false) {
     if (!auto && androidAutoControl("next")) return;
     const s = getPlayerState();
-    if (!auto) this.unlock();
+    if (!auto) {
+      this.radioFailures = 0;
+      this.unlock();
+    }
     const n = nextIndex(
       s.queue.length,
       s.index,
@@ -1028,6 +1060,7 @@ class PlayerEngine {
 
   previous() {
     if (androidAutoControl("previous")) return;
+    this.radioFailures = 0;
     this.unlock();
     const s = getPlayerState();
     if (s.positionMs > 3000) {
@@ -1165,6 +1198,7 @@ class PlayerEngine {
 
   stopAll() {
     releaseAndroidAuto();
+    this.radioFailures = 0;
     this.tracker.flush();
     this.stopBackends();
     this.stopKeepAlive();
