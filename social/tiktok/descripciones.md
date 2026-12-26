@@ -1,6 +1,6 @@
 # Videos de TikTok de Marea
 
-Todos los videos van en MP4 H.264 y **sin audio**: añade un sonido en tendencia dentro de TikTok al publicarlos. Usa las portadas `*-cover.jpg` si quieres fijar la miniatura. Los videos 01–03 son verticales 1080×1920 a 30 fps; el 04 es horizontal 1920×1080 a 30 fps; los reels 05–07 son verticales 1080×1920 a 60 fps, duran 10–11 s y van con cortes y rótulos rápidos (estilo kernl / liner / tryrain); los reels 08–09 también son verticales 1080×1920 a 60 fps y usan capturas nuevas de la interfaz (`docs/assets/screenshots/v2/`); los reels 10–11 son navideños: mismos 1080×1920 a 60 fps, con nieve, luces, adornos, gorro de Papá Noel y caja de regalo.
+Todos los videos van en MP4 H.264 y **sin audio**: añade un sonido en tendencia dentro de TikTok al publicarlos. Usa las portadas `*-cover.jpg` si quieres fijar la miniatura. Los videos 01–03 son verticales 1080×1920 a 30 fps; el 04 es horizontal 1920×1080 a 30 fps; los reels 05–07 son verticales 1080×1920 a 60 fps, duran 10–11 s y van con cortes y rótulos rápidos (estilo kernl / liner / tryrain); los reels 08–09 también son verticales 1080×1920 a 60 fps y usan capturas nuevas de la interfaz (`docs/assets/screenshots/v2/`); los reels 10–11 son navideños: mismos 1080×1920 a 60 fps, con nieve, luces, adornos, gorro de Papá Noel y caja de regalo; los reels 12–14 son de la interfaz nueva en español: una demo con toques, radios y la versión de ordenador (1080×1920 a 60 fps, capturas nuevas en `docs/assets/screenshots/v2/`).
 
 ## 1. `marea-tiktok-01-musica-gratis.mp4` (18,8 s)
 
@@ -142,6 +142,50 @@ Todos los videos van en MP4 H.264 y **sin audio**: añade un sonido en tendencia
 > Pruébala en marea.flufyy.workers.dev
 > #marea #navidad #regalo #feliznavidad #musicanavideña #musicagratis #appdemusica #letras #sinanuncios #tiktokmusic
 
+## 12. `marea-tiktok-12-demo.mp4` (10,9 s, vertical 1080×1920, 60 fps)
+
+**Estilo:** demo de la interfaz nueva con las capturas nuevas en español: un toque guía el recorrido (Buscar → resultados → canción → reproductor → letra → radio) con transiciones deslizantes dentro del teléfono y rótulos de paso.
+
+**Texto en pantalla:** Así se usa Marea. → Busca cualquier canción. → Dale play. → Sigue la letra palabra a palabra. → Pon una radio. → Marea · marea.flufyy.workers.dev · Gratis · Sin anuncios · Sin suscripción.
+
+**Chips:** Paso 1 · Buscar / 48 resultados → Paso 2 · Play / Segundo plano → Paso 3 · Letra / Sincronizada → Paso 4 · Radio / 22 emisoras.
+
+**Descripción:**
+
+> Así se usa Marea en 10 segundos 🎧
+> Busca una canción, dale play, sigue la letra y pon una radio.
+> Gratis, sin anuncios y sin suscripción.
+> Pruébala en marea.flufyy.workers.dev
+> #marea #tutorial #appdemusica #musica #musicagratis #letras #radios #sinanuncios #apps #tiktokmusic
+
+## 13. `marea-tiktok-13-radios.mp4` (10,2 s, vertical 1080×1920, 60 fps)
+
+**Estilo:** gancho «¿No sabes qué escuchar?» → «Pon una radio.» con la pantalla nueva de Radios (`radio-es.png`) y la vista de ordenador (`radio-desktop-es.png`): 22 emisoras, categorías y temas parecidos encadenados.
+
+**Texto en pantalla:** ¿No sabes qué escuchar? → Pon una radio. → 22 emisoras para cada momento. → Elige una y suena sin parar. → Tú solo dale play. → Marea · marea.flufyy.workers.dev · Gratis · Sin anuncios · Sin suscripción.
+
+**Descripción:**
+
+> ¿No sabes qué escuchar? Pon una radio 📻
+> 22 emisoras con canciones que ya conoces: elige una y Marea sigue encadenando temas parecidos sin parar.
+> Gratis, sin anuncios y sin suscripción.
+> Pruébala en marea.flufyy.workers.dev
+> #marea #radios #appdemusica #musica #musicagratis #sinanuncios #sinsuscripcion #apps #tiktokmusic
+
+## 14. `marea-tiktok-14-ordenador.mp4` (9,0 s, vertical 1080×1920, 60 fps)
+
+**Estilo:** ventana de navegador con la interfaz nueva de escritorio (`home-desktop-es.png`, `radio-desktop-es.png` y `lyrics-desktop-es.png`) y la dirección marea.flufyy.workers.dev en la barra.
+
+**Texto en pantalla:** ¿Y en el ordenador? → Marea, en pantalla grande. → Tu Mi Wave, a la vista. → Radios para cada momento. → Letras palabra a palabra. → Marea · marea.flufyy.workers.dev · Gratis · Sin anuncios · Sin suscripción.
+
+**Descripción:**
+
+> Marea también en el ordenador 💻
+> Tu Mi Wave, radios y letras sincronizadas en pantalla grande. Solo abre marea.flufyy.workers.dev.
+> Gratis, sin anuncios y sin suscripción.
+> Pruébala en marea.flufyy.workers.dev
+> #marea #musica #appdemusica #musicagratis #navegador #sinanuncios #sinsuscripcion #letras #radios #tiktokmusic
+
 ## Volver a renderizar
 
 Los videos salen de `promo/tiktok/` (la grabación simulada de la app está en `promo/screen-recording/`).
@@ -188,3 +232,14 @@ python promo/tiktok/encode.py /ruta/temporal/fotogramas social/tiktok/marea-tikt
 ```
 
 Cambia `10` por `11` (salida `marea-tiktok-11-regalo-de-navidad.mp4`) y usa `MAREA_LANG=en`, `fr` o `ru` para las variantes.
+
+Los reels 12–14 salen de `promo/reels/newui.js` y usan las capturas nuevas en español (`docs/assets/screenshots/v2/`):
+
+```bash
+node promo/reels/render.mjs 12 /ruta/temporal/fotogramas
+python promo/tiktok/encode.py /ruta/temporal/fotogramas social/tiktok/marea-tiktok-12-demo.mp4 60
+node promo/reels/render.mjs 13 /ruta/temporal/fotogramas
+python promo/tiktok/encode.py /ruta/temporal/fotogramas social/tiktok/marea-tiktok-13-radios.mp4 60
+node promo/reels/render.mjs 14 /ruta/temporal/fotogramas
+python promo/tiktok/encode.py /ruta/temporal/fotogramas social/tiktok/marea-tiktok-14-ordenador.mp4 60
+```
