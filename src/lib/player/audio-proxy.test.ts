@@ -10,6 +10,16 @@ describe("audio relay", () => {
       isAllowedAudioUrl("https://rr3---sn-abc.googlevideo.com/videoplayback?expire=1&lsig=abc"),
     ).toBe(true);
   });
+  it("relays licensed Audius and Jamendo streams", () => {
+    expect(isAllowedAudioUrl("https://api.audius.co/v1/tracks/95v60YM/stream?app_name=Marea")).toBe(
+      true,
+    );
+    expect(isAllowedAudioUrl("https://prod-1.storage.jamendo.com/?trackid=1&format=mp32")).toBe(
+      true,
+    );
+    expect(isAllowedAudioUrl("https://api.audius.co/v1/tracks/95v60YM/related")).toBe(false);
+    expect(isAllowedAudioUrl("https://api.audius.co.evil.com/v1/tracks/95v60YM/stream")).toBe(false);
+  });
   it("bounds open-ended googlevideo ranges but keeps closed ones", () => {
     expect(upstreamRange("bytes=0-", true)).toBe("bytes=0-262143");
     expect(upstreamRange("bytes=1024-", true)).toBe("bytes=1024-263167");

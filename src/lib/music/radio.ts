@@ -424,6 +424,26 @@ function prepare(tracks: Track[], blocked: ReadonlySet<string>): Track[] {
   );
 }
 
+// Real catalog songs (an 11-character YouTube id) over licensed covers and
+// remixes, which otherwise win the top spot of a search for a famous hit.
+function isYoutubeTrackId(id: string): boolean {
+  return /^[A-Za-z0-9_-]{11}$/.test(id);
+}
+
+function seedFrom(result: Awaited<ReturnType<typeof catalog.search>> | null): string | null {
+  const tracks = (result?.items ?? []).filter((item) => item.type === "track");
+  const official = tracks.find((item) => isYoutubeTrackId(item.id));
+  return (official ?? tracks[0])?.id ?? null;
+}
+
+function knownSeedsFrom(
+  result: Awaited<ReturnType<typeof catalog.search>> | null,
+): ReturnType<typeof toClientTrack>[] {
+  const tracks = (result?.items ?? []).filter((item) => item.type === "track");
+  const official = tracks.filter((item) => isYoutubeTrackId(item.id));
+  return (official.length ? official : tracks).slice(0, 2).map(toClientTrack);
+}
+
 /** Three known songs of the station, rotated so each tanda starts different. */
 function hitsFor(station: RadioStation, variety: number): string[] {
   const total = station.hits.length;
@@ -449,15 +469,11 @@ export async function loadStation(
     queries.map((query) => catalog.search(query, "track").catch(() => null)),
   );
 
-  const seedIds = searches
-    .map((result) => result?.items.find((item) => item.type === "track")?.id)
-    .filter((id): id is string => Boolean(id));
+  const seedIds = searches.map(seedFrom).filter((id): id is string => Boolean(id));
 
   const radios = await Promise.all(seedIds.map((id) => catalog.radio(id, 20).catch(() => null)));
 
-  const knownSeeds = searches
-    .flatMap((result) => (result?.items ?? []).slice(0, 2))
-    .map(toClientTrack);
+  const knownSeeds = searches.flatMap(knownSeedsFrom);
   const fromRadio = radios.flatMap((radio) => (radio?.items ?? []).map(toClientTrack));
 
   const tracks = prepare([...knownSeeds, ...fromRadio], blocked);
@@ -495,9 +511,7 @@ export async function loadMoreTracks(
   const searches = await Promise.all(
     nextHits.map((query) => catalog.search(query, "track").catch(() => null)),
   );
-  const seedIds = searches
-    .map((result) => result?.items.find((item) => item.type === "track")?.id)
-    .filter((id): id is string => Boolean(id));
+  const seedIds = searches.map(seedFrom).filter((id): id is string => Boolean(id));
   const radios = await Promise.all(seedIds.map((id) => catalog.radio(id, 20).catch(() => null)));
   collected.push(...radios.flatMap((radio) => (radio?.items ?? []).map(toClientTrack)));
 

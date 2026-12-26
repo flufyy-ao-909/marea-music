@@ -1,7 +1,7 @@
 // Browser player: direct catalog audio through Web Audio (10-band equalizer),
 // with the hidden YouTube embed as the last-resort fallback.
 import { catalog } from "@/lib/catalog/catalog";
-import { audioProxyUrl } from "@/lib/player/audio-proxy";
+import { audioProxyUrl, isAllowedAudioUrl } from "@/lib/player/audio-proxy";
 import { toClientTrack, largeCover, type Track } from "@/lib/music/model";
 import { EQ_BANDS, EQ_BAND_Q, eqPreampDb, isEqActive } from "./equalizer";
 import { currentTrack, getPlayerState, setPlayerState, type PlayerState } from "./store";
@@ -200,9 +200,18 @@ class PlayerEngine {
       if (this.nativeToken !== this.token) return;
       const track = currentTrack();
       if (!track) return;
-      // Licensed files have no stream to retry; report the error instead of
-      // retrying the same URL forever.
+      // Licensed catalog files (Audius, Jamendo) can fail straight from their
+      // host on iOS: Audius redirects across three domains and Safari's media
+      // element gives up. Retry once through the same-origin relay; community
+      // uploads are not on that allowlist and keep the plain error.
       if (track.audioUrl) {
+        if (this.nativeUrl && !this.nativeProxied && isAllowedAudioUrl(this.nativeUrl)) {
+          const retryToken = this.token;
+          const retryUrl = this.nativeUrl;
+          setPlayerState({ buffering: true, isPlaying: false, error: null });
+          void this.startNative(retryUrl, "stream", retryToken, true, 0, true, true);
+          return;
+        }
         setPlayerState({
           buffering: false,
           isPlaying: false,

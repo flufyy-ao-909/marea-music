@@ -11,6 +11,21 @@ function isGooglevideo(url: URL): boolean {
   );
 }
 
+// Audius answers its stream endpoint with two cross-host redirects (API →
+// creator node → storage). iOS Safari refuses that chain inside a media
+// element, so those licensed streams can use the same-origin relay as well.
+function isAudiusAudio(url: URL): boolean {
+  return (
+    url.hostname === "api.audius.co" && /^\/v1\/tracks\/[A-Za-z0-9]+\/stream\/?$/.test(url.pathname)
+  );
+}
+
+// Jamendo streams are plain MP3 files from its storage subdomains.
+function isJamendoAudio(url: URL): boolean {
+  const host = url.hostname;
+  return host === "jamendo.com" || host.endsWith(".jamendo.com");
+}
+
 export function isAllowedAudioUrl(raw: string): boolean {
   let url: URL;
   try {
@@ -21,7 +36,7 @@ export function isAllowedAudioUrl(raw: string): boolean {
   if (url.protocol !== "https:" || url.port !== "" || url.username !== "" || url.password !== "") {
     return false;
   }
-  return isGooglevideo(url);
+  return isGooglevideo(url) || isAudiusAudio(url) || isJamendoAudio(url);
 }
 
 export function audioProxyUrl(raw: string): string {
